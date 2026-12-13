@@ -18,11 +18,12 @@ export default function PatientAppointments() {
   const navigate = useNavigate()
   const [hospital, setHospital] = useState('all')
   const [department, setDepartment] = useState('all')
-  const [doctorId, setDoctorId] = useState('oral')
+  const [doctorId, setDoctorId] = useState('')
   const [slot, setSlot] = useState('')
   const [tab, setTab] = useState('book')
   if (!data || !catalog) return null
-  const doctor = catalog.doctors.find((item) => item.id === doctorId)!
+  const doctor =
+    catalog.doctors.find((item) => item.id === doctorId) || catalog.doctors[0]
   const doctors = catalog.doctors.filter(
     (item) =>
       (hospital === 'all' || item.hospital === hospital) &&
@@ -35,7 +36,7 @@ export default function PatientAppointments() {
     const saved = await act(
       () =>
         patientApi<Appointment>('/appointments', 'POST', {
-          doctor: doctorId,
+          doctor: doctor?.id || doctorId,
           slot,
           reason: form.get('reason')
         }),

@@ -18,7 +18,7 @@ from .schema_v4 import portal_account
 
 ROLES = {"screener": "screener", "screener2": "screener", "clinician": "clinician", "admin": "admin"}
 bearer = HTTPBearer(auto_error=False)
-ISSUER = "oral-care-demo"
+ISSUER = "breastcare-demo"
 STAFF_PASSWORDS = {name: cfg.secret(f"{name.upper()}_PASSWORD") for name in ROLES}
 configured = [password for password in STAFF_PASSWORDS.values() if password]
 if (any(len(password.encode()) < 24 for password in configured)
@@ -67,14 +67,18 @@ async def login(name, password):
             claims["staff_version"] = staff_version(name, expected)
     if not match:
         fail(401, "INVALID_CREDENTIALS", "Invalid credentials")
+    return issue_token(name, claims)
+
+
+def issue_token(name, claims):
     t = now()
-    claims.update(sub=name, iss=ISSUER, aud="oral-api", iat=t, exp=t + timedelta(minutes=30))
+    claims.update(sub=name, iss=ISSUER, aud="breastcare-api", iat=t, exp=t + timedelta(minutes=30))
     return jwt.encode(claims, cfg.JWT_SECRET, algorithm="HS256")
 
 async def principal(token: HTTPAuthorizationCredentials | None = Depends(bearer)):
     try:
         claims = jwt.decode(token.credentials if token else "", cfg.JWT_SECRET, algorithms=["HS256"],
-                            issuer=ISSUER, audience="oral-api", options={"require": ["sub","exp","iat"]})
+                            issuer=ISSUER, audience="breastcare-api", options={"require": ["sub","exp","iat"]})
         name = claims["sub"]
         if name in ROLES:
             expected = STAFF_PASSWORDS[name]

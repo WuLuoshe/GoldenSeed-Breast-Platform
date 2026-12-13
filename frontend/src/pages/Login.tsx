@@ -60,7 +60,7 @@ export default function Login({ audience }: { audience: LoginAudience }) {
         <div className="auth-brand-copy"><span className="english-label">MEDICINE MEETS INTELLIGENCE</span><h2>让专业与关怀，<br/>贯穿每一程。</h2><p>从早期筛查到康复随访，<br/>连接医学、智能与持续的健康管理。</p></div>
           {/* 角色化左侧视觉：工作人员入口看到医生，患者入口看到就诊者（FE-05）。 */}
           <AuthRoleIllustration audience={audience} />
-        <div className="auth-brand-bottom"><span>口腔癌全周期智能辅助系统</span><Link to="/credits">素材来源与授权</Link></div>
+        <div className="auth-brand-bottom"><span>乳腺癌全周期智能辅助系统</span><Link to="/credits">素材来源与授权</Link></div>
       </section>
       <main className="auth-form-panel" id="main-content" tabIndex={-1}>
         <div className="login-content">

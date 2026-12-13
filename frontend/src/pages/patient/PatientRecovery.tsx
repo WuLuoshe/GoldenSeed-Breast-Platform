@@ -122,7 +122,7 @@ export function PatientFollowup() {
     <div className="pt-stack">
       <div className="pt-page-heading">
         <h1>康复随访，让关怀持续</h1>
-        <p>记录疼痛、进食与吞咽变化，为下一次复诊做好准备。</p>
+        <p>记录疼痛、进食与上肢活动变化，为下一次复诊做好准备。</p>
       </div>
       <div className="pt-columns">
         <div className="pt-stack">
@@ -205,7 +205,7 @@ export function PatientFollowup() {
                   </select>
                 </label>
                 <label>
-                  吞咽情况
+                  上肢活动情况
                   <select name="swallowing" required>
                     <option>正常</option>
                     <option>轻微不适</option>
@@ -243,7 +243,7 @@ export function PatientFollowup() {
                   <p>
                     进食 · {item.eating}
                     <br />
-                    吞咽 · {item.swallowing}
+                    上肢活动 · {item.swallowing}
                   </p>
                   {item.notes && <p>{item.notes}</p>}
                   <span className="pt-tag">

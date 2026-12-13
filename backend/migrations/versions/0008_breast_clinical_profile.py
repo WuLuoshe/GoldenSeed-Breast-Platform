@@ -1,4 +1,4 @@
-"""Add breast tumor clinical profile table (lesion nature, stage, IHC, pCR, recurrence risk)."""
+﻿"""Add breast tumor clinical profile table (lesion nature, stage, IHC, pCR, recurrence risk)."""
 from alembic import op
 from sqlalchemy.schema import CreateIndex, CreateTable, DropTable
 
@@ -14,8 +14,8 @@ def upgrade():
         for index in sorted(table.indexes, key=lambda item: item.name):
             op.execute(CreateIndex(index))
     if op.get_context().dialect.name == "postgresql":
-        op.execute("""DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'oral_app') THEN
-            GRANT SELECT, INSERT, UPDATE ON breast_clinical_profile TO oral_app;
+        op.execute("""DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'breastcare_app') THEN
+            GRANT SELECT, INSERT, UPDATE ON breast_clinical_profile TO breastcare_app;
             END IF; END $$""")
 
 

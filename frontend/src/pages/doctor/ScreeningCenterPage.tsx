@@ -19,7 +19,7 @@ import { useScreeningStore } from '../../services/screeningStore'
 import { usePatientStore } from '../../services/patientStore'
 import '../../styles/screening.css'
 
-// 癌前智能筛查工作台（第四批 P3）：统计、搜索、三组状态筛选、表格与待审核辅助区。
+// 检查与诊断评估工作台（第四批 P3）：统计、搜索、三组状态筛选、表格与待审核辅助区。
 // 页面只持有交互状态；数据与纯逻辑分别在 data/screeningDemo 与 services/screeningModel。
 export default function ScreeningCenterPage() {
   const { records } = useScreeningStore()
@@ -45,7 +45,7 @@ export default function ScreeningCenterPage() {
     <div className="dw-sc">
       <header className="dw-sc__head">
         <div>
-          <h1 className="dw-page-title">癌前智能筛查</h1>
+          <h1 className="dw-page-title">检查与诊断评估</h1>
           <p className="dw-caption">{screeningDemoNotice}</p>
         </div>
         <Link className="button" to={DOCTOR_SCREENING_NEW_PATH}>

@@ -10,3 +10,6 @@ PyJWT==2.15.1
 cryptography==50.0.2
 pydicom==3.0.1
 numpy==2.5.3
+openslide-python==1.4.7
+openslide-bin==4.0.1.2
+Pillow>=10

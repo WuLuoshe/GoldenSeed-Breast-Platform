@@ -119,38 +119,33 @@ async def calculate(job):
     kind = job.task_type
     payload = job.input_ref
     provider_instance = None if kind == "triage_support" else provider()
-    async with engine.begin() as conn:
-        await reserve_sqlite_write(conn)
+    # Read inputs after claiming. Release the connection before any provider I/O.
+    async with engine.connect() as conn:
         if kind == "triage_support":
-            rules, person, snapshot = await triage_inputs(conn, job.encounter_id, payload, lock=True)
+            rules, person, snapshot = await triage_inputs(conn, job.encounter_id, payload)
             level, match = evaluate(rules.rules, snapshot["facts"])
             return {"level": level, "rule_version": rules.version, "matched_rule": match, "simulated": True}, snapshot, person.id, "rules"
         if kind == "longitudinal_compare":
             lesion_id = payload.get("lesion_id")
             a,b = await comparable(conn,payload["baseline_image_id"],payload["followup_image_id"],
-                                   lock=True,lesion_id=lesion_id)
+                                   lesion_id=lesion_id)
             annotations = (await conn.execute(comparison_annotations([a.id,b.id], lesion_id))).mappings().all()
             params = {"baseline":asset(a),"followup":asset(b),
                       "annotations":[{"image_id": x.image_id, "coordinates":x.coordinates, "kind":x.kind} for x in annotations]}
         else:
-            row,_,_ = await image_for(conn, job.image_id, lock=True)
+            row,_,_ = await image_for(conn, job.image_id)
             if kind == "lesion_detection":
                 passed(row)
             params = {"image":asset(row)}
-        handle = await provider_instance.submit({"kind":kind, "task_id":job.id, **params})
-        processing = asyncio.ensure_future(provider_instance.get_result(handle))
-        try:
-            raw = await asyncio.shield(processing)
-        except asyncio.CancelledError:
-            # Cancellation does not stop a storage read already running in a thread.
-            await asyncio.gather(processing, return_exceptions=True)
-            raise
+    handle = await provider_instance.submit({"kind":kind, "task_id":job.id, **params})
+    raw = await provider_instance.get_result(handle)
     contract = {"quality_check":Quality,"lesion_detection":LesionResult,"longitudinal_compare":Comparison}[kind]
     result = contract.model_validate(raw).model_dump(mode="json")
     return result, None, None, provider_instance.name
 
 def fence(job):
-    return (T.c.id == job.id, T.c.status == "running", T.c.lease_token == job.lease_token)
+    return (T.c.id == job.id, T.c.status == "running",
+            T.c.attempt == job.attempt, T.c.lease_token == job.lease_token)
 
 async def claim(task_id):
     t = now()
@@ -165,9 +160,7 @@ async def claim(task_id):
 async def failure_callback(conn, job, code, message, retryable, *, expired=False):
     retry = retryable and job.retry_count < cfg.MAX_RETRIES
     t = now()
-    where = [*fence(job)]
-    if expired:
-        where.append(T.c.lease_until <= t)
+    where = [*fence(job), T.c.lease_until <= t if expired else T.c.lease_until > t]
     updated = await conn.execute(update(T).where(*where).values(
         status="pending" if retry else "failed", retry_count=job.retry_count + int(retry),
         available_at=t+timedelta(seconds=cfg.RETRY_DELAY), dispatch_after=None, lease_until=None, lease_token=None,
@@ -210,6 +203,8 @@ async def complete(job, result, snapshot, patient_id, source):
             references = [{"image_id":x.id,"consent_id":x.consent_id} for x in images]
         else:
             source_image,_,_ = await image_for(conn,job.image_id,lock=True)
+            if job.task_type == "lesion_detection":
+                passed(source_image)
             references = [{"image_id":source_image.id,"consent_id":source_image.consent_id}]
             if job.task_type == "quality_check":
                 await conn.execute(update(image).where(image.c.id == job.image_id).values(

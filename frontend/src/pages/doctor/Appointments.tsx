@@ -1,0 +1,58 @@
+import { Panel } from '../../components/patient/PatientUi'
+import { breastApi } from '../../services/breastApi'
+import { useWorkflow } from '../../layouts/PatientLayout'
+
+export default function Appointments() {
+  const { eventForm, events, eventCard, canceled, busy, act, patientId } =
+    useWorkflow()
+  return (
+    <>
+      <Panel title="就诊与复查安排">
+        <p>本页记录就诊意向与安排，尚未连接医院挂号或支付服务。</p>
+        {eventForm(
+          'appointment',
+          '乳腺专科就诊意向',
+          <label>
+            意向时间
+            <input type="datetime-local" name="date" required />
+          </label>
+        )}
+      </Panel>
+      <Panel title="我的就诊记录">
+        {events
+          .filter((item) => item.kind === 'appointment')
+          .slice()
+          .reverse()
+          .map((item) => (
+            <div key={item.id}>
+              {eventCard(item)}
+              {canceled.has(item.id) ? (
+                <span className="pt-tag">已取消</span>
+              ) : (
+                <button
+                  className="pt-text-button"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(() =>
+                      breastApi(
+                        '/workflow/patients/' + patientId + '/events',
+                        'POST',
+                        {
+                          kind: 'appointment_cancel',
+                          title: '取消就诊意向',
+                          notes: '用户取消本次就诊意向',
+                          related_id: item.id
+                        }
+                      )
+                    )
+                  }
+                >
+                  取消本次意向
+                </button>
+              )}
+            </div>
+          ))}
+      </Panel>
+    </>
+  )
+}

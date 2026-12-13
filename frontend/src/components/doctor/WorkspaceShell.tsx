@@ -16,7 +16,7 @@ type ShellMode = 'wide' | 'mid' | 'mobile'
 
 const WIDE_QUERY = '(min-width: 1151px)'
 const MOBILE_QUERY = '(max-width: 950px)'
-const SIDEBAR_KEY = 'oralcare.demo.workspace.sidebar'
+const SIDEBAR_KEY = 'breastcare.demo.workspace.sidebar'
 
 function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(

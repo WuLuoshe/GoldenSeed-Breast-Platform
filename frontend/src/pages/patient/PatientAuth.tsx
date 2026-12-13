@@ -32,7 +32,7 @@ export default function PatientAuth() {
   useEffect(() => {
     document.title =
       (register ? '患者注册' : recovery ? '找回密码' : '患者登录') +
-      ' · 口腔智护'
+      ' · 乳腺智护'
   }, [register, recovery])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -103,14 +103,14 @@ export default function PatientAuth() {
       <section className="pt-auth-story">
         <Brand />
         <div>
-          <span className="pt-eyebrow">ORALCARE · PATIENT PORTAL</span>
+          <span className="pt-eyebrow">BREASTCARE · PATIENT PORTAL</span>
           <h1>
             每一步健康，
             <br />
             都有迹可循。
           </h1>
           <p>
-            从一次口腔检查，到持续的康复关怀。
+            从一次乳腺检查，到持续的康复关怀。
             <br />
             把筛查、档案和随访，放在同一个地方。
           </p>
@@ -133,7 +133,7 @@ export default function PatientAuth() {
               ? '建立您的健康账号'
               : recovery
                 ? '找回账号密码'
-                : '欢迎回到口腔智护'}
+                : '欢迎回到乳腺智护'}
           </h2>
           <p>
             {recovery

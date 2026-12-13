@@ -52,7 +52,7 @@ export default function PatientShell() {
     ? '首次健康建档'
     : active?.label || '患者服务'
   useEffect(() => {
-    document.title = title + ' · 口腔智护'
+    document.title = title + ' · 乳腺智护'
     window.scrollTo(0, 0)
   }, [title, location.pathname])
   if (loading)
@@ -116,7 +116,7 @@ export default function PatientShell() {
       <div className="pt-main">
         <header className="pt-topbar">
           <div>
-            <span className="pt-eyebrow">ORALCARE / PATIENT</span>
+            <span className="pt-eyebrow">BREASTCARE / PATIENT</span>
             <strong>{title}</strong>
           </div>
           <div className="pt-topbar-user">
@@ -171,7 +171,7 @@ export default function PatientShell() {
           <Outlet />
         </main>
         <footer className="pt-footer">
-          <span>口腔智护 · 全周期健康管理</span>
+          <span>乳腺智护 · 全周期健康管理</span>
           <span>辅助筛查需结合专业检查</span>
         </footer>
       </div>

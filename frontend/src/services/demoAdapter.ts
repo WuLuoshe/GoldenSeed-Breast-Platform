@@ -1,9 +1,9 @@
 export type Role = 'doctor' | 'imaging' | 'patient'
 export type LoginAudience = 'staff' | 'patient'
 export type DemoSession = { role: Role; profileConfirmed: boolean }
-export const SESSION_KEY = 'oralcare.demo.session'
-export const REMEMBER_KEY = 'oralcare.demo.account'
-export const PROFILE_KEY = 'oralcare.demo.patient-profile'
+export const SESSION_KEY = 'breastcare.demo.session'
+export const REMEMBER_KEY = 'breastcare.demo.account'
+export const PROFILE_KEY = 'breastcare.demo.patient-profile'
 export const DEMO_PASSWORD = 'demo123'
 export const DEMO_ACCOUNTS: Record<Role, string> = { doctor: 'demo.doctor', imaging: 'demo.imaging', patient: 'demo.patient' }
 export const roleNames: Record<Role, string> = { doctor: '医生', imaging: '医学影像工作人员', patient: '患者' }

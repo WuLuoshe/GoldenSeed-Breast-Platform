@@ -8,7 +8,7 @@ def env_int(name, default, minimum=1):
         raise RuntimeError(f"{name} must be >= {minimum}")
     return value
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./runtime/oral.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./runtime/breastcare.db")
 MIGRATION_DATABASE_URL = os.getenv("MIGRATION_DATABASE_URL", DATABASE_URL)
 BROKER_URL = os.getenv("BROKER_URL", "redis://redis:6379/0")
 RUNTIME = Path(os.getenv("RUNTIME_DIR", "runtime"))

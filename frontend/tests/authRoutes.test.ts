@@ -43,17 +43,17 @@ describe('第二轮登录入口及角色流程', () => {
       ['/help/access','?from=staff&topic=password','工作人员密码帮助'],
       ['/help/access','?from=patient&topic=password','患者密码帮助'],
       ['/help/access','?from=patient&topic=profile','演示资料核对帮助'],
-    ]) expect(authPageTitle(path, search, null)).toBe(title + ' · 口腔智护')
-    expect(authPageTitle('/doctor/workspace','',{role:'doctor',profileConfirmed:false})).toBe('医生工作台 · 口腔智护')
-    expect(authPageTitle('/imaging/workspace','',{role:'imaging',profileConfirmed:false})).toBe('医学影像工作人员工作台 · 口腔智护')
-    expect(authPageTitle('/patient/workspace','',{role:'patient',profileConfirmed:true})).toBe('患者工作台 · 口腔智护')
+    ]) expect(authPageTitle(path, search, null)).toBe(title + ' · 乳腺智护')
+    expect(authPageTitle('/doctor/workspace','',{role:'doctor',profileConfirmed:false})).toBe('医生工作台 · 乳腺智护')
+    expect(authPageTitle('/imaging/workspace','',{role:'imaging',profileConfirmed:false})).toBe('医学影像工作人员工作台 · 乳腺智护')
+    expect(authPageTitle('/patient/workspace','',{role:'patient',profileConfirmed:true})).toBe('患者工作台 · 乳腺智护')
   })
   it('跨角色访问及资料确认的无权限页标题不会伪装为正常工作台', () => {
     for(const requested of ['doctor','imaging','patient']) for(const current of ['doctor','imaging','patient'] as const) {
-      if(requested!==current) expect(authPageTitle('/'+requested+'/workspace','',{role:current,profileConfirmed:false})).toBe('无权限访问 · 口腔智护')
+      if(requested!==current) expect(authPageTitle('/'+requested+'/workspace','',{role:current,profileConfirmed:false})).toBe('无权限访问 · 乳腺智护')
     }
-    expect(authPageTitle('/patient/confirm-profile','',{role:'doctor',profileConfirmed:false})).toBe('无权限访问 · 口腔智护')
-    expect(authPageTitle('/access-denied','',null)).toBe('无权限访问 · 口腔智护')
+    expect(authPageTitle('/patient/confirm-profile','',{role:'doctor',profileConfirmed:false})).toBe('无权限访问 · 乳腺智护')
+    expect(authPageTitle('/access-denied','',null)).toBe('无权限访问 · 乳腺智护')
   })
 })
 

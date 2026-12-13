@@ -50,7 +50,7 @@ export function PatientScreening() {
         <span>报告与审核</span>
       </div>
       <div className="pt-columns">
-        <Panel title="新建口腔辅助筛查">
+        <Panel title="新建乳腺辅助筛查">
           <form className="pt-form" onSubmit={submit}>
             <UploadField
               files={files}
@@ -86,7 +86,7 @@ export function PatientScreening() {
                 <textarea
                   name="description"
                   maxLength={2000}
-                  placeholder="例如溃疡、红白斑、肿块，以及变化情况"
+                  placeholder="例如肿块、皮肤变化、乳头异常，以及变化情况"
                 />
               </label>
             </fieldset>
@@ -205,7 +205,7 @@ export function PatientReports() {
                   <Scan size={24} />
                 </span>
                 <div>
-                  <h3>口腔辅助筛查</h3>
+                  <h3>乳腺辅助筛查</h3>
                   <p>{dateTime(report.created)}</p>
                   <small>编号 {report.id.slice(0, 8)}</small>
                 </div>
@@ -247,7 +247,7 @@ export function PatientReportDetail() {
           <Link className="text-link" to="/patient/reports">
             返回报告中心
           </Link>
-          <h1>口腔辅助筛查报告</h1>
+          <h1>乳腺辅助筛查报告</h1>
           <p>
             {dateTime(report.created)} · 编号 {report.id}
           </p>
@@ -265,7 +265,7 @@ export function PatientReportDetail() {
         <span>患者 {data?.profile?.name}</span>
         <span>模拟分析 · 非医学诊断</span>
       </div>
-      <Panel title="口腔照片与症状记录">
+      <Panel title="乳腺照片与症状记录">
         <AttachmentList files={report.files} />
         <dl className="pt-details">
           <div>

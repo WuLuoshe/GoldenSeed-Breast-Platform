@@ -1,14 +1,85 @@
 :root {
-  font-family: 'Noto Sans SC Variable', 'Microsoft YaHei', sans-serif;
-  color: #17314f;
-  background: #fff;
+  color-scheme: light;
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  background: var(--bg-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --blue: #165dd8; --blue-hover: #104baF; --blue-light: #edf4ff;
-  --ink: #17314f; --muted: #52677e; --subtle: #5b7087;
-  --line: #dce5ef; --surface: #f4f8fc; --error: #b42335;
-  --radius: 14px; --radius-small: 9px; --container: 1248px;
-  --shadow: 0 16px 44px -20px rgb(25 66 121 / 25%);
-}
 
+  /* 品牌与文本 */
+  --primary: #165dd8;
+  --primary-dark: #104baf;
+  --primary-light: #eff6ff;
+  --primary-soft: #dbeafe;
+  --text-main: #1f2937;
+  --text-muted: #6b7280;
+  --text-subtle: #94a3b8;
+
+  /* 页面与边界 */
+  --bg-page: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  /* 医疗影像阅片环境 */
+  --viewer-bg: #0f172a;
+  --viewer-surface: #1e293b;
+  --viewer-border: #334155;
+  --viewer-text: #e2e8f0;
+  --viewer-muted: #94a3b8;
+
+  /* 诊疗状态 */
+  --status-benign: #10b981;
+  --status-benign-dark: #047857;
+  --status-benign-light: #ecfdf5;
+  --status-malignant: #ef4444;
+  --status-malignant-dark: #b91c1c;
+  --status-malignant-light: #fef2f2;
+  --status-pending: #f59e0b;
+  --status-pending-dark: #b45309;
+  --status-pending-light: #fffbeb;
+  --status-excluded: #64748b;
+
+  /* 间距、圆角与阴影 */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-section: 80px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgb(15 23 42 / 4%), 0 2px 8px rgb(15 23 42 / 4%);
+  --shadow-md: 0 12px 30px -16px rgb(15 23 42 / 22%);
+  --shadow-header: 0 8px 30px rgb(15 23 42 / 8%);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans SC Variable", "Microsoft YaHei",
+    sans-serif;
+  --container: 1280px;
+  --site-header-height: 85px;
+  --patient-gradient: linear-gradient(
+    135deg,
+    var(--primary-light),
+    var(--status-benign-light)
+  );
+
+  /* 公共站点与登录页仍在使用的语义别名，统一指向新令牌。 */
+  --blue: var(--primary);
+  --blue-hover: var(--primary-dark);
+  --blue-light: var(--primary-light);
+  --ink: var(--text-main);
+  --muted: var(--text-muted);
+  --subtle: var(--text-muted);
+  --line: var(--border);
+  --surface: var(--bg-page);
+  --error: var(--status-malignant);
+  --radius: var(--radius-lg);
+  --radius-small: var(--radius-md);
+  --shadow: var(--shadow-md);
+}

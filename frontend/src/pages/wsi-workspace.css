@@ -1,0 +1,258 @@
+.wsi-page {
+  min-height: 100vh;
+  padding: clamp(16px, 3vw, 40px);
+  color: #17314f;
+  background: #f4f8fc;
+}
+
+.wsi-header, .wsi-library, .wsi-grid, .wsi-page > .wsi-message {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.wsi-header, .wsi-library, .wsi-reader-info, .wsi-toolbar, .wsi-tool-group, .wsi-reader-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.wsi-header, .wsi-toolbar, .wsi-reader-footer {
+  justify-content: space-between;
+}
+
+.wsi-header h1 {
+  margin: 0;
+  font-size: clamp(23px, 4vw, 34px);
+  letter-spacing: -.025em;
+}
+
+.wsi-header p, .wsi-marks p, .wsi-reader-info span {
+  margin: 0;
+  color: #52677e;
+  font-size: 13px;
+}
+
+.wsi-library {
+  padding-block: 18px;
+}
+
+.wsi-library label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.wsi-page button, .wsi-library select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 5px 11px;
+  border: 1px solid #cddbea;
+  border-radius: 7px;
+  color: inherit;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+}
+
+.wsi-library select {
+  max-width: min(55vw, 360px);
+}
+
+.wsi-page button {
+  cursor: pointer;
+}
+
+.wsi-page button:disabled {
+  opacity: .53;
+  cursor: default;
+}
+
+.wsi-page button:hover:not(:disabled), .wsi-page button[aria-pressed="true"] {
+  border-color: #829ed1;
+  color: #104baf;
+  background: #edf4ff;
+}
+
+.wsi-page button:focus-visible, .wsi-page select:focus-visible, .wsi-page a:focus-visible {
+  outline: 2px solid #165dd8;
+  outline-offset: 2px;
+}
+
+.wsi-library a {
+  color: #104baf;
+  font-size: 13px;
+}
+
+.wsi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 270px);
+  gap: 16px;
+  align-items: start;
+}
+
+.wsi-reader, .wsi-marks {
+  border: 1px solid #dce5ef;
+  border-radius: 10px;
+  background: white;
+}
+
+.wsi-reader {
+  overflow: hidden;
+}
+
+.wsi-reader-info, .wsi-toolbar, .wsi-reader-footer {
+  padding: 10px 14px;
+}
+
+.wsi-toolbar {
+  border-top: 1px solid #dce5ef;
+}
+
+.wsi-toolbar output {
+  min-width: 4ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.wsi-stage {
+  position: relative;
+  height: clamp(320px, 62vh, 850px);
+  background: #283648;
+}
+
+.wsi-canvas, .wsi-draw-area {
+  position: absolute;
+  inset: 0;
+}
+
+.wsi-draw-area {
+  z-index: 2;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.wsi-stage-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  color: white;
+  pointer-events: none;
+}
+
+.wsi-overlay {
+  pointer-events: none;
+}
+
+.wsi-overlay rect {
+  fill: #1876da22;
+  stroke: #1b77e0;
+  stroke-width: 2;
+}
+
+.wsi-overlay .wsi-selected-mark {
+  fill: #1876da33;
+  stroke: #073f9a;
+  stroke-width: 3;
+}
+
+.wsi-overlay .wsi-draft-mark {
+  stroke: #873b00;
+  stroke-dasharray: 5 3;
+  fill: #eeaa3c33;
+}
+
+.wsi-reader-footer {
+  color: #52677e;
+  font-size: 12px;
+}
+
+.wsi-marks {
+  padding: 14px;
+}
+
+.wsi-marks h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.wsi-marks h2 span {
+  margin-left: 4px;
+  color: #52677e;
+  font-size: 13px;
+}
+
+.wsi-marks .wsi-empty, .wsi-marks .wsi-mark-status, .wsi-draft {
+  margin-top: 12px;
+}
+
+.wsi-mark-status:empty {
+  display: none;
+}
+
+.wsi-marks ul {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  max-height: 45vh;
+  overflow: auto;
+}
+
+.wsi-marks li, .wsi-draft {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wsi-marks li + li {
+  margin-top: 6px;
+}
+
+.wsi-marks li button:first-child {
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+  gap: 0;
+}
+
+.wsi-marks li span {
+  color: #52677e;
+  font-size: 11px;
+}
+
+.wsi-page .wsi-save {
+  color: white;
+  background: #165dd8;
+  border-color: #165dd8;
+}
+
+.wsi-page .wsi-save:hover:not(:disabled) {
+  color: white;
+  background: #104baf;
+}
+
+.wsi-message {
+  padding: 12px 14px;
+  color: #614305;
+  background: #fff7e6;
+  font-size: 13px;
+}
+
+@media (max-width: 740px) {
+  .wsi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wsi-stage {
+    height: clamp(300px, 50vh, 460px);
+  }
+}

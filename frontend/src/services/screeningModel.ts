@@ -1,4 +1,4 @@
-// 癌前智能筛查的纯逻辑：筛选、排序、统计、校验、编号生成、记录创建、审核保存与追踪聚合。
+// 检查与诊断评估的纯逻辑：筛选、排序、统计、校验、编号生成、记录创建、审核保存与追踪聚合。
 // 与第三批 patientCenterModel 同分层：不依赖 React、不读写 DOM、不发起请求，可被 Vitest 直接测试。
 //
 // 医学边界：本文件只处理演示管理资料；AI 状态为不可变常量，审核保存只写审核字段，
@@ -110,7 +110,7 @@ export function validateNewScreening(
 ): NewScreeningErrors {
   const errors: NewScreeningErrors = {}
   if (draft.patientId.trim() === '') errors.patientId = '请选择患者'
-  if (images.length === 0) errors.images = '请至少添加一张口腔影像'
+  if (images.length === 0) errors.images = '请至少添加一张乳腺影像'
   if (draft.capturedAt.trim() === '') errors.capturedAt = '请填写采集时间'
   else if (draft.capturedAt > nowIso) errors.capturedAt = '采集时间不能晚于当前时间'
   return errors

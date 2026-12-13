@@ -26,7 +26,7 @@ export function Workspace() {
     <a className="skip-link" href="#workspace-content">跳到工作台内容</a>
     <div className="workspace-top container"><Brand/><div className="workspace-user"><span className="status-badge">{roleNames[role]} · 演示身份</span><button className="text-button" onClick={() => { setLeaving(true); setSession(null) }}><SignOut size={17}/>退出演示</button></div></div>
     <div className="container workspace-body" id="workspace-content">
-      <div className="workspace-heading"><span className="status-badge">演示入口已连接</span><h1>{roleNames[role]}工作台</h1><p>您好，欢迎来到口腔智护。本阶段已连接角色入口，业务工作区将在后续阶段逐步开放。</p></div>
+      <div className="workspace-heading"><span className="status-badge">演示入口已连接</span><h1>{roleNames[role]}工作台</h1><p>您好，欢迎来到乳腺智护。本阶段已连接角色入口，业务工作区将在后续阶段逐步开放。</p></div>
       <div className="workspace-empty"><span className="state-icon"><FolderOpen size={42} weight="duotone"/></span><h2>这里，留给下一阶段的专业协同</h2><p>当前尚无业务数据。此页面是工作台占位，<br className="desktop-break"/>未接入真实账号、医学模型或患者记录。</p><div className="button-group"><Link className="button" to="/">返回平台首页 <ArrowRight size={17}/></Link><Link className="button button-secondary" to="/platform">了解平台规划</Link></div></div>
       {role === 'patient' && <div className="patient-confirmed"><CheckCircle size={20}/><p>本标签页中的演示资料已确认，再次登录无需重复核对。</p><button className="text-button" onClick={() => { restartPatientConfirmation(); navigate('/patient/confirm-profile') }}>重新体验资料确认</button></div>}
       <section className="next-stage"><h2>下一阶段预留</h2><ul>{future.map(item => <li key={item}><CheckCircle size={18}/>{item}</li>)}</ul></section>

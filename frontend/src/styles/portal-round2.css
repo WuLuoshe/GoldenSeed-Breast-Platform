@@ -177,3 +177,358 @@
   .public-site .model-controls .icon-button { min-width: 44px; min-height: 44px; }
   .public-site .hero-roles a { min-height: 44px; }
 }
+
+/* ---------- 首页信息架构与卡片统一 ---------- */
+.public-site .home-page .home-section { padding-block: var(--space-section); }
+.public-site .home-page .care-section,
+.public-site .home-page .research-section { background: var(--bg-subtle); }
+.public-site .home-page .section-heading {
+  align-items: end;
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+.public-site .home-page .section-heading h2,
+.public-site .home-page .research-intro h2,
+.public-site .home-page .about-layout h2 {
+  color: var(--text-main);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+.public-site .home-page .section-heading p {
+  max-width: 600px;
+  margin-top: var(--space-md);
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* Hero：左侧价值主张，右侧乳腺教育主视觉。 */
+.public-site .home-page .home-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2xl);
+  min-height: 680px;
+  padding-top: var(--space-2xl);
+  padding-bottom: calc(var(--space-section) + var(--space-lg));
+}
+.public-site .home-page .home-hero .eyebrow {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.public-site .home-page .home-hero h1 {
+  margin-top: var(--space-sm);
+  color: var(--text-main);
+  font-size: clamp(42px, 3.9vw, 56px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.04em;
+  white-space: normal;
+}
+.public-site .home-page .home-hero h1 span { color: var(--primary); }
+.public-site .home-page .home-hero .hero-description {
+  max-width: 500px;
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.75;
+}
+.public-site .home-page .home-hero .capability-group { margin-top: var(--space-xl); }
+.public-site .home-page .home-hero .capability-label { color: var(--text-muted); }
+.public-site .home-page .home-hero .capability-label a { color: var(--primary); }
+.public-site .home-page .home-hero .capability-tags {
+  gap: 12px;
+  color: var(--primary);
+}
+.public-site .home-page .home-hero .capability-tags li {
+  gap: var(--space-sm);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 500;
+}
+.public-site .home-page .home-hero .capability-tags svg { color: var(--primary); }
+.public-site .home-page .home-hero .button-group {
+  gap: 12px;
+  margin-top: var(--space-xl);
+}
+.public-site .home-page .home-hero .hero-roles {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+}
+.public-site .home-page .home-hero .hero-roles a { color: var(--primary); }
+.public-site .home-page .home-hero .hero-note {
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.public-site .home-page .home-hero .hero-footnote {
+  bottom: var(--space-lg);
+  border-top-color: var(--border);
+  color: var(--text-muted);
+}
+.public-site .home-page .home-hero .medical-visual {
+  height: 520px;
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  box-shadow: var(--shadow-md);
+}
+.public-site .home-page .home-hero .visual-label {
+  top: 22px;
+  left: 26px;
+  max-width: calc(100% - 52px);
+  color: var(--text-main);
+  font-size: 13px;
+}
+.public-site .home-page .home-hero .visual-demo { border-left-color: var(--border-strong); }
+.public-site .home-page .home-hero .visual-bottom { color: var(--text-muted); }
+.public-site .home-page .home-hero .bw-breast-art {
+  inset: 112px 28px 56px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+.public-site .home-page .breast-education-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: .75;
+  filter: saturate(.7);
+  mix-blend-mode: multiply;
+}
+.public-site .home-page .floating-card {
+  gap: var(--space-md);
+  min-width: 0;
+  max-width: 250px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.public-site .home-page .floating-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-header), var(--shadow-md);
+}
+.public-site .home-page .floating-card strong { color: var(--text-main); }
+.public-site .home-page .floating-card small { color: var(--text-muted); }
+.public-site .home-page .floating-screen {
+  top: 112px;
+  left: -20px;
+}
+.public-site .home-page .floating-ct {
+  right: -12px;
+  bottom: 120px;
+}
+.public-site .home-page .floating-recovery {
+  left: -12px;
+  bottom: 120px;
+}
+
+/* 三大业务与 AI 技术：等高、同距、同反馈。 */
+.public-site .home-page .care-grid,
+.public-site .home-page .technology-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-lg);
+}
+.public-site .home-page .care-grid { padding-top: 0; }
+.public-site .home-page .care-grid::before { display: none; }
+.public-site .home-page .care-card,
+.public-site .home-page .tech-card {
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.public-site .home-page .care-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.public-site .home-page .tech-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg);
+}
+.public-site .home-page .care-card:hover,
+.public-site .home-page .tech-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+.public-site .home-page .care-card .care-image { background: var(--primary-light); }
+.public-site .home-page .care-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--space-lg);
+}
+.public-site .home-page .care-card h3 { margin-block: var(--space-sm) var(--space-md); }
+.public-site .home-page .care-card p,
+.public-site .home-page .tech-card p {
+  max-width: none;
+  min-height: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.85;
+}
+.public-site .home-page .care-card .tags { margin-block: var(--space-lg); }
+.public-site .home-page .care-card .text-link { margin-top: auto; }
+.public-site .home-page .english-label { color: var(--primary); }
+.public-site .home-page .care-note {
+  margin-top: var(--space-xl);
+  color: var(--text-muted);
+}
+.public-site .home-page .tech-card > svg {
+  margin-bottom: var(--space-md);
+  color: var(--primary);
+}
+.public-site .home-page .tech-title { margin-bottom: var(--space-md); }
+.public-site .home-page .architecture {
+  gap: var(--space-2xl);
+  margin-top: var(--space-xl);
+  padding: var(--space-xl);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.public-site .home-page .architecture-copy p { color: var(--text-muted); }
+.public-site .home-page .architecture-roles span { border-bottom-color: var(--primary-soft); }
+.public-site .home-page .architecture-platform {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* 科研、项目与收尾 CTA。 */
+.public-site .home-page .research-layout,
+.public-site .home-page .about-layout { gap: var(--space-section); }
+.public-site .home-page .research-intro p {
+  max-width: 600px;
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+  font-size: 16px;
+}
+.public-site .home-page .research-intro .text-link { margin-top: var(--space-lg); }
+.public-site .home-page .research-symbol,
+.public-site .home-page .about-icon { color: var(--primary); }
+.public-site .home-page .value-columns {
+  align-items: stretch;
+  gap: var(--space-lg);
+}
+.public-site .home-page .value-columns > div {
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.public-site .home-page .value-columns h3 {
+  padding-bottom: var(--space-md);
+  border-bottom-color: var(--border);
+  color: var(--primary);
+}
+.public-site .home-page .value-item { padding-top: var(--space-lg); }
+.public-site .home-page .value-item p,
+.public-site .home-page .research-note,
+.public-site .home-page .about-description { color: var(--text-muted); }
+.public-site .home-page .about-meta dt,
+.public-site .home-page .about-meta dd { color: var(--text-muted); }
+.public-site .home-page .home-closing {
+  padding-block: var(--space-2xl);
+  background: var(--primary-light);
+}
+.public-site .home-page .closing-inner { gap: var(--space-lg); }
+.public-site .home-page .closing-inner h2 { font-size: 32px; }
+.public-site .home-page .closing-inner p {
+  margin-top: var(--space-sm);
+  color: var(--text-muted);
+}
+
+@media (max-width: 950px) {
+  .public-site .home-page .home-section { padding-block: calc(var(--space-2xl) + var(--space-md)); }
+  .public-site .home-page .section-heading h2,
+  .public-site .home-page .research-intro h2,
+  .public-site .home-page .about-layout h2 { font-size: 32px; }
+  .public-site .home-page .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+    min-height: 0;
+    padding-top: var(--space-2xl);
+    padding-bottom: calc(var(--space-section) + var(--space-lg));
+  }
+  .public-site .home-page .home-hero .hero-copy { max-width: 600px; }
+  .public-site .home-page .home-hero h1 { font-size: 48px; }
+  .public-site .home-page .home-hero .medical-visual { height: 460px; }  .public-site .home-page .care-grid,
+  .public-site .home-page .technology-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+  .public-site .home-page .care-card {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  }
+  .public-site .home-page .care-card .care-image,
+  .public-site .home-page .care-card .care-art { height: 100%; }
+  .public-site .home-page .care-card .care-art svg {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .public-site .home-page .architecture,
+  .public-site .home-page .research-layout,
+  .public-site .home-page .about-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+}
+
+@media (max-width: 700px) {
+  .public-site .home-page .home-hero {
+    padding-top: var(--space-xl);
+    padding-bottom: calc(var(--space-section) + var(--space-md));
+  }
+  .public-site .home-page .home-hero h1 { font-size: clamp(32px, 8.8vw, 44px); }
+  .public-site .home-page .home-hero .hero-description { font-size: 16px; }
+  .public-site .home-page .home-hero .hero-roles { flex-wrap: wrap; }
+  .public-site .home-page .home-hero .medical-visual { height: 400px; margin: 0; }
+  .public-site .home-page .home-hero .bw-breast-art { inset: 104px 16px 56px; }
+  .public-site .home-page .floating-card {
+    max-width: 220px;
+    padding: 10px 14px;
+  }
+  .public-site .home-page .floating-screen {
+    top: 104px;
+    left: -8px;
+  }
+  .public-site .home-page .floating-ct {
+    right: -8px;
+    bottom: 136px;
+  }
+  .public-site .home-page .floating-recovery {
+    display: none;
+  }
+  .public-site .home-page .care-card { display: flex; }
+  .public-site .home-page .care-card .care-image,
+  .public-site .home-page .care-card .care-art { height: auto; }
+  .public-site .home-page .care-card .care-art svg { height: auto; aspect-ratio: 16 / 9; }
+  .public-site .home-page .value-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .public-site .home-page .home-section { padding-block: var(--space-2xl); }
+  .public-site .home-page .section-heading h2,
+  .public-site .home-page .research-intro h2,
+  .public-site .home-page .about-layout h2 { font-size: 28px; }
+  .public-site .home-page .section-heading p { font-size: 15px; }
+}

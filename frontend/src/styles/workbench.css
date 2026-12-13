@@ -1,0 +1,779 @@
+/* 工作台视觉层：仅覆盖壳层与通用业务卡片，不改变旧页面结构。 */
+.bw-app {
+  min-height: 100vh;
+  background: var(--bg-page);
+  color: var(--text-main);
+}
+.bw-app .pt-main {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-page);
+}
+.bw-app .pt-sidebar {
+  z-index: 30;
+  width: 248px;
+  flex-basis: 248px;
+  padding: var(--space-lg) var(--space-md) 20px;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border);
+  box-shadow: 12px 0 32px -28px rgb(15 23 42 / 45%);
+}
+.bw-app .pt-sidebar .brand {
+  margin: 0 var(--space-sm) var(--space-lg);
+}
+.bw-app .pt-sidebar .brand strong {
+  font-size: 20px;
+}
+.bw-app .pt-sidebar .brand small {
+  color: var(--text-muted);
+  font-size: 7px;
+}
+.bw-app .pt-workspace-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 var(--space-lg);
+  padding: 14px 12px;
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.bw-app .pt-workspace-identity > div {
+  min-width: 0;
+}
+.bw-app .pt-workspace-identity strong {
+  display: block;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+}
+.bw-app .pt-workspace-identity small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.bw-app .pt-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  color: var(--primary);
+  background: var(--primary-light);
+  border: 1px solid var(--primary-soft);
+  border-radius: 50%;
+}
+.bw-app.pt-app--patient .pt-workspace-identity .pt-avatar {
+  color: var(--status-benign-dark);
+  background: var(--status-benign-light);
+  border-color: var(--status-benign);
+}
+.bw-app .pt-sidebar nav {
+  display: grid;
+  gap: 6px;
+}
+.bw-app .pt-sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-weight: 500;
+  transition: color .16s, background .16s, border-color .16s;
+}
+.bw-app .pt-sidebar nav a:hover {
+  color: var(--primary);
+  background: var(--bg-page);
+}
+.bw-app .pt-sidebar nav a.active,
+.bw-app .pt-sidebar nav a.is-active {
+  color: var(--primary);
+  background: var(--primary-light);
+  border-color: var(--primary-soft);
+  font-weight: 600;
+}
+.bw-app .pt-sidebar nav a svg {
+  color: currentColor;
+}
+.bw-app .bw-home-link {
+  margin-top: auto;
+  padding: var(--space-md) 12px 0;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.bw-app .bw-home-link:hover {
+  color: var(--primary);
+}
+
+/* 顶栏与内容区 */
+.bw-app .pt-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 76px;
+  padding: var(--space-md) var(--space-lg);
+  background: rgb(255 255 255 / 95%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(12px);
+}
+.bw-app .pt-topbar strong {
+  color: var(--text-main);
+  font-size: 18px;
+  font-weight: 600;
+}
+.bw-app .pt-topbar-user {
+  gap: 10px;
+}
+.bw-app .pt-topbar-avatar {
+  width: 36px;
+  height: 36px;
+}
+.bw-app .pt-user-meta {
+  display: grid;
+  gap: 1px;
+  line-height: 1.4;
+}
+.bw-app .pt-user-meta strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.bw-app .pt-user-meta small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.bw-app .pt-content {
+  width: 100%;
+  max-width: 1500px;
+  flex: 1;
+  margin: 0 auto;
+  padding: var(--space-lg);
+}
+.bw-app .pt-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: auto;
+  padding: 0 var(--space-lg) var(--space-lg);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.bw-app .pt-service-note {
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--space-md);
+  padding: 10px 14px;
+  color: var(--text-muted);
+  background: var(--primary-light);
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+}
+.bw-app .pt-service-note svg {
+  color: var(--primary);
+}
+.bw-app .pt-patient-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-md);
+  padding: var(--space-lg);
+  overflow: hidden;
+  background: var(--patient-gradient);
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bw-app .pt-patient-welcome h2 {
+  margin: 4px 0 var(--space-sm);
+  color: var(--text-main);
+  font-size: 22px;
+}
+.bw-app .pt-patient-welcome p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.bw-app .pt-patient-welcome-badge {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  color: var(--primary);
+  background: rgb(255 255 255 / 80%);
+  border: 1px solid rgb(255 255 255 / 90%);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 通用内容卡片与表单 */
+.bw-app .pt-stack {
+  gap: var(--space-lg);
+}
+.bw-app .pt-welcome {
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+}
+.bw-app .pt-welcome h1,
+.bw-app h1 {
+  color: var(--text-main);
+  font-size: 28px;
+  letter-spacing: -.03em;
+}
+.bw-app .pt-welcome p,
+.bw-app p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.bw-app .button {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+.bw-app .pt-eyebrow {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+.bw-app .pt-panel {
+  padding: var(--space-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bw-app .pt-panel-heading {
+  margin-bottom: var(--space-md);
+}
+.bw-app .pt-panel-heading h2,
+.bw-app .pt-panel > h2 {
+  color: var(--text-main);
+  font-size: 18px;
+}
+.bw-app .pt-tag {
+  padding: 5px 10px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+}
+.bw-app .pt-tag-teal {
+  color: var(--status-benign-dark);
+  background: var(--status-benign-light);
+  border-color: var(--status-benign);
+}
+.bw-app .pt-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: var(--space-md);
+}
+.bw-app .pt-hero {
+  padding: var(--space-xl);
+  background: var(--patient-gradient);
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bw-app .pt-stats {
+  gap: var(--space-md);
+}
+.bw-app .pt-stats > div {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bw-app .pt-form label,
+.bw-app .pt-form-grid label {
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 500;
+}
+.bw-app .pt-form input:not([type='checkbox']):not([type='radio']),
+.bw-app .pt-form select,
+.bw-app .pt-form textarea {
+  min-height: 42px;
+  padding: 10px 12px;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+.bw-app .pt-form textarea {
+  min-height: 104px;
+}
+.bw-app .pt-form input:focus-visible,
+.bw-app .pt-form select:focus-visible,
+.bw-app .pt-form textarea:focus-visible {
+  border-color: var(--primary);
+  outline: 3px solid var(--primary-soft);
+}
+.bw-app .pt-form fieldset {
+  padding: var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.bw-app .pt-form fieldset legend {
+  color: var(--text-main);
+  font-size: 13px;
+}
+.bw-app .bw-event {
+  margin: 12px 0;
+  padding: var(--space-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+.bw-app .bw-event h3 {
+  color: var(--text-main);
+  font-size: 15px;
+}
+.bw-app .bw-event time {
+  color: var(--text-muted);
+}
+.bw-app .bw-clinical-grid div {
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.bw-app .bw-file-picker {
+  background: var(--bg-page);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.bw-app .pt-error {
+  color: var(--status-malignant-dark) !important;
+  background: var(--status-malignant-light);
+  border-color: var(--status-malignant) !important;
+}
+.bw-app .pt-success {
+  color: var(--status-benign-dark) !important;
+}
+
+/* 当前患者横幅 */
+.bw-app .bw-case-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  margin: 0 0 var(--space-md);
+  padding: var(--space-lg);
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bw-app .bw-case-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--status-pending);
+}
+.bw-app .bw-case-bar--benign::before { background: var(--status-benign); }
+.bw-app .bw-case-bar--malignant::before { background: var(--status-malignant); }
+.bw-app .bw-case-bar--excluded::before { background: var(--status-excluded); }
+.bw-app .bw-case-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+.bw-app .bw-case-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  color: var(--status-pending-dark);
+  background: var(--status-pending-light);
+  border-radius: 50%;
+}
+.bw-app .bw-case-bar--benign .bw-case-avatar {
+  color: var(--status-benign-dark);
+  background: var(--status-benign-light);
+}
+.bw-app .bw-case-bar--malignant .bw-case-avatar {
+  color: var(--status-malignant-dark);
+  background: var(--status-malignant-light);
+}
+.bw-app .bw-case-copy {
+  min-width: 0;
+}
+.bw-app .bw-case-copy h2 {
+  margin: 4px 0 var(--space-sm);
+  color: var(--text-main);
+  font-size: 22px;
+  letter-spacing: -.02em;
+}
+.bw-app .bw-case-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.bw-app .bw-case-meta span:not(:last-child) {
+  margin-right: 14px;
+  padding-right: 14px;
+  border-right: 1px solid var(--border);
+}
+.bw-app .bw-case-side {
+  display: grid;
+  flex-shrink: 0;
+  justify-items: end;
+  gap: 12px;
+  width: min(390px, 43%);
+}
+.bw-app .bw-case-statuses {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+.bw-app .bw-status,
+.bw-app .bw-stage-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.bw-app .bw-status--benign {
+  color: var(--status-benign-dark);
+  background: var(--status-benign-light);
+  border-color: var(--status-benign);
+}
+.bw-app .bw-status--malignant {
+  color: var(--status-malignant-dark);
+  background: var(--status-malignant-light);
+  border-color: var(--status-malignant);
+}
+.bw-app .bw-status--pending {
+  color: var(--status-pending-dark);
+  background: var(--status-pending-light);
+  border-color: var(--status-pending);
+}
+.bw-app .bw-status--excluded {
+  color: var(--status-excluded);
+  background: var(--bg-subtle);
+}
+.bw-app .bw-stage-tag {
+  color: var(--primary);
+  background: var(--primary-light);
+  border-color: var(--primary-soft);
+  font-weight: 500;
+}
+.bw-app .bw-case-side label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.bw-app .bw-case-side select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+/* 三阶段进度条 */
+.bw-app .workflow-stepper {
+  margin-bottom: var(--space-md);
+  padding: 20px var(--space-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.bw-app .workflow-stepper ol {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bw-app .workflow-step {
+  flex: 1;
+  min-width: 0;
+}
+.bw-app .workflow-step-head {
+  display: flex;
+  align-items: center;
+}
+.bw-app .workflow-step-node {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}
+.bw-app .workflow-step-line {
+  flex: 1;
+  height: 3px;
+  margin: 0 12px;
+  background: var(--border);
+  border-radius: var(--radius-full);
+}
+.bw-app .workflow-step.is-complete .workflow-step-node {
+  color: var(--bg-card);
+  background: var(--status-benign);
+  border-color: var(--status-benign);
+}
+.bw-app .workflow-step.is-complete .workflow-step-line {
+  background: var(--status-benign);
+}
+.bw-app .workflow-step.is-current .workflow-step-node {
+  color: var(--bg-card);
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 5px var(--primary-light);
+}
+.bw-app .workflow-step-copy {
+  margin-top: 10px;
+  padding-right: var(--space-sm);
+}
+.bw-app .workflow-step-copy strong {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bw-app .workflow-step-copy span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.bw-app .workflow-step.is-current .workflow-step-copy strong {
+  color: var(--primary);
+}
+.bw-app .workflow-step.is-complete .workflow-step-copy strong {
+  color: var(--status-benign-dark);
+}
+
+/* 中间尺寸折叠为图标栏，1280px 及以上保留完整侧栏。 */
+@media (max-width: 1100px) and (min-width: 701px) {
+  .bw-app .pt-sidebar {
+    width: 88px;
+    flex-basis: 88px;
+    padding: 20px 12px;
+  }
+  .bw-app .pt-sidebar .brand {
+    margin: 0 auto var(--space-lg);
+  }
+  .bw-app .pt-sidebar .brand strong,
+  .bw-app .pt-sidebar .brand small,
+  .bw-app .pt-workspace-identity > div,
+  .bw-app .pt-nav-label {
+    display: none;
+  }
+  .bw-app .pt-workspace-identity {
+    justify-content: center;
+    padding: var(--space-sm);
+    background: transparent;
+    border: 0;
+  }
+  .bw-app .pt-sidebar nav a {
+    justify-content: center;
+    padding: 12px;
+  }
+  .bw-app .bw-home-link {
+    padding-inline: 0;
+    text-align: center;
+  }
+  .bw-app .bw-home-link span {
+    display: none;
+  }
+  .bw-app .bw-home-link::after {
+    content: '首页';
+    font-size: 12px;
+  }
+  .bw-app .pt-content {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .bw-app {
+    display: block;
+    padding-bottom: 0;
+  }
+  .bw-app .pt-sidebar {
+    position: static;
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 14px var(--space-md) 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .bw-app .pt-sidebar .brand {
+    display: inline-flex;
+    margin: 0 0 12px;
+  }
+  .bw-app .pt-sidebar .brand strong {
+    display: block;
+    font-size: 19px;
+  }
+  .bw-app .pt-sidebar .brand small {
+    display: block;
+  }
+  .bw-app .pt-workspace-identity,
+  .bw-app .bw-home-link {
+    display: none;
+  }
+  .bw-app .pt-sidebar nav {
+    display: flex;
+    gap: var(--space-sm);
+    padding-bottom: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .bw-app .pt-sidebar nav a {
+    flex-shrink: 0;
+    justify-content: flex-start;
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .bw-app .pt-sidebar nav a svg {
+    display: block;
+    width: 17px;
+    height: 17px;
+  }
+  .bw-app .pt-nav-label {
+    display: inline;
+  }
+  .bw-app .pt-topbar {
+    min-height: 64px;
+    padding: 12px var(--space-md);
+  }
+  .bw-app .pt-topbar .pt-eyebrow,
+  .bw-app .pt-user-meta,
+  .bw-app .pt-topbar-avatar {
+    display: none;
+  }
+  .bw-app .pt-topbar strong {
+    font-size: 16px;
+  }
+  .bw-app .pt-content {
+    padding: var(--space-md);
+  }
+  .bw-app .pt-patient-welcome {
+    padding: 18px;
+  }
+  .bw-app .pt-patient-welcome h2 {
+    font-size: 19px;
+  }
+  .bw-app .pt-patient-welcome-badge {
+    display: none;
+  }
+  .bw-app .pt-service-note {
+    font-size: 11px;
+  }
+  .bw-app .pt-panel {
+    padding: 18px;
+  }
+  .bw-app .pt-welcome h1,
+  .bw-app h1 {
+    font-size: 24px;
+  }
+  .bw-app .pt-hero {
+    padding: var(--space-lg);
+  }
+  .bw-app .bw-case-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-md);
+    padding: 18px;
+  }
+  .bw-app .bw-case-avatar {
+    width: 48px;
+    height: 48px;
+  }
+  .bw-app .bw-case-copy h2 {
+    font-size: 20px;
+  }
+  .bw-app .bw-case-side {
+    justify-items: stretch;
+    width: 100%;
+  }
+  .bw-app .bw-case-statuses {
+    justify-content: flex-start;
+  }
+  .bw-app .bw-case-side label {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .bw-app .workflow-stepper {
+    padding: var(--space-md);
+  }
+  .bw-app .workflow-step-node {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+  .bw-app .workflow-step-line {
+    margin: 0 6px;
+  }
+  .bw-app .workflow-step-copy strong {
+    font-size: 11px;
+  }
+  .bw-app .workflow-step-copy span {
+    font-size: 10px;
+  }
+  .bw-app .pt-footer {
+    padding: 0 var(--space-md) var(--space-md);
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .bw-app .workflow-step-copy span {
+    display: none;
+  }
+  .bw-app .workflow-step-copy strong {
+    font-size: 10px;
+  }
+  .bw-app .bw-case-meta span:not(:last-child) {
+    margin-right: 8px;
+    padding-right: 8px;
+  }
+}

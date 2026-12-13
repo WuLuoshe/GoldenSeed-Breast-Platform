@@ -99,6 +99,45 @@
         "pathology_summary": "【仿真文本】右乳穿刺组织示浸润性导管癌（非特殊类型，组织学II级）；免疫组化：ER(+，约80%)、PR(+，约65%)、HER2(2+，建议FISH复测)、Ki-67(约30%)。新辅助治疗后评估：non-pCR。",
         "clinician_decision": "确诊恶性肿瘤 → 转入第二阶段（恶性分期建档、WSI标注、分子分型与疗效评估）→ 第三阶段（恶性康复与复发风险随访）"
       }
+    },
+    {
+      "case_code": "DEMO-BREAST-PENDING-001",
+      "display_name": "演示病例 C（待定路径 · 等待医生复核分流）",
+      "location_code": "BREAST_LEFT_UQ",
+      "portal_demo_password": "DemoPending2026!Pass",
+      "patient": {
+        "age": 41,
+        "sex": "female",
+        "risk_factors": {
+          "family_history_breast_cancer": false,
+          "prior_benign_biopsy": false,
+          "hormone_therapy": false,
+          "palpable_mobile_lump": true
+        },
+        "is_simulated": true
+      },
+      "breast_profile": {
+        "lesion_nature": "pending",
+        "management_stage": "stage1_assessment",
+        "er_status": null,
+        "er_percent": null,
+        "pr_status": null,
+        "pr_percent": null,
+        "her2_status": null,
+        "ki67_percent": null,
+        "molecular_subtype": null,
+        "pcr_response": "not_applicable",
+        "recurrence_risk_score": null,
+        "recurrence_risk_level": null,
+        "clinical_summary": "【仿真演示病例】左乳外上象限触及活动肿块，影像与穿刺资料已登记，病变性质待医生复核确认。"
+      },
+      "simulated_chinese_report": {
+        "report_type": "乳腺影像与病理初筛仿真报告（模板）",
+        "chief_complaint": "发现左乳肿块1个月，无明显疼痛。",
+        "imaging_findings": "左乳外上象限见约12mm结节，边界尚清，BI-RADS 4A类，建议结合病理复核。",
+        "pathology_summary": "【仿真文本】穿刺组织待病理科复核，暂未给出良恶性结论。",
+        "clinician_decision": "待定 → 等待医生在第一阶段完成诊断分流"
+      }
     }
   ]
 }

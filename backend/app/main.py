@@ -26,7 +26,10 @@ from .schema_v2 import triage_override
 from .schema_v3 import audit_log
 from .storage import seal, storage, unseal
 from .tasks import comparable, enqueue, image_allowed, passed, task_output, triage_inputs
+from .wsi_routes import router as wsi_router
+from .breast_triage.routes import router as triage_router
 from .breast_routes import router as breast_router
+from .breast_workflow import router as breast_workflow_router
 from .ct_routes import router as ct_router
 from .v1_routes import router as v1_router
 from .workspace_routes import router as workspace_router
@@ -36,7 +39,7 @@ ERRORS = {401:"Authentication required",403:"Role denied",404:"Object not access
     408:"Request body timeout",409:"Business precondition or version conflict",413:"Request body too large",
     415:"Unsupported image type",422:"Invalid request",429:"Rate limit exceeded",
     500:"Internal error",503:"Service unavailable"}
-app = FastAPI(title="口腔智护 · Local demo", version="0.1.0",
+app = FastAPI(title="乳腺智护 · Local demo", version="0.1.0",
     description="Local-only nonclinical prototype. Bearer JWT. Use Idempotency-Key on image and task submissions.",
     responses={code:{"model":C.Error,"description":desc} for code,desc in ERRORS.items()},
     openapi_url=None, redoc_url=None, docs_url=None)
@@ -47,6 +50,9 @@ app.include_router(v1_router)
 app.include_router(ct_router)
 app.include_router(workspace_router)
 app.include_router(breast_router)
+app.include_router(wsi_router)
+app.include_router(triage_router)
+app.include_router(breast_workflow_router)
 All = Annotated[Actor, Depends(roles("screener","clinician","admin"))]
 ImageReaders = Annotated[Actor, Depends(roles("screener","clinician","admin","patient"))]
 Capture = Annotated[Actor, Depends(roles("screener","admin"))]
@@ -65,7 +71,7 @@ async def health() -> dict[str,str]:
     try:
         async with engine.connect() as conn:
             revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0008":
+        if revision != "0010":
             raise RuntimeError("Wrong schema revision")
     except Exception:
         fail(503,"NOT_READY","Database or migration not ready")
@@ -444,7 +450,7 @@ async def export_patient(pid: UUID, actor: Admin, response: Response):
         timeline = await read_timeline(conn, person)
         await record(conn, actor, "export", "patient", str(pid), format="timeline_json",
                      encounter_count=len(timeline.encounters))
-    response.headers["Content-Disposition"] = 'attachment; filename="oral-care-timeline.json"'
+    response.headers["Content-Disposition"] = 'attachment; filename="breastcare-timeline.json"'
     response.headers["Cache-Control"] = "no-store"
     return timeline
 
@@ -454,6 +460,7 @@ async def followup_complete(fid:UUID,actor:Review):
         row = await one(conn,followup_plan,followup_plan.c.id==str(fid))
         if not row:
             fail(404,"NOT_FOUND","Follow-up plan not found")
+        await owned_patient(conn, actor, row.patient_id)
         changed = (await conn.execute(update(followup_plan).where(followup_plan.c.id==str(fid),followup_plan.c.status=="planned")
             .values(status="completed",completed_at=now()).returning(followup_plan))).mappings().first()
         if changed:

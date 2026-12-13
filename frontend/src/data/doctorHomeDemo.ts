@@ -1,5 +1,5 @@
 // 医生工作台首页演示数据（第二批）。
-// 数据来源：已批准设计文档 oralcare-doctor-workspace-design-v2.md 第 6 节「演示数据方案」。
+// 数据来源：已批准设计文档 breastcare-doctor-workspace-design-v2.md 第 6 节「演示数据方案」。
 // 全部为虚构演示数据：不含真实患者资料、临床结论、模型指标或医学审核结果。
 //
 // 本文件只提供数据、类型与固定文案，不含 React 依赖，也不含统计/筛选/状态推进逻辑；
@@ -52,7 +52,7 @@ export type DoctorDemoTask = {
 }
 
 // 14 条演示待办，逐条来自设计文档 6.1 的数据表，未删减、未合并、未替换。
-// 校验：AI 分析 5（T01/T02/T04/T07/T08）、癌前筛查 4（T05/T09/T10/T13）、
+// 校验：AI 分析 5（T01/T02/T04/T07/T08）、检查与评估 4（T05/T09/T10/T13）、
 //       康复随访 3（T06/T11/T12）、报告核对 2（T03/T14），合计 14；
 //       紧急 2、高 4、常规 6、低 2。
 const tasks: DoctorDemoTask[] = [
@@ -64,7 +64,7 @@ const tasks: DoctorDemoTask[] = [
   { id: 'T06', title: '术后第 2 周康复随访', patientId: 'DEMO-P090', patientAlias: '演示患者 己', stage: 'post', kind: 'followup', priority: 'high', initialStatus: 'pending', dueLabel: '今天 17:30', sortMinutes: 1050 },
   { id: 'T07', title: '跟进 AI 辅助分析（待医生复核）', patientId: 'DEMO-P112', patientAlias: '演示患者 庚', stage: 'on', kind: 'ai-review', priority: 'normal', initialStatus: 'pending', dueLabel: '明天 09:30', sortMinutes: 2010, medicalReview: MEDICAL_REVIEW_NOT_CONNECTED },
   { id: 'T08', title: '跟进 AI 筛查分析（待医生复核）', patientId: 'DEMO-P131', patientAlias: '演示患者 辛', stage: 'pre', kind: 'ai-review', priority: 'normal', initialStatus: 'pending', dueLabel: '明天 10:30', sortMinutes: 2070, medicalReview: MEDICAL_REVIEW_NOT_CONNECTED },
-  { id: 'T09', title: '补充口腔影像采集', patientId: 'DEMO-P134', patientAlias: '演示患者 壬', stage: 'pre', kind: 'screening', priority: 'normal', initialStatus: 'pending', dueLabel: '明天 14:00', sortMinutes: 2280 },
+  { id: 'T09', title: '补充乳腺影像采集', patientId: 'DEMO-P134', patientAlias: '演示患者 壬', stage: 'pre', kind: 'screening', priority: 'normal', initialStatus: 'pending', dueLabel: '明天 14:00', sortMinutes: 2280 },
   { id: 'T10', title: '安排复筛', patientId: 'DEMO-P129', patientAlias: '演示患者 癸', stage: 'pre', kind: 'screening', priority: 'normal', initialStatus: 'in-progress', dueLabel: '明天 16:00', sortMinutes: 2400 },
   { id: 'T11', title: '康复电话回访', patientId: 'DEMO-P077', patientAlias: '演示患者 子', stage: 'post', kind: 'followup', priority: 'normal', initialStatus: 'pending', dueLabel: '周五 10:00', sortMinutes: 3480 },
   { id: 'T12', title: '补全康复随访记录', patientId: 'DEMO-P082', patientAlias: '演示患者 丑', stage: 'post', kind: 'followup', priority: 'normal', initialStatus: 'pending', dueLabel: '周五 15:00', sortMinutes: 3780 },
@@ -85,14 +85,14 @@ export const careStageLabels: Record<CareStageId, string> = {
 }
 
 export const careStageFullLabels: Record<CareStageId, string> = {
-  pre: '癌前智能筛查',
-  on: '癌中辅助诊疗',
-  post: '癌后康复管理'
+  pre: '检查与诊断评估',
+  on: '按病变性质管理',
+  post: '随访与康复'
 }
 
 export const taskKindLabels: Record<TaskKindId, string> = {
   'ai-review': 'AI 分析跟进',
-  screening: '癌前筛查',
+  screening: '检查与评估',
   followup: '康复随访',
   'report-check': '报告核对'
 }
@@ -214,9 +214,9 @@ export type DoctorBusinessEntry = {
 }
 
 const businessEntries: DoctorBusinessEntry[] = [
-  { moduleId: 'screening', stage: 'pre', title: '癌前智能筛查', summary: '口腔影像辅助识别、病变动态追踪和多模态辅助分诊。', status: 'open', statusLabel: '演示开放', actionLabel: '进入筛查' },
-  { moduleId: 'diagnosis', stage: 'on', title: '癌中辅助诊疗', summary: '病例与报告管理、CT 三维影像浏览及辅助病灶定位。', status: 'planned', statusLabel: '规划中', actionLabel: null },
-  { moduleId: 'rehabilitation', stage: 'post', title: '癌后康复管理', summary: '康复计划、训练记录及随访管理。', status: 'planned', statusLabel: '规划中', actionLabel: null }
+  { moduleId: 'screening', stage: 'pre', title: '检查与诊断评估', summary: '乳腺影像辅助识别、病变动态追踪和多模态辅助分诊。', status: 'open', statusLabel: '演示开放', actionLabel: '进入筛查' },
+  { moduleId: 'diagnosis', stage: 'on', title: '按病变性质管理', summary: '病例与报告管理、CT 三维影像浏览及辅助病灶定位。', status: 'planned', statusLabel: '规划中', actionLabel: null },
+  { moduleId: 'rehabilitation', stage: 'post', title: '随访与康复', summary: '康复计划、训练记录及随访管理。', status: 'planned', statusLabel: '规划中', actionLabel: null }
 ]
 
 export const doctorBusinessEntries: readonly DoctorBusinessEntry[] = Object.freeze(businessEntries.map(item => Object.freeze(item)))
@@ -226,7 +226,7 @@ export const businessEntriesHeadTag = '筛查已开放演示'
 
 /** 业务入口面板底部说明（P3-02 确认文案）。 */
 export const businessEntriesNote =
-  '癌前筛查中心已开放演示，癌中辅助诊疗与癌后康复管理仍处于规划阶段。当前展示为演示数据，不代表真实医疗服务已经上线。'
+  '检查与评估中心已开放演示，按病变性质管理与随访与康复仍处于规划阶段。当前展示为演示数据，不代表真实医疗服务已经上线。'
 
 // ---------- 固定说明文案（数据口径与医学边界） ----------
 

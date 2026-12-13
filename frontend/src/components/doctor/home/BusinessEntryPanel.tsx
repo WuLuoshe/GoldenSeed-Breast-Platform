@@ -4,7 +4,7 @@ import { businessEntriesHeadTag, businessEntriesNote, doctorBusinessEntries } fr
 import { doctorNavPath } from '../../../data/doctorNavMeta'
 import { stageIcons } from './doctorHomeIcons'
 
-// 三大业务入口。癌前筛查自第四批起是真实可演示模块（/doctor/screening），
+// 三大业务入口。检查与评估自第四批起是真实可演示模块（/doctor/screening），
 // 其余两项仍是 ?module= 规划中说明面板；入口状态与侧边栏 doctorNav.ts 保持一致（P3-02）。
 // 三个入口共用同一结构与描边按钮外观，只用图标区分，不做三张装饰过度的营销卡片。
 export default function BusinessEntryPanel() {

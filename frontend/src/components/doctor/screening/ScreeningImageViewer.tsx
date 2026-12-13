@@ -44,7 +44,7 @@ export default function ScreeningImageViewer({ images }: { images: readonly Scre
           <img
             className="dw-sc__viewer-img"
             src={current.src}
-            alt={`演示口腔影像 ${current.fileName}`}
+            alt={`演示乳腺影像 ${current.fileName}`}
             style={{ transform: `scale(${scale})` }}
             onError={() => setFailed(true)}
           />

@@ -1,4 +1,4 @@
-// 癌前智能筛查演示数据（第四批）。
+// 检查与诊断评估演示数据（第四批）。
 // 全部为虚构演示资料：患者引用第三批 patientsDemo 的 DEMO-P 编号，不新建第二套患者体系；
 // 影像仅指向公开教育素材或运行期本地演示文件，不含真实患者影像。
 // 纯逻辑在 services/screeningModel.ts，跨路由共享状态在 services/screeningStore.tsx。
@@ -94,10 +94,10 @@ export const demoScreeningRecords: ScreeningRecord[] = [
     patientId: 'DEMO-P103',
     status: 'assessed',
     capturedAt: '2026-11-06T09:20',
-    note: '演示采集说明：颊黏膜与牙龈沟各一张。',
+    note: '演示采集说明：左乳与右乳检查资料各一份。',
     images: [
-      { id: 'IMG-101a', src: '/assets/mouth-anatomy.png', source: 'public', fileName: 'mouth-anatomy.png', captureTime: '2026-11-06T09:20' },
-      { id: 'IMG-101b', src: '/assets/oral-anatomy-3d.jpg', source: 'public', fileName: 'oral-anatomy-3d.jpg', captureTime: '2026-11-06T09:24' }
+      { id: 'IMG-101a', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-06T09:20' },
+      { id: 'IMG-101b', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-06T09:24' }
     ],
     aiState: AI_MODEL_NOT_CONNECTED,
     review: {
@@ -115,7 +115,7 @@ export const demoScreeningRecords: ScreeningRecord[] = [
     capturedAt: '2026-11-07T09:40',
     note: '',
     images: [
-      { id: 'IMG-102a', src: '/assets/mouth-anatomy.png', source: 'public', fileName: 'mouth-anatomy.png', captureTime: '2026-11-07T09:40' }
+      { id: 'IMG-102a', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-07T09:40' }
     ],
     aiState: AI_MODEL_NOT_CONNECTED,
     review: pendingReview
@@ -125,10 +125,10 @@ export const demoScreeningRecords: ScreeningRecord[] = [
     patientId: 'DEMO-P134',
     status: 'registered',
     capturedAt: '2026-11-06T16:05',
-    note: '演示采集说明：待补充舌侧位影像。',
+    note: '演示采集说明：待补充乳腺检查资料。',
     images: [
-      { id: 'IMG-103a', src: '/assets/mouth-anatomy.png', source: 'public', fileName: 'mouth-anatomy.png', captureTime: '2026-11-06T16:05' },
-      { id: 'IMG-103b', src: '/assets/oral-anatomy-3d.jpg', source: 'public', fileName: 'oral-anatomy-3d.jpg', captureTime: '2026-11-06T16:09' }
+      { id: 'IMG-103a', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-06T16:05' },
+      { id: 'IMG-103b', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-06T16:09' }
     ],
     aiState: AI_MODEL_NOT_CONNECTED,
     review: pendingReview
@@ -140,7 +140,7 @@ export const demoScreeningRecords: ScreeningRecord[] = [
     capturedAt: '2026-11-06T14:02',
     note: '',
     images: [
-      { id: 'IMG-104a', src: '/assets/oral-anatomy-3d.jpg', source: 'public', fileName: 'oral-anatomy-3d.jpg', captureTime: '2026-11-06T14:02' }
+      { id: 'IMG-104a', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-06T14:02' }
     ],
     aiState: AI_MODEL_NOT_CONNECTED,
     review: {
@@ -158,7 +158,7 @@ export const demoScreeningRecords: ScreeningRecord[] = [
     capturedAt: '2026-10-15T11:00',
     note: '',
     images: [
-      { id: 'IMG-105a', src: '/assets/mouth-anatomy.png', source: 'public', fileName: 'mouth-anatomy.png', captureTime: '2026-10-15T11:00' }
+      { id: 'IMG-105a', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-10-15T11:00' }
     ],
     aiState: AI_MODEL_NOT_CONNECTED,
     review: pendingReview
@@ -170,8 +170,8 @@ export const demoScreeningRecords: ScreeningRecord[] = [
     capturedAt: '2026-11-08T08:40',
     note: '演示采集说明：复诊对照影像。',
     images: [
-      { id: 'IMG-106a', src: '/assets/mouth-anatomy.png', source: 'public', fileName: 'mouth-anatomy.png', captureTime: '2026-11-08T08:40' },
-      { id: 'IMG-106b', src: '/assets/oral-anatomy-3d.jpg', source: 'public', fileName: 'oral-anatomy-3d.jpg', captureTime: '2026-11-08T08:44' }
+      { id: 'IMG-106a', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-08T08:40' },
+      { id: 'IMG-106b', src: '/assets/breast-anatomy.svg', source: 'public', fileName: 'breast-anatomy.svg', captureTime: '2026-11-08T08:44' }
     ],
     aiState: AI_MODEL_NOT_CONNECTED,
     review: pendingReview

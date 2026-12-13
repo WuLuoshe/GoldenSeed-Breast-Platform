@@ -1,0 +1,297 @@
+"""Local demo enrolment and authenticated patient/staff workflow persistence."""
+import base64
+import os
+import json
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
+from typing import Annotated, Literal
+from uuid import UUID, uuid5
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import insert, select, update
+from .auth import Actor, issue_token, login, principal, rate_limit_login, STAFF_PASSWORDS
+from .contracts import PatientOut, Strict, Timeline
+from .breast_rules import extract
+from .db import aware, engine, now, one, reserve_sqlite_write, uid
+from .domain import fail, owned_patient, patient_access, record
+from .schema_v1 import patient
+from .schema_v4 import portal_account
+from .schema_v10 import followup_plan
+from .schema_v8 import breast_clinical_profile
+from .schema_v9 import workflow_event
+from .breast_routes import (BreastProfileOut, PatientBreastProfileOut, add_months, profile_with_birads,
+                            _build_patient_view, _default_profile, _with_conflicts)
+
+router = APIRouter(prefix='/v1', tags=['breast workflow'])
+Current = Annotated[Actor, Depends(principal)]
+
+
+def workflow_profile(actor: Actor, patient_id: str, row) -> dict:
+    if actor.role == 'patient':
+        return _build_patient_view(patient_id, dict(row) if row else None)
+    return _with_conflicts(dict(row) | {'is_initialized': True}) if row else _default_profile(patient_id)
+
+
+class ReportText(Strict):
+    text: Annotated[str, Field(min_length=1, max_length=20000)]
+
+
+@router.post("/workflow/report-fields")
+async def preview_report_fields(data: ReportText, actor: Current):
+    if actor.role not in {"clinician", "admin", "screener"}:
+        fail(403, "FORBIDDEN", "Staff access required")
+    fields = extract(data.text)
+    return {key: fields.get(key) for key in (
+        "er", "er_percent_raw", "pr", "pr_percent_raw", "her2", "ki67_raw", "report_molecular_subtype"
+    )}
+
+
+class DemoIn(Strict):
+    role: Literal['patient', 'clinician', 'screener']
+    scenario: Literal['benign', 'malignant'] = 'benign'
+
+@router.post('/demo-session')
+async def demo_session(data: DemoIn, request: Request):
+    if os.getenv('LOCAL_WORKFLOW_DEMO') != '1' or request.client.host not in {'127.0.0.1', '::1'}:
+        fail(403, 'FORBIDDEN', 'Local workflow demo is disabled')
+    origin = request.headers.get('origin')
+    if origin and origin not in {'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:4173'}:
+        fail(403, 'FORBIDDEN', 'Origin is not permitted')
+    await rate_limit_login(request.client.host)
+    async with engine.begin() as conn:
+        templates = json.loads((Path(__file__).resolve().parents[2] / 'docs' / 'demo-cases-breast-v1.json').read_text(encoding='utf-8'))['cases']
+        template = next(item['patient'] for item in templates if item['breast_profile']['lesion_nature'] == data.scenario)
+        query = select(patient).where(patient.c.is_simulated.is_(True), patient.c.age == template['age']).order_by(patient.c.created_at)
+        people = (await conn.execute(query)).mappings().all()
+        person = next((item for item in people if item.risk_factors == template['risk_factors']), None)
+        if not person:
+            fail(409, 'NOT_READY', 'Run the breast demo seed command first')
+        if data.role == 'patient':
+            existing = await one(conn, portal_account, portal_account.c.patient_id == person.id)
+            if not existing:
+                fail(409, 'NOT_READY', 'Create the patient portal account first')
+            token = issue_token(existing.username, {})
+        else:
+            token = await login(data.role, STAFF_PASSWORDS[data.role])
+    return {'access_token': token, 'role': data.role, 'patient_id': person.id, 'demo': True}
+
+@router.get('/workflow/me')
+async def me(actor: Current):
+    return {'role': actor.role, 'patient_id': actor.patient_id, 'demo': os.getenv('LOCAL_WORKFLOW_DEMO') == '1'}
+
+@router.get('/workflow/patients')
+async def patients(actor: Current):
+    async with engine.begin() as conn:
+        rows = (await conn.execute(select(patient).where(patient.c.is_simulated.is_(True), *patient_access(actor)).order_by(patient.c.created_at))).mappings().all()
+        result = []
+        for person in rows:
+            profile = await profile_with_birads(conn, person.id)
+            result.append({'id': person.id, 'age': person.age, 'sex': person.sex,
+                'profile': workflow_profile(actor, person.id, profile)})
+        return result
+
+class EventDetailOut(BaseModel, extra="allow"):
+    filename: str | None = None
+    mime: str | None = None
+    size_bytes: int | None = None
+    download_id: UUID | None = None
+
+
+class EventOut(Strict):
+    id: UUID
+    patient_id: UUID
+    author_id: str
+    role: str
+    kind: str
+    title: str
+    created_at: datetime
+    detail: EventDetailOut
+
+
+class WorkflowOut(Strict):
+    patient: PatientOut
+    profile: PatientBreastProfileOut | BreastProfileOut
+    events: list[EventOut]
+    timeline: Timeline
+
+
+def public_event(event):
+    detail = dict(event["detail"])
+    content = detail.pop("content", None)
+    if content:
+        # Uploaded Base64 is validated on write. Account for padding without decoding the file.
+        padding = 2 if content.endswith("==") else int(content.endswith("="))
+        detail.update(size_bytes=len(content) // 4 * 3 - padding, download_id=event["id"])
+    return dict(event) | {"detail": detail}
+
+
+@router.get('/workflow/patients/{pid}', response_model=WorkflowOut, response_model_exclude_unset=True)
+async def detail(pid: UUID, actor: Current):
+    from .main import read_timeline
+    async with engine.begin() as conn:
+        person = await owned_patient(conn, actor, str(pid))
+        profile = await profile_with_birads(conn, str(pid))
+        events = (await conn.execute(select(workflow_event).where(workflow_event.c.patient_id == str(pid)).order_by(workflow_event.c.created_at, workflow_event.c.id))).mappings().all()
+        timeline = await read_timeline(conn, person)
+        await record(conn, actor, 'view_record', 'patient', str(pid), section='breast_workflow')
+        return {'patient': {key: value for key, value in dict(person).items() if key != 'owner_id'},
+            'profile': workflow_profile(actor, str(pid), profile),
+            'events': [public_event(event) for event in events], 'timeline': timeline}
+
+# Calendar intervals are anchored to the first scheduled day, including month ends.
+INTERVALS = {"daily": 0, "monthly": 1, "quarterly": 3, "half_year": 6, "yearly": 12, "once": None}
+
+
+class PlanTask(Strict):
+    title: Annotated[str, Field(min_length=1, max_length=100)]
+    frequency: Literal["daily", "monthly", "quarterly", "half_year", "yearly", "once"]
+
+
+async def save_plan(conn, item, profile):
+    detail = item["detail"]
+    nature = profile.lesion_nature if profile else "pending"
+    followup_type = {"benign": "surveillance", "malignant": "post_treatment"}.get(nature, "recall")
+    scheduled = aware(datetime.fromisoformat(detail["date"])).astimezone(timezone.utc)
+    await conn.execute(insert(followup_plan).values(
+        id=item["id"], patient_id=item["patient_id"], followup_type=followup_type,
+        scheduled_at=scheduled, status="planned", summary=(detail["notes"] or item["title"])[:500],
+        lesion_nature=nature, recurrence_risk_level=(profile.recurrence_risk_level or "unknown") if profile else "unknown",
+    ))
+    await conn.execute(insert(workflow_event).values(**item))
+
+
+async def schedule_next(conn, plan, profile):
+    detail = plan.detail
+    months = INTERVALS.get(detail.get("frequency"))
+    if months is None or not profile or profile.lesion_nature != detail.get("nature"):
+        return
+    period = detail["period"] + 1
+    if months == 3 and period >= 8:
+        return
+    start = datetime.fromisoformat(detail["first_date"])
+    try:
+        date = add_months(start, months * period) if months else start + timedelta(days=period)
+    except (ValueError, OverflowError):
+        fail(422, "VALIDATION_ERROR", "Next date is outside the supported range")
+    detail = {k: v for k, v in detail.items() if k != "request"}
+    await save_plan(conn, {
+        "id": str(uuid5(UUID(plan.id), "next")), "patient_id": plan.patient_id,
+        "author_id": plan.author_id, "role": plan.role, "kind": "followup_plan",
+        "title": plan.title, "created_at": now(),
+        "detail": detail | {"date": date.isoformat(), "period": period},
+    }, profile)
+
+
+class EventIn(Strict):
+    tasks: Annotated[list[PlanTask], Field(max_length=8)] = Field(default_factory=list)
+    request_id: UUID | None = None
+    kind: Literal['symptom', 'document', 'treatment', 'followup_plan', 'feedback', 'review', 'message', 'appointment', 'appointment_cancel', 'task_complete']
+    title: Annotated[str, Field(min_length=1, max_length=120)]
+    notes: Annotated[str, Field(max_length=2000)] = ''
+    date: datetime | None = None
+    pain: Annotated[int, Field(ge=0, le=10)] | None = None
+    related_id: UUID | None = None
+    filename: Annotated[str, Field(max_length=120)] = ''
+    mime: Literal['image/png', 'image/jpeg', 'application/pdf'] | None = None
+    content: Annotated[str, Field(max_length=720000)] = ''
+
+@router.post('/workflow/patients/{pid}/events', status_code=201, response_model=EventOut,
+             response_model_exclude_unset=True)
+async def create_event(pid: UUID, data: EventIn, actor: Current):
+    physician = {'treatment', 'followup_plan', 'review', 'task_complete'}
+    if data.kind in physician and actor.role not in {'clinician', 'admin'}:
+        fail(403, 'FORBIDDEN', 'Only authorized doctors can maintain clinical plans')
+    if data.kind in {"task_complete", "appointment_cancel"} and not data.related_id:
+        fail(422, "VALIDATION_ERROR", "A related event is required")
+    if data.tasks and (data.kind != "followup_plan" or not data.request_id):
+        fail(422, "VALIDATION_ERROR", "Invalid follow-up request")
+    if data.kind == 'document' and not data.content:
+        fail(422, 'VALIDATION_ERROR', 'Please attach a report or image')
+    if data.content:
+        try:
+            binary = base64.b64decode(data.content, validate=True)
+        except ValueError:
+            fail(422, 'INVALID_IMAGE', 'Invalid file encoding')
+        valid = (data.mime == 'image/png' and binary.startswith(b'\x89PNG\r\n\x1a\n')) or (data.mime == 'image/jpeg' and binary.startswith(b'\xff\xd8\xff')) or (data.mime == 'application/pdf' and binary.startswith(b'%PDF-'))
+        if not valid or len(binary) > 512 * 1024:
+            fail(422, 'INVALID_IMAGE', 'File must be a matching PNG, JPEG or PDF, up to 512 KB')
+    async with engine.begin() as conn:
+        await reserve_sqlite_write(conn)
+        await owned_patient(conn, actor, str(pid))
+        await conn.execute(select(patient.c.id).where(patient.c.id == str(pid)).with_for_update())
+        related = None
+        if data.related_id:
+            related = await one(conn, workflow_event, workflow_event.c.id == str(data.related_id), workflow_event.c.patient_id == str(pid))
+            if not related:
+                fail(404, 'NOT_FOUND', 'Related record not accessible')
+            expected = {'appointment_cancel': 'appointment', 'feedback': 'followup_plan', 'task_complete': 'feedback'}
+            if data.kind in expected and related.kind != expected[data.kind]:
+                fail(409, 'NOT_READY', 'Related event type does not match')
+        if data.kind == "task_complete":
+            previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
+                workflow_event.c.kind == "task_complete", workflow_event.c.detail["related_id"].as_string() == related.id)
+            if previous:
+                fail(409, "NOT_READY", "Feedback already reviewed")
+        if data.kind == 'followup_plan' and not data.date:
+            fail(422, 'VALIDATION_ERROR', 'A follow-up date is required')
+        item = {'id': uid(), 'patient_id': str(pid), 'author_id': actor.id, 'role': actor.role,
+            'kind': data.kind, 'title': data.title.strip(), 'detail': data.model_dump(mode='json', exclude={'kind', 'title', 'tasks', 'request_id'}), 'created_at': now()}
+        if not item['title']:
+            fail(422, 'VALIDATION_ERROR', 'A title is required')
+        if data.kind == "followup_plan":
+            profile = await one(conn, breast_clinical_profile, breast_clinical_profile.c.patient_id == str(pid))
+            if data.tasks:
+                if not profile or profile.lesion_nature not in {"benign", "malignant"}:
+                    fail(409, "NOT_READY", "Confirm the lesion nature first")
+                if len({task.title for task in data.tasks}) != len(data.tasks):
+                    fail(422, "VALIDATION_ERROR", "Duplicate follow-up task")
+                first_id = str(uuid5(data.request_id, f"{pid}:{actor.id}:0"))
+                previous = await one(conn, workflow_event, workflow_event.c.id == first_id)
+                if previous:
+                    if previous.detail.get("request") != data.model_dump(mode="json", include={"tasks", "date", "notes"}):
+                        fail(409, "NOT_READY", "Request id already used for different tasks")
+                    return public_event(previous)
+                for index, task in enumerate(data.tasks):
+                    task_item = item | {
+                        "id": str(uuid5(data.request_id, f"{pid}:{actor.id}:{index}")),
+                        "title": task.title,
+                        "detail": item["detail"] | {"frequency": task.frequency, "period": 0,
+                            "first_date": item["detail"]["date"], "nature": profile.lesion_nature},
+                    }
+                    if index == 0:
+                        task_item["detail"]["request"] = data.model_dump(mode="json", include={"tasks", "date", "notes"})
+                    await save_plan(conn, task_item, profile)
+                    if index == 0:
+                        first = task_item
+                item = first
+            else:
+                await save_plan(conn, item, profile)
+        else:
+            if data.kind == "feedback" and related:
+                previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
+                    workflow_event.c.kind == "feedback", workflow_event.c.detail["related_id"].as_string() == related.id)
+                if previous:
+                    fail(409, "NOT_READY", "Task already checked in")
+                profile = await one(conn, breast_clinical_profile, breast_clinical_profile.c.patient_id == str(pid))
+                await schedule_next(conn, related, profile)
+            await conn.execute(insert(workflow_event).values(**item))
+        if data.kind == 'task_complete' and related and related.detail.get('related_id'):
+            await conn.execute(update(followup_plan).where(
+                followup_plan.c.id == related.detail['related_id'],
+                followup_plan.c.patient_id == str(pid),
+                followup_plan.c.status == 'planned',
+            ).values(status='completed', completed_at=item['created_at']))
+        await record(conn, actor, 'breast_workflow_event', 'patient', str(pid), event_id=item['id'], event_kind=data.kind)
+        return public_event(item)
+
+@router.get('/workflow/patients/{pid}/files/{event_id}', response_class=Response,
+            responses={200: {"content": {mime: {"schema": {"type": "string", "format": "binary"}}
+                                         for mime in ("image/png", "image/jpeg", "application/pdf")}}})
+async def download(pid: UUID, event_id: UUID, actor: Current):
+    async with engine.connect() as conn:
+        await owned_patient(conn, actor, str(pid))
+        event = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid), workflow_event.c.id == str(event_id))
+        if not event or not event.detail.get('content'):
+            fail(404, 'NOT_FOUND', 'Attachment not accessible')
+        return Response(base64.b64decode(event.detail['content']), media_type=event.detail['mime'],
+            headers={'Content-Disposition': 'attachment', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})

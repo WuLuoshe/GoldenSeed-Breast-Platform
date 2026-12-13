@@ -78,9 +78,9 @@ export default function PatientEducation() {
   return (
     <div className="pt-stack">
       <div className="pt-page-heading">
-        <span className="pt-eyebrow">ORAL HEALTH LIBRARY</span>
+        <span className="pt-eyebrow">BREAST HEALTH LIBRARY</span>
         <h1>多一点了解，多一份从容</h1>
-        <p>认识口腔健康，建立可持续的日常护理习惯。</p>
+        <p>认识乳腺健康，建立可持续的日常护理习惯。</p>
       </div>
       <Panel>
         <div className="pt-filters">

@@ -15,7 +15,7 @@ export default function DoctorWorkspace({ onExit }: { onExit: () => void }) {
 
   // 患者中心在第三批已是真实路由：旧的 ?module=patients 链接（含首页入口）重定向过去。
   if (moduleId === 'patients') return <Navigate to={DOCTOR_PATIENTS_PATH} replace />
-  // 癌前智能筛查在第四批开放为真实路由：旧的 ?module=screening 链接同样重定向。
+  // 检查与诊断评估在第四批开放为真实路由：旧的 ?module=screening 链接同样重定向。
   if (moduleId === 'screening') return <Navigate to={DOCTOR_SCREENING_PATH} replace />
 
   return (

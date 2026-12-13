@@ -1,4 +1,4 @@
-"""Core tables and append-only audit guard."""
+﻿"""Core tables and append-only audit guard."""
 from alembic import op
 from sqlalchemy.schema import CreateIndex, CreateTable, DropTable
 from app.schema_v1 import schema
@@ -17,13 +17,13 @@ def upgrade():
         op.execute("""CREATE TRIGGER audit_append_only BEFORE UPDATE OR DELETE OR TRUNCATE
             ON audit_log FOR EACH STATEMENT EXECUTE FUNCTION prevent_audit_change()""")
         # The runtime login is provisioned by Compose init; the migration owner is separate.
-        op.execute("""DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'oral_app') THEN
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO oral_app;
-            REVOKE ALL ON audit_log, alembic_version FROM oral_app;
+        op.execute("""DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'breastcare_app') THEN
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO breastcare_app;
+            REVOKE ALL ON audit_log, alembic_version FROM breastcare_app;
             REVOKE UPDATE, DELETE ON questionnaire_template, questionnaire_response, triage_ruleset,
-                triage_assessment FROM oral_app;
-            GRANT SELECT, INSERT ON audit_log TO oral_app;
-            GRANT SELECT ON alembic_version TO oral_app;
+                triage_assessment FROM breastcare_app;
+            GRANT SELECT, INSERT ON audit_log TO breastcare_app;
+            GRANT SELECT ON alembic_version TO breastcare_app;
             END IF; END $$""")
     else:
         for operation in ("UPDATE", "DELETE"):

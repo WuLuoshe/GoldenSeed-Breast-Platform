@@ -51,7 +51,7 @@ export function authPageTitle(path: string, search: string, session: DemoSession
     const screeningRecordMatch = path !== DOCTOR_SCREENING_NEW_PATH && /^\/doctor\/screening\/[^/]+$/.test(path)
     if (path === DOCTOR_SCREENING_PATH || path === DOCTOR_SCREENING_NEW_PATH || screeningRecordMatch) {
       if (session && session.role !== 'doctor') title = '无权限访问'
-      else title = path === DOCTOR_SCREENING_PATH ? '癌前智能筛查' : path === DOCTOR_SCREENING_NEW_PATH ? '新建筛查记录' : '筛查记录详情'
+      else title = path === DOCTOR_SCREENING_PATH ? '检查与诊断评估' : path === DOCTOR_SCREENING_NEW_PATH ? '新建筛查记录' : '筛查记录详情'
     } else {
     const patientRecordMatch = /^\/doctor\/patients\/[^/]+$/.test(path)
     if (path === DOCTOR_PATIENTS_PATH || path === DOCTOR_PATIENTS_NEW_PATH || patientRecordMatch) {
@@ -67,6 +67,6 @@ export function authPageTitle(path: string, search: string, session: DemoSession
     }
     }
   }
-  return title + ' · 口腔智护'
+  return title + ' · 乳腺智护'
 }
 

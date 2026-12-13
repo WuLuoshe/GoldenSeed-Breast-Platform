@@ -139,7 +139,7 @@ export function UploadField({
           {busy
             ? '正在校验并上传…'
             : imageOnly
-              ? '添加清晰的口腔照片'
+              ? '添加清晰的乳腺照片'
               : '上传检查资料或图片'}
         </strong>
         <p>
@@ -152,7 +152,7 @@ export function UploadField({
           <label className="button button-secondary button-small">
             选择文件
             <input
-              aria-label={imageOnly ? '选择口腔照片' : '选择附件'}
+              aria-label={imageOnly ? '选择乳腺照片' : '选择附件'}
               type="file"
               multiple
               disabled={busy || files.length >= 5}

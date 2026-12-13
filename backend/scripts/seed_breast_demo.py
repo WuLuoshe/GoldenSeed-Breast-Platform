@@ -1,4 +1,4 @@
-"""Seed 1 benign + 1 malignant simulated breast tumor demo cases into the local Python backend."""
+"""Seed benign, malignant, and pending simulated breast tumor demo cases into the local Python backend."""
 from __future__ import annotations
 
 import argparse

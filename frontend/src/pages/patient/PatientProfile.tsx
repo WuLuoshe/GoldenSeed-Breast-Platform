@@ -54,7 +54,7 @@ export default function PatientProfile() {
   }
   return (
     <div className="pt-stack">
-      <Panel title={profile ? '个人与口腔健康档案' : '先建立您的健康档案'}>
+      <Panel title={profile ? '个人与乳腺健康档案' : '先建立您的健康档案'}>
         <p className="pt-caption">
           以下为患者自述资料。医学诊断与治疗信息由授权医生核实维护。
         </p>
@@ -109,16 +109,16 @@ export default function PatientProfile() {
             <legend>健康情况 · 自述</legend>
             <div className="pt-form-grid">
               <label>
-                既往口腔疾病史
+                既往乳腺疾病史
                 <textarea
-                  name="oralHistory"
+                  name="breastHistory"
                   maxLength={2000}
-                  defaultValue={profile?.oralHistory}
-                  placeholder="例如曾经的口腔问题；无则填无"
+                  defaultValue={profile?.breastHistory}
+                  placeholder="例如曾经的乳腺问题；无则填无"
                 />
               </label>
               <label>
-                当前口腔异常症状
+                当前乳腺异常症状
                 <textarea
                   name="symptoms"
                   maxLength={2000}
@@ -138,7 +138,7 @@ export default function PatientProfile() {
                 {(['smoking', 'drinking', 'betel'] as const).map(
                   (key, index) => (
                     <label key={key}>
-                      {['吸烟', '饮酒', '槟榔'][index]}
+                      {['吸烟', '饮酒', '家族史'][index]}
                       <select name={key} defaultValue={profile?.[key] || '无'}>
                         <option>无</option>
                         <option>既往有，已停止</option>
@@ -157,7 +157,7 @@ export default function PatientProfile() {
               onChange={(event) => setDiagnosed(event.target.checked)}
               disabled={busy}
             />
-            <span>我曾被告知确诊口腔癌（患者自述，待医生核实）</span>
+            <span>我曾被告知确诊乳腺癌（患者自述，待医生核实）</span>
           </label>
           {diagnosed && (
             <div className="pt-form-grid">

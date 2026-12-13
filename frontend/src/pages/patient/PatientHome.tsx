@@ -29,7 +29,7 @@ export default function PatientHome() {
       to: 'screening',
       icon: Scan,
       title: 'AI 辅助筛查',
-      subtitle: '上传照片，记录口腔变化'
+      subtitle: '上传照片，记录乳腺变化'
     },
     {
       to: 'reports',
@@ -83,7 +83,7 @@ export default function PatientHome() {
               </>
             ) : (
               <>
-                从关注口腔开始，
+                从关注乳腺开始，
                 <br />
                 把健康握在手中。
               </>
@@ -91,8 +91,8 @@ export default function PatientHome() {
           </h2>
           <p>
             {diagnosed
-              ? '查看随访安排，记录进食、吞咽与疼痛变化，让复诊沟通更充分。'
-              : '上传口腔照片、完成症状自查，建立属于自己的连续健康记录。'}
+              ? '查看随访安排，记录进食、上肢活动与疼痛变化，让复诊沟通更充分。'
+              : '上传乳腺照片、完成症状自查，建立属于自己的连续健康记录。'}
           </p>
           <Link
             className="button"
@@ -103,7 +103,7 @@ export default function PatientHome() {
           </Link>
           <small>AI 为辅助筛查 · 当前使用模拟分析服务</small>
         </div>
-        <img src="/assets/login-patient.jpg" alt="口腔健康关怀插画" />
+        <img src="/assets/login-patient.jpg" alt="乳腺健康关怀插画" />
       </section>
       <div className="pt-quick-grid">
         {links.map((item) => (
@@ -176,7 +176,7 @@ export default function PatientHome() {
             {latest ? (
               <div className="pt-report-preview">
                 <span className="pt-tag">{reportStatus[latest.status]}</span>
-                <h3>口腔辅助筛查记录</h3>
+                <h3>乳腺辅助筛查记录</h3>
                 <p>{dateTime(latest.created)}</p>
                 <p>
                   {latest.ai?.summary || '照片已保存，可继续模拟分析流程。'}
@@ -191,7 +191,7 @@ export default function PatientHome() {
               </div>
             ) : (
               <Empty
-                title="从第一份口腔记录开始"
+                title="从第一份乳腺记录开始"
                 detail="照片和症状将保存在您的个人报告中。"
                 to="/patient/screening"
                 label="开始筛查"

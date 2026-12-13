@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from . import settings as cfg
 
-LANES = {"raw": "oral-originals", "deidentified": "oral-deidentified"}
+LANES = {"raw": "breastcare-originals", "deidentified": "breastcare-deidentified"}
 
 class Store(Protocol):
     async def put(self, lane: str, key: str, data: bytes) -> None: ...

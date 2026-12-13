@@ -143,9 +143,9 @@ export default function ScreeningForm({ patients, records, onSubmit }: Props) {
       </div>
 
       <div className="dw-sc__field dw-sc__field--wide dw-sc__upload">
-        <span>口腔影像（1 - {MAX_IMAGES} 张） <em aria-hidden="true">*</em></span>
+        <span>乳腺影像（1 - {MAX_IMAGES} 张） <em aria-hidden="true">*</em></span>
         <div className="dw-sc__upload-drop">
-          <input type="file" accept="image/png,image/jpeg" multiple aria-label="选择口腔影像演示文件" onChange={onPickFiles} />
+          <input type="file" accept="image/png,image/jpeg" multiple aria-label="选择乳腺影像演示文件" onChange={onPickFiles} />
           <p className="dw-caption">仅做浏览器本地预览（object URL），本原型不上传服务器；刷新后预览失效。</p>
         </div>
         {fileError && <p className="dw-sc__error" role="alert">{fileError}</p>}

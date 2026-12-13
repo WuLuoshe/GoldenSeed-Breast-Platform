@@ -12,9 +12,9 @@ export const DOCTOR_HOME_TITLE = '医生工作台'
 // 八个一级导航中，除“工作台”之外的七个，在本阶段均为“规划中”模块。
 export const DOCTOR_MODULES = [
   { id: 'patients', label: '患者中心' },
-  { id: 'screening', label: '癌前智能筛查' },
-  { id: 'diagnosis', label: '癌中辅助诊疗' },
-  { id: 'rehabilitation', label: '癌后康复管理' },
+  { id: 'screening', label: '检查与诊断评估' },
+  { id: 'diagnosis', label: '按病变性质管理' },
+  { id: 'rehabilitation', label: '随访与康复' },
   { id: 'imaging-reports', label: '影像与报告' },
   { id: 'messages', label: '消息通知' },
   { id: 'settings', label: '系统设置' }
@@ -53,12 +53,12 @@ export function doctorScreeningRecordPath(recordId: string): string {
 export function doctorNavPath(key: DoctorNavKey): string {
   if (key === 'home') return DOCTOR_WORKSPACE_PATH
   if (key === 'patients') return DOCTOR_PATIENTS_PATH
-  // 癌前智能筛查自第四批开放为真实路由，不再走 ?module= 占位。
+  // 检查与诊断评估自第四批开放为真实路由，不再走 ?module= 占位。
   if (key === 'screening') return DOCTOR_SCREENING_PATH
   return doctorModulePath(key)
 }
 
-// 页面标题（不含“ · 口腔智护”后缀，后缀由 authPageTitle 统一追加）。
+// 页面标题（不含“ · 乳腺智护”后缀，后缀由 authPageTitle 统一追加）。
 export function doctorPageTitle(search: string): string {
   const id = doctorModuleFromSearch(search)
   return id ? `${doctorModuleLabel(id)}（规划中）` : DOCTOR_HOME_TITLE

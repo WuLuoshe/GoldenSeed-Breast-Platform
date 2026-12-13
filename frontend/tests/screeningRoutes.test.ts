@@ -34,21 +34,21 @@ describe('筛查导航路径', () => {
 
 describe('筛查页面标题与角色保护标题', () => {
   it('医生会话下三条路径标题正确', () => {
-    expect(authPageTitle('/doctor/screening', '', doctor)).toBe('癌前智能筛查 · 口腔智护')
-    expect(authPageTitle('/doctor/screening/new', '', doctor)).toBe('新建筛查记录 · 口腔智护')
-    expect(authPageTitle('/doctor/screening/DEMO-S101', '', doctor)).toBe('筛查记录详情 · 口腔智护')
+    expect(authPageTitle('/doctor/screening', '', doctor)).toBe('检查与诊断评估 · 乳腺智护')
+    expect(authPageTitle('/doctor/screening/new', '', doctor)).toBe('新建筛查记录 · 乳腺智护')
+    expect(authPageTitle('/doctor/screening/DEMO-S101', '', doctor)).toBe('筛查记录详情 · 乳腺智护')
   })
 
   it('new 不被记录正则吞掉', () => {
-    expect(authPageTitle('/doctor/screening/new', '', doctor)).not.toBe('筛查记录详情 · 口腔智护')
+    expect(authPageTitle('/doctor/screening/new', '', doctor)).not.toBe('筛查记录详情 · 乳腺智护')
   })
 
   it('非医生角色为无权限标题', () => {
-    expect(authPageTitle('/doctor/screening', '', imaging)).toBe('无权限访问 · 口腔智护')
-    expect(authPageTitle('/doctor/screening/DEMO-S101', '', imaging)).toBe('无权限访问 · 口腔智护')
+    expect(authPageTitle('/doctor/screening', '', imaging)).toBe('无权限访问 · 乳腺智护')
+    expect(authPageTitle('/doctor/screening/DEMO-S101', '', imaging)).toBe('无权限访问 · 乳腺智护')
   })
 
   it('未登录标题沿用页面名（跳转由路由保护层负责）', () => {
-    expect(authPageTitle('/doctor/screening', '', null)).toBe('癌前智能筛查 · 口腔智护')
+    expect(authPageTitle('/doctor/screening', '', null)).toBe('检查与诊断评估 · 乳腺智护')
   })
 })

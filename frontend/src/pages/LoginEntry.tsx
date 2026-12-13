@@ -10,7 +10,7 @@ export default function LoginEntry() {
   function enter(role: Role) { navigate(demoDestination(beginDemo(role))) }
   return <main id="main-content" className="container entry-page" tabIndex={-1}>
     <Link className="text-link back-link" to="/"><ArrowLeft size={17}/>返回平台首页</Link>
-    <div className="entry-heading"><span className="status-badge">一个平台 · 不同角色的入口</span><h1>选择适合您的登录入口</h1><p>工作人员与患者拥有独立入口，共享口腔智护的专业与关怀。</p></div>
+    <div className="entry-heading"><span className="status-badge">一个平台 · 不同角色的入口</span><h1>选择适合您的登录入口</h1><p>工作人员与患者拥有独立入口，共享乳腺智护的专业与关怀。</p></div>
     <div className="entry-options">
       <Link to="/staff/login" className="entry-option"><span className="entry-icon"><Users size={31} weight="duotone"/></span><div><h2>工作人员入口</h2><p>适用于医生与医学影像工作人员。<br/>使用演示账号，按账号识别角色。</p><span className="text-link">前往工作人员登录 <ArrowRight size={18}/></span></div></Link>
       <Link to="/patient/login" className="entry-option"><span className="entry-icon"><Heart size={31} weight="duotone"/></span><div><h2>患者入口</h2><p>适用于患者及受邀体验者。<br/>首次体验只需核对已录入的演示资料。</p><span className="text-link">前往患者登录 <ArrowRight size={18}/></span></div></Link>

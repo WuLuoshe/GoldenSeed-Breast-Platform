@@ -6,7 +6,7 @@ export type Profile = {
   age: number
   gender: string
   contact: string
-  oralHistory: string
+  breastHistory: string
   symptoms: string
   smoking: string
   drinking: string

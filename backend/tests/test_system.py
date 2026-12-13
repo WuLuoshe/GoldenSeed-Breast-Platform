@@ -1,4 +1,5 @@
 import asyncio
+import json
 import secrets
 import sqlite3
 from datetime import timedelta
@@ -11,7 +12,7 @@ import pytest
 
 @pytest.fixture(scope="module")
 def system(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("oral")
+    tmp = tmp_path_factory.mktemp("breastcare")
     with pytest.MonkeyPatch.context() as env:
         passwords = {name: secrets.token_hex(24) for name in ("screener", "screener2", "admin", "clinician")}
         for name, password in passwords.items():
@@ -49,6 +50,21 @@ def system(tmp_path_factory):
                 "VALUES (?, ?, ?, ?, 'triage_support', '{}', ?, 'cancelled', 0, 0, ?, ?)",
                 (legacy_task, legacy_encounter, legacy_actor, legacy_key, "0" * 64, created, created),
             )
+        command.upgrade(cfg,"0009")
+        old_plan, old_feedback, old_review = (str(uuid4()) for _ in range(3))
+        with sqlite3.connect(tmp / "app.db") as conn:
+            conn.executemany(
+                "INSERT INTO breast_workflow_event (id, patient_id, author_id, role, kind, title, detail, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    (old_plan, legacy_patient, legacy_actor, "clinician", "followup_plan", "Old plan",
+                     json.dumps({"date": "2026-12-20T18:00:00+08:00", "notes": "Old workflow plan"}), created),
+                    (old_feedback, legacy_patient, legacy_actor, "patient", "feedback", "Old feedback",
+                     json.dumps({"related_id": old_plan}), created),
+                    (old_review, legacy_patient, legacy_actor, "clinician", "task_complete", "Old review",
+                     json.dumps({"related_id": old_feedback}), created),
+                ),
+            )
         command.upgrade(cfg,"head")
         from app.idempotency import fingerprint
         with sqlite3.connect(tmp / "app.db") as conn:
@@ -60,6 +76,11 @@ def system(tmp_path_factory):
             assert conn.execute("SELECT idempotency_key FROM ai_task WHERE id = ?", (legacy_task,)).fetchone() == (
                 fingerprint(legacy_actor, legacy_key),
             )
+            migrated_plan = conn.execute(
+                "SELECT scheduled_at, status, lesion_nature, recurrence_risk_level, summary FROM followup_plan WHERE id = ?",
+                (old_plan,),
+            ).fetchone()
+            assert migrated_plan == ("2026-12-20 10:00:00.000000", "completed", "pending", "unknown", "Old workflow plan")
         from app.main import app
         with TestClient(app) as client:
             assert client.get("/health").json() == {"status": "ok"}
@@ -166,7 +187,7 @@ def test_private_metadata_and_uniform_not_found(system):
     assert "/v1/auth/token" in schema.json()["paths"]
     export = client.get(f"/v1/patients/{patient}/export", headers=actors["admin"])
     assert export.status_code == 200
-    assert export.headers["content-disposition"] == 'attachment; filename="oral-care-timeline.json"'
+    assert export.headers["content-disposition"] == 'attachment; filename="breastcare-timeline.json"'
     assert export.json()["patient"]["id"] == patient
     asyncio.run(execute(result["task_id"]))
 
@@ -273,6 +294,99 @@ def test_tasks_duplicate_delivery_and_cancel(system):
     assert post(c,a,f"tasks/{other}/cancel",None,status=200)["status"]=="cancelled"
     asyncio.run(complete(leased,{},None,None,"stale-worker"))
     assert job(c,a,other)["status"]=="cancelled"
+
+@pytest.mark.parametrize("phase", ["submit", "get_result"])
+def test_provider_wait_allows_cancel_and_discards_late_result(system, monkeypatch, phase):
+    from app import tasks
+    from app.providers import LocalStub
+    c, a = system
+    _, eid = visit(c, a)
+    tid = upload(c, a, eid)["task_id"]
+    provider = LocalStub()
+    original = getattr(provider, phase)
+
+    async def run():
+        waiting, release = asyncio.Event(), asyncio.Event()
+        async def pause(value):
+            waiting.set()
+            await release.wait()
+            return await original(value)
+        monkeypatch.setattr(provider, phase, pause)
+        monkeypatch.setattr(tasks, "provider", lambda: provider)
+        worker = asyncio.create_task(tasks.execute(tid))
+        try:
+            await asyncio.wait_for(waiting.wait(), 3)
+            cancelled = await asyncio.to_thread(post, c, a, f"tasks/{tid}/cancel", None, status=200)
+            assert cancelled["status"] == "cancelled"
+        finally:
+            release.set()
+            await worker
+    asyncio.run(run())
+    assert job(c, a, tid)["status"] == "cancelled"
+    audit = c.get(f"/v1/audit?target_id={tid}", headers=a["admin"]).json()
+    assert not any(event["action"] == "ai_inference" for event in audit)
+
+
+def test_consent_revoked_during_inference_prevents_result_write(system, monkeypatch):
+    from app import tasks
+    from app.providers import LocalStub
+    c, a = system
+    pid, eid = visit(c, a)
+    cid = post(c, a, f"patients/{pid}/image-consents", {"evidence_ref": str(uuid4())})["id"]
+    tid = upload(c, a, eid, consent=cid)["task_id"]
+    provider = LocalStub()
+    original = provider.get_result
+    async def revoke_then_return(handle):
+        result = await original(handle)
+        await asyncio.to_thread(post, c, a, f"patients/{pid}/image-consents/{cid}/revoke", None, status=200)
+        return result
+    monkeypatch.setattr(provider, "get_result", revoke_then_return)
+    monkeypatch.setattr(tasks, "provider", lambda: provider)
+    asyncio.run(tasks.execute(tid))
+    result = job(c, a, tid)
+    assert (result["status"], result["error_code"]) == ("failed", "CONSENT_REQUIRED")
+    assert not result.get("result")
+
+
+def test_reclaimed_task_rejects_stale_success_and_failure(system, monkeypatch):
+    from sqlalchemy import update
+    from app import tasks, settings
+    from app.db import engine, now
+    from app.schema_v5 import task
+    c, a = system
+    _, eid = visit(c, a)
+    tid = upload(c, a, eid)["task_id"]
+    monkeypatch.setattr(settings, "RETRY_DELAY", 0)
+
+    async def run():
+        stale = await tasks.claim(tid)
+        async with engine.begin() as conn:
+            await conn.execute(update(task).where(task.c.id == tid).values(lease_until=now()-timedelta(seconds=1)))
+        await tasks.due()
+        current = await tasks.claim(tid)
+        assert current.attempt == stale.attempt + 1
+        await tasks.complete(stale, {}, None, None, "stale")
+        async with engine.begin() as conn:
+            await tasks.failure_callback(conn, stale, "STALE", "Late failure", False)
+        await tasks.complete(current, *await tasks.calculate(current))
+    asyncio.run(run())
+    assert job(c, a, tid)["status"] == "succeeded"
+
+
+def test_provider_failure_is_recorded(system, monkeypatch):
+    from app import tasks, settings
+    from app.providers import LocalStub
+    c, a = system
+    _, eid = visit(c, a)
+    tid = upload(c, a, eid)["task_id"]
+    async def fail_result(self, handle):
+        raise RuntimeError("provider failed")
+    monkeypatch.setattr(LocalStub, "get_result", fail_result)
+    monkeypatch.setattr(settings, "MAX_RETRIES", 0)
+    asyncio.run(tasks.execute(tid))
+    result = job(c, a, tid)
+    assert (result["status"], result["error_code"]) == ("failed", "INFERENCE_FAILED")
+
 
 def test_timeout_retries_and_expired_lease(system, monkeypatch):
     from app import tasks,settings
@@ -633,6 +747,32 @@ def test_ct_consent_geometry_views_and_marker_roundtrip(system, monkeypatch):
     assert client.get(route.split("?")[0], headers=actors["clinician"]).json() == []
 
 
+def test_birads_follows_signed_profile_and_can_be_cleared(system):
+    client, actors = system
+    pid, _ = visit(client, actors)
+    path = f"/v1/patients/{pid}/breast-profile"
+    headers = actors["clinician"]
+    assert client.get(path, headers=headers).json()["birads"] is None
+    payload = {"lesion_nature": "benign", "management_stage": "stage2_benign", "birads": "4A"}
+    saved = client.put(path, json=payload, headers=headers)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["birads"] == "4A"
+    assert client.put(path, json={"birads": "bad"}, headers=headers).status_code == 422
+    assert client.put(path, json={"birads": "3"}, headers=actors["screener"]).status_code == 403
+    assert client.get(path, headers=headers).json()["birads"] == "4A"
+    advanced = client.put(path, json={"lesion_nature": "benign", "management_stage": "stage3_followup"},
+                          headers=headers)
+    assert advanced.json()["birads"] == "4A"
+    post(client, actors, f"workflow/patients/{pid}/events", {"kind": "review", "title": "其他复评"}, who="clinician")
+    detail = client.get(f"/v1/workflow/patients/{pid}", headers=headers).json()
+    assert detail["profile"]["birads"] == "4A"
+    assert detail["events"][0]["detail"]["clinical_profile"]["birads"] == "4A"
+    patients = client.get("/v1/workflow/patients", headers=headers).json()
+    assert next(p for p in patients if p["id"] == pid)["profile"]["birads"] == "4A"
+    assert client.put(path, json=payload | {"birads": None}, headers=headers).json()["birads"] is None
+    assert client.get(path, headers=headers).json()["birads"] is None
+
+
 def test_breast_clinical_profile_fields_and_rbac(system):
     client, actors = system
     pid_benign, _ = visit(client, actors)
@@ -709,3 +849,253 @@ def test_breast_clinical_profile_fields_and_rbac(system):
     assert me.status_code == 200, me.text
     assert me.json()["molecular_subtype"] == "Luminal B"
 
+
+def test_breast_clinical_conflict_warnings_and_patient_guard(system):
+    client, actors = system
+
+    # 1. Unreviewed patient: masked clinical/AI fields + pending guidance
+    pid_pending, _ = visit(client, actors)
+    portal_pending = post(client, actors, f"patients/{pid_pending}/portal-account", {"password": "demo-password-123"}, who="admin")
+    tok_pending = client.post("/v1/auth/token", json={"username": portal_pending["username"], "password": "demo-password-123"}).json()["access_token"]
+
+    me_pending = client.get("/v1/patients/me/breast-profile", headers={"Authorization": f"Bearer {tok_pending}"})
+    assert me_pending.status_code == 200, me_pending.text
+    assert me_pending.json()["review_status"] == "pending_review"
+    assert me_pending.json()["is_initialized"] is False
+    assert me_pending.json()["her2_status"] is None
+    assert me_pending.json()["recurrence_risk_score"] is None
+    assert me_pending.json()["patient_guidance"]["pathway"] == "pending"
+
+    guide_pending = client.get("/v1/patients/me/breast-guidance", headers={"Authorization": f"Bearer {tok_pending}"})
+    assert guide_pending.status_code == 200, guide_pending.text
+    assert guide_pending.json()["review_status"] == "pending_review"
+    for jargon_key in ("her2_status", "ki67_percent", "pcr_response", "recurrence_risk_score"):
+        assert jargon_key not in guide_pending.json()
+
+    # 2. Signed benign patient: no conflicts, benign observation guidance
+    pid_benign, _ = visit(client, actors)
+    r_benign = client.put(
+        f"/v1/patients/{pid_benign}/breast-profile",
+        json={
+            "lesion_nature": "benign",
+            "management_stage": "stage2_benign",
+            "pcr_response": "not_applicable",
+            "recurrence_risk_score": 0.08,
+            "recurrence_risk_level": "low",
+            "clinical_summary": "良性结节，定期超声观察。",
+        },
+        headers=actors["clinician"],
+    )
+    assert r_benign.status_code == 200
+    assert r_benign.json()["conflict_warnings"] == []
+    assert r_benign.json()["requires_manual_review"] is False
+
+    portal_benign = post(client, actors, f"patients/{pid_benign}/portal-account", {"password": "demo-password-123"}, who="admin")
+    tok_benign = client.post("/v1/auth/token", json={"username": portal_benign["username"], "password": "demo-password-123"}).json()["access_token"]
+    guide_benign = client.get("/v1/patients/me/breast-guidance", headers={"Authorization": f"Bearer {tok_benign}"}).json()
+    assert guide_benign["review_status"] == "clinician_signed"
+    assert guide_benign["patient_guidance"]["pathway"] == "benign_observation"
+
+    # 3. Signed malignant patient with cross-stage conflicts (HER2 2+, TNBC+low risk, non_pCR+high Ki67+low risk)
+    pid_conflict, _ = visit(client, actors)
+    r_conflict = client.put(
+        f"/v1/patients/{pid_conflict}/breast-profile",
+        json={
+            "lesion_nature": "malignant",
+            "management_stage": "stage2_benign",
+            "er_status": "negative",
+            "pr_status": "negative",
+            "her2_status": "2+",
+            "ki67_percent": 45.0,
+            "molecular_subtype": "TNBC",
+            "pcr_response": "non_pCR",
+            "recurrence_risk_score": 0.15,
+            "recurrence_risk_level": "low",
+            "clinical_summary": "跨模块冲突测试病例。",
+        },
+        headers=actors["clinician"],
+    )
+    assert r_conflict.status_code == 200, r_conflict.text
+    codes = {w["code"] for w in r_conflict.json()["conflict_warnings"]}
+    assert r_conflict.json()["requires_manual_review"] is True
+    assert {
+        "HER2_EQUIVOCAL_FISH_REQUIRED",
+        "TNBC_LOW_RISK_CONFLICT",
+        "NON_PCR_HIGH_KI67_LOW_RISK_CONFLICT",
+        "STAGE_NATURE_MISMATCH",
+    }.issubset(codes)
+
+    # Patient view hides internal conflict warnings and translates to care guidance
+    portal_conflict = post(client, actors, f"patients/{pid_conflict}/portal-account", {"password": "demo-password-123"}, who="admin")
+    tok_conflict = client.post("/v1/auth/token", json={"username": portal_conflict["username"], "password": "demo-password-123"}).json()["access_token"]
+    me_conflict = client.get("/v1/patients/me/breast-profile", headers={"Authorization": f"Bearer {tok_conflict}"}).json()
+    assert me_conflict["review_status"] == "clinician_signed"
+    assert me_conflict["conflict_warnings"] == []
+    assert me_conflict["requires_manual_review"] is False
+    assert me_conflict["patient_guidance"]["pathway"] == "malignant_care"
+    assert "门诊进一步核对" in me_conflict["patient_guidance"]["summary"]
+
+
+def test_breast_workflow_shared_feedback_and_permissions(system):
+    client, actors = system
+    pid, _ = visit(client, actors)
+    other, _ = visit(client, actors)
+    portal = post(client, actors, f'patients/{pid}/portal-account', {'password': 'workflow-password-123'}, who='admin')
+    token = client.post('/v1/auth/token', json={'username': portal['username'], 'password': 'workflow-password-123'}).json()['access_token']
+    patient_headers = {'Authorization': 'Bearer ' + token}
+    assert client.get(f'/v1/workflow/patients/{other}', headers=patient_headers).status_code == 404
+    assert client.post(f'/v1/workflow/patients/{pid}/events', headers=patient_headers,
+        json={'kind':'followup_plan','title':'forged','notes':'denied','date':'2026-12-20T10:00:00Z'}).status_code == 403
+    plan = post(client, actors, f'workflow/patients/{pid}/events',
+        {'kind':'followup_plan','title':'演示复查安排','notes':'人工录入','date':'2026-12-20T18:00:00+08:00'}, who='clinician')
+    plans_path = f'/v1/patients/{pid}/followup-plans'
+    planned = client.get(plans_path, headers=actors['clinician'])
+    assert planned.status_code == 200, planned.text
+    assert [(item['id'], item['status']) for item in planned.json()] == [(plan['id'], 'planned')]
+    assert planned.json()[0]['scheduled_at'] == '2026-12-20T10:00:00Z'
+    feedback = client.post(f'/v1/workflow/patients/{pid}/events', headers=patient_headers,
+        json={'kind':'feedback','title':'患者反馈','notes':'虚构症状记录','pain':2,'related_id':plan['id']})
+    assert feedback.status_code == 201, feedback.text
+    review = post(client, actors, f'workflow/patients/{pid}/events',
+        {'kind':'task_complete','title':'医生复评','notes':'虚构复评','related_id':feedback.json()['id']}, who='clinician')
+    timeline = client.get(f'/v1/workflow/patients/{pid}', headers=patient_headers).json()
+    assert {event['id'] for event in timeline['events']} >= {plan['id'], feedback.json()['id'], review['id']}
+    completed = client.get(plans_path, headers=actors['clinician'])
+    assert completed.status_code == 200, completed.text
+    assert [(item['id'], item['status']) for item in completed.json()] == [(plan['id'], 'completed')]
+    assert client.post(f'/v1/workflow/patients/{other}/events', headers=patient_headers,
+        json={'kind':'message','title':'forged','notes':'denied'}).status_code == 404
+    assert client.post(f'/v1/workflow/patients/{pid}/events', headers=patient_headers,
+        json={'kind':'feedback','title':'invalid score','pain':99}).status_code == 422
+
+
+def test_breast_workflow_document_validation_and_isolation(system):
+    import base64
+    client, actors = system
+    pid, _ = visit(client, actors)
+    other, _ = visit(client, actors)
+    document = post(client, actors, f'workflow/patients/{pid}/events',
+        {'kind':'document','title':'仿真检查报告','filename':'demo.pdf','mime':'application/pdf',
+         'content':base64.b64encode(b'%PDF-1.4\n%%EOF').decode(),'notes':'虚构文件'})
+    detail = client.get(f'/v1/workflow/patients/{pid}', headers=actors['clinician']).json()
+    for event in (document, detail['events'][0]):
+        assert 'content' not in event['detail']
+        assert event['detail']['filename'] == 'demo.pdf'
+        assert event['detail']['mime'] == 'application/pdf'
+        assert event['detail']['size_bytes'] == len(b'%PDF-1.4\n%%EOF')
+        assert event['detail']['download_id'] == document['id']
+    download = client.get(f'/v1/workflow/patients/{pid}/files/{document["id"]}', headers=actors['clinician'])
+    assert download.status_code == 200 and download.content == b'%PDF-1.4\n%%EOF'
+    assert download.headers['content-type'] == 'application/pdf'
+    assert client.get(f'/v1/workflow/patients/{other}/files/{document["id"]}', headers=actors['clinician']).status_code == 404
+    assert client.post(f'/v1/workflow/patients/{pid}/events', headers=actors['screener'],
+        json={'kind':'document','title':'invalid','mime':'image/png','content':base64.b64encode(b'<svg/>').decode()}).status_code == 422
+    assert client.post('/v1/demo-session', json={'role':'clinician'}).status_code == 403
+
+
+def test_breast_followup_generation_handles_unknown_and_retries(system):
+    client, actors = system
+    pid, _ = visit(client, actors)
+    profile_path = f"/v1/patients/{pid}/breast-profile"
+    plans_path = f"/v1/patients/{pid}/followup-plans"
+    generate_path = plans_path + "/generate"
+    clinician = actors["clinician"]
+    profile = {
+        "lesion_nature": "malignant",
+        "management_stage": "stage2_malignant",
+        "er_status": "negative",
+        "pr_status": "negative",
+        "her2_status": "3+",
+        "ki67_percent": 35,
+    }
+    for receptor, unresolved in (("er_status", "unknown"), ("pr_status", "unknown"),
+                                 ("her2_status", "unknown"), ("her2_status", "2+")):
+        saved = client.put(profile_path, headers=clinician, json=profile | {receptor: unresolved})
+        assert saved.status_code == 200, saved.text
+        refused = client.post(generate_path, headers=clinician)
+        assert refused.status_code == 409, refused.text
+    assert client.get(plans_path, headers=clinician).json() == []
+
+    assert client.put(profile_path, headers=clinician, json=profile).status_code == 200
+    denied = client.post(generate_path, headers=actors["screener"])
+    assert denied.status_code == 403, denied.text
+    generated = client.post(generate_path, headers=clinician)
+    assert generated.status_code == 201, generated.text
+    plans = generated.json()
+    assert len(plans) == 11
+    assert {item["recurrence_risk_level"] for item in plans} == {"high"}
+    assert all(item["assessment_id"] is None and item["source_encounter_id"] is None for item in plans)
+    assert client.post(generate_path, headers=clinician).json() == plans
+    assert client.get(plans_path, headers=clinician).json() == plans
+
+    portal = post(client, actors, f"patients/{pid}/portal-account", {"password": "workflow-password-789"}, who="admin")
+    login = client.post("/v1/auth/token", json={"username": portal["username"], "password": "workflow-password-789"})
+    assert login.status_code == 200, login.text
+    patient_headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+    workflow = client.get(f"/v1/workflow/patients/{pid}", headers=patient_headers)
+    assert workflow.status_code == 200, workflow.text
+    data = workflow.json()
+    assert data["profile"]["patient_guidance"]["pathway"] == "malignant_care"
+    assert {item["id"] for item in data["events"] if item["kind"] == "followup_plan"} == {
+        item["id"] for item in plans
+    }
+
+
+def test_recurring_tasks_are_independent_and_retries_are_safe(system):
+    client, actors = system
+    pid, _ = visit(client, actors)
+    doctor = actors["clinician"]
+    saved = client.put(f"/v1/patients/{pid}/breast-profile", headers=doctor,
+                       json={"lesion_nature": "malignant", "management_stage": "stage3_followup"})
+    assert saved.status_code == 200
+    url = f"/v1/workflow/patients/{pid}"
+    events = url + "/events"
+    request = {"kind": "followup_plan", "title": "schedule", "date": "2027-01-31T09:30:00+08:00",
+               "request_id": str(uuid4()), "tasks": [{"title": "monthly", "frequency": "monthly"},
+                                                     {"title": "daily", "frequency": "daily"}]}
+    first = client.post(events, headers=doctor, json=request)
+    assert first.status_code == 201, first.text
+    assert client.post(events, headers=doctor, json=request).json()["id"] == first.json()["id"]
+    assert client.post(events, headers=doctor, json=request | {"notes": "changed"}).status_code == 409
+
+    def plans():
+        return [e for e in client.get(url, headers=doctor).json()["events"] if e["kind"] == "followup_plan"]
+
+    assert len(plans()) == 2
+    account = post(client, actors, f"patients/{pid}/portal-account", {"password": "workflow-test-pass"}, who="admin")
+    token = client.post("/v1/auth/token", json={"username": account["username"], "password": "workflow-test-pass"})
+    patient = {"Authorization": "Bearer " + token.json()["access_token"]}
+    feedback = {"kind": "feedback", "title": "checked", "related_id": first.json()["id"]}
+    assert client.post(events, headers=patient, json=feedback).status_code == 201
+    assert client.post(events, headers=patient, json=feedback).status_code == 409
+    assert len(plans()) == 3
+    feb = next(e for e in plans() if e["detail"]["period"] == 1)
+    assert feb["detail"]["date"] == "2027-02-28T09:30:00+08:00"
+    assert client.post(events, headers=patient, json=feedback | {"related_id": feb["id"]}).status_code == 201
+    assert any(e["detail"]["date"] == "2027-03-31T09:30:00+08:00" for e in plans())
+    daily = [e for e in plans() if e["title"] == "daily"]
+    assert len(daily) == 1
+    assert client.post(events, headers=patient, json=feedback | {"related_id": daily[0]["id"]}).status_code == 201
+    assert any(e["detail"]["date"] == "2027-02-01T09:30:00+08:00" for e in plans())
+    assert client.post(events, headers=doctor, json={"kind": "task_complete", "title": "orphan"}).status_code == 422
+
+
+def test_field_conversion_and_report_deltas():
+    from app.breast_triage.cohort_convert import convert_rows
+    from app.breast_rules import extract
+    from pathlib import Path
+    import runpy
+    compare = runpy.run_path(str(Path(__file__).resolve().parents[2] / "ai_models/breast-pcr/src/report_compare.py"))
+    result = compare["compare_reports"]({"er_percent": 0}, {"er_percent": 30})
+    er = next(row for row in result["rows"] if row["field"] == "er_percent")
+    assert er["change"] == "增加" and "无法计算" in er["note"]
+    fields = extract("ER:12.5% PR:10% HER2:1+ Ki-67:<1%")
+    assert fields["er_percent"] == 12.5
+    assert fields["ki67"] is None and fields["ki67_raw"] == "<1%"
+    assert extract("Ki-67:12.5%")["ki67"] == 12.5
+    assert extract("Ki-67:10-20%")["ki67"] is None
+    rows = [{"patient_id": "P1", "abnormality_id": "1", "side": side, "pathology": label, "ki67": "0%"}
+            for side, label in [("L", "BENIGN"), ("R", "MALIGNANT")]]
+    results, stats = convert_rows(rows + [rows[0]])
+    assert stats["kept"] == 2 and stats["duplicate"] == 1
+    assert all(item["receptors"]["ki67_percent"] == 0 for item in results)

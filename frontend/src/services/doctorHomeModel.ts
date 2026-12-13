@@ -325,7 +325,7 @@ export function countUnfinishedByKind(
 export type DoctorHomeStats = {
   /** 固定虚构演示值，不与任务数量联动。 */
   readonly managedPatients: number
-  /** 癌前筛查未完成数。 */
+  /** 检查与评估未完成数。 */
   readonly screening: number
   /** AI 分析跟进未完成数。 */
   readonly aiReview: number

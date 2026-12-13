@@ -19,6 +19,11 @@ def main():
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     require_private(root)
     env = staff_environment()
+    env.setdefault('LOCAL_WORKFLOW_DEMO', '1')
+    if env['LOCAL_WORKFLOW_DEMO'] == '1':
+        # Only the local demo discovers the public sample library next to the checkout.
+        env.setdefault("WSI_DATA_DIR", str(Path(__file__).resolve().parents[3] / "datasets-public"))
+        print("Local WSI directory:", env["WSI_DATA_DIR"] or "(disabled)", flush=True)
     staff_passwords(env, STAFF_NAMES)
     for var,filename in (("OBJECT_MAP_KEY","object-map"),("JWT_SECRET","jwt")):
         file = root / filename
@@ -27,7 +32,7 @@ def main():
                 f.write(secrets.token_hex(32))
         require_private(file)
         env.setdefault(var,file.read_text(encoding="ascii").strip())
-    env.setdefault("DATABASE_URL","sqlite+aiosqlite:///"+(root/"oral.db").resolve().as_posix())
+    env.setdefault("DATABASE_URL","sqlite+aiosqlite:///"+(root/"breastcare.db").resolve().as_posix())
     subprocess.run([sys.executable,"-m","alembic","upgrade","head"],env=env,check=True)
     worker = subprocess.Popen([sys.executable,"-m","app.worker"],env=env)
     api = subprocess.Popen([sys.executable,"-m","uvicorn","app.main:app","--host","127.0.0.1",

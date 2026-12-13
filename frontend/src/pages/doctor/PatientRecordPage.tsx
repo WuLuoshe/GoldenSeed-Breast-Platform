@@ -18,8 +18,8 @@ type TabId = 'overview' | 'timeline' | CareStageId | 'profile'
 const tabs: { id: TabId; label: string }[] = [
   { id: 'overview', label: '档案概览' },
   { id: 'timeline', label: '全周期时间轴' },
-  { id: 'pre', label: '癌前智能筛查' },
-  { id: 'on', label: '癌中辅助诊疗' },
+  { id: 'pre', label: '检查与诊断评估' },
+  { id: 'on', label: '按病变性质管理' },
   { id: 'post', label: '癌后康复随访' },
   { id: 'profile', label: '基本资料' }
 ]

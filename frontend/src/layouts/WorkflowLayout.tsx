@@ -1,0 +1,251 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Link,
+  Navigate,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useOutletContext
+} from 'react-router-dom'
+import { ShieldCheck, SignOut, UserCircle } from '@phosphor-icons/react'
+import Brand from '../components/Brand'
+import {
+  breastApi,
+  BREAST_SESSION,
+  diseaseStageOf,
+  lesionTypeOf,
+  readBreastSession
+} from '../services/breastApi'
+import type { BreastCase, BreastSession } from '../services/breastApi'
+import {
+  parseWorkflowPath,
+  patientBasePath,
+  roles,
+  tabLabel
+} from './workflowConfig'
+import type { WorkflowTab } from './workflowConfig'
+import '../styles/breast-workflow.css'
+import '../styles/workbench.css'
+
+export type RoleOutletContext = {
+  session: BreastSession
+  patientRole: boolean
+  clinician: boolean
+  base: string
+  patients: BreastCase[]
+  refreshPatients: () => Promise<boolean>
+  navPatientId: string
+  logout: () => void
+}
+
+export function useRoleWorkflow() {
+  return useOutletContext<RoleOutletContext>()
+}
+
+export default function WorkflowLayout({
+  base,
+  navigation
+}: {
+  base: string
+  navigation: WorkflowTab[]
+}) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const session = readBreastSession()
+  const patientRole = session?.role === 'patient'
+  const clinician = session?.role === 'clinician' || session?.role === 'admin'
+  const route = parseWorkflowPath(location.pathname)
+  const [patients, setPatients] = useState<BreastCase[]>([])
+  const [patientsError, setPatientsError] = useState('')
+  const [lastPatientId, setLastPatientId] = useState(
+    () =>
+      sessionStorage.getItem('breastcare.lastPatientId') ||
+      session?.patient_id ||
+      ''
+  )
+
+  const refreshPatients = useCallback(async () => {
+    try {
+      const list = await breastApi<BreastCase[]>('/workflow/patients')
+      setPatients(
+        list.map((item) => ({
+          ...item,
+          diseaseStage: diseaseStageOf(item.profile),
+          lesionType: lesionTypeOf(item.profile)
+        }))
+      )
+      setPatientsError('')
+      return true
+    } catch (failure) {
+      setPatientsError((failure as Error).message)
+      return false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (session?.access_token) void refreshPatients()
+  }, [session?.access_token, refreshPatients])
+
+  useEffect(() => {
+    if (!route.patientId) return
+    setLastPatientId(route.patientId)
+    sessionStorage.setItem('breastcare.lastPatientId', route.patientId)
+  }, [route.patientId])
+
+  useEffect(() => {
+    if (lastPatientId || !patients[0]) return
+    setLastPatientId(patients[0].id)
+    sessionStorage.setItem('breastcare.lastPatientId', patients[0].id)
+  }, [lastPatientId, patients])
+
+  useEffect(() => {
+    document.title = tabLabel(route.tab) + ' · 乳腺智护'
+    window.scrollTo(0, 0)
+  }, [route.tab])
+
+  const sessionPatientId =
+    session?.role === 'patient' ? session.patient_id || '' : ''
+  const navPatientId =
+    route.patientId ||
+    sessionPatientId ||
+    lastPatientId ||
+    session?.patient_id ||
+    patients[0]?.id ||
+    ''
+
+  function logout() {
+    sessionStorage.removeItem(BREAST_SESSION)
+    sessionStorage.removeItem('breastcare.lastPatientId')
+    navigate(patientRole ? '/patient/login' : '/staff/login')
+  }
+
+  const activeCase = patients.find((item) => item.id === navPatientId)
+
+  function tabPath(tab: string) {
+    if (tab === 'workspace' || tab === 'patients') return base + tab
+    if (tab === 'followup' && session?.role === 'patient')
+      return '/patient/followup'
+    if (navPatientId) {
+      if (tab === 'treatment' && activeCase?.diseaseStage === 'STAGE_2')
+        return patientBasePath(base, navPatientId) + 'stage2'
+      if (tab === 'followup' && activeCase?.diseaseStage === 'STAGE_3')
+        return patientBasePath(base, navPatientId) + 'stage3'
+      return patientBasePath(base, navPatientId) + tab
+    }
+    return base + (navigation.some((item) => item.path === 'patients')
+      ? 'patients'
+      : 'workspace')
+  }
+
+  if (!session)
+    return (
+      <Navigate
+        to={
+          location.pathname.startsWith('/patient')
+            ? '/patient/login'
+            : '/staff/login'
+        }
+        replace
+      />
+    )
+
+  const outletContext: RoleOutletContext = {
+    session,
+    patientRole,
+    clinician,
+    base,
+    patients,
+    refreshPatients,
+    navPatientId,
+    logout
+  }
+
+  return (
+    <div
+      className={`pt-app bw-app ${
+        patientRole ? 'pt-app--patient' : 'pt-app--clinical'
+      }`}
+    >
+      <aside className="pt-sidebar">
+        <Brand />
+        <div className="pt-workspace-identity">
+          <span className="pt-avatar" aria-hidden="true">
+            <UserCircle size={23} />
+          </span>
+          <div>
+            <strong>{roles[session.role]}工作台</strong>
+            <small>{patientRole ? '个人健康中心' : '乳腺专病协同中心'}</small>
+          </div>
+        </div>
+        <nav aria-label="工作台导航">
+          {navigation.filter(item => activeCase?.diseaseStage !== 'CLOSED' ||
+            (item.path !== 'treatment' && item.path !== 'followup')).map((item) => (
+            <NavLink
+              to={tabPath(item.path)}
+              key={item.path}
+              aria-label={item.label}
+              title={item.label}
+            >
+              <item.icon size={20} />
+              <span className="pt-nav-label">{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <Link className="bw-home-link" to="/">
+          <span>返回平台首页</span>
+        </Link>
+      </aside>
+      <div className="pt-main">
+        <header className="pt-topbar">
+          <div>
+            <span className="pt-eyebrow">BREASTCARE / CONNECTED WORKFLOW</span>
+            <strong>{tabLabel(route.tab)}</strong>
+          </div>
+          <div className="pt-topbar-user">
+            <span className="pt-avatar pt-topbar-avatar" aria-hidden="true">
+              <UserCircle size={21} />
+            </span>
+            <span className="pt-user-meta">
+              <strong>{roles[session.role]}</strong>
+              <small>{patientRole ? '患者端已连接' : '工作台已安全登录'}</small>
+            </span>
+            <button
+              className="icon-button"
+              aria-label="退出登录"
+              onClick={logout}
+            >
+              <SignOut size={21} />
+            </button>
+          </div>
+        </header>
+        <main className="pt-content" id="main-content">
+          {patientRole && (
+            <section className="pt-patient-welcome" aria-label="患者欢迎区">
+              <div>
+                <span className="pt-eyebrow">MY HEALTH JOURNEY</span>
+                <h2>您好，今天也请关注自己的健康</h2>
+                <p>按时完成随访任务，诊疗记录与康复反馈都会保存在统一档案中。</p>
+              </div>
+              <span className="pt-patient-welcome-badge">全程管理</span>
+            </section>
+          )}
+          <div className="pt-service-note">
+            <ShieldCheck size={18} />
+            软件闭环演示 · 仿真病例与人工录入，AI 指标由对应模型独立验证
+          </div>
+          {patientsError && (
+            <p role="alert" className="pt-error">
+              {patientsError}
+            </p>
+          )}
+          <Outlet context={outletContext} />
+        </main>
+        <footer className="pt-footer">
+          乳腺智护 · 乳腺肿瘤全程管理平台
+          <span>检查评估 / 诊疗管理 / 随访康复</span>
+        </footer>
+      </div>
+    </div>
+  )
+}

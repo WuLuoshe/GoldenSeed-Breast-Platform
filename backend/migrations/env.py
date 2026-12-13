@@ -3,7 +3,7 @@ from alembic import context
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.event_loop import new_loop
-from app.schema_v7 import schema
+from app.schema_v10 import schema
 from app.settings import MIGRATION_DATABASE_URL
 
 def configure(conn):

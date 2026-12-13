@@ -50,12 +50,13 @@ export function isAtBottom(metrics: ScrollMetrics): boolean {
  */
 export function pickCurrentSectionId(
   sections: readonly SectionBox[],
-  metrics: ScrollMetrics
+  metrics: ScrollMetrics,
+  order: readonly string[] = sectionIds
 ): string | null {
   const byId = new Map<string, SectionBox>()
   for (const section of sections) byId.set(section.id, section)
   const ordered: SectionBox[] = []
-  for (const id of sectionIds) {
+  for (const id of order) {
     const section = byId.get(id)
     if (section) ordered.push(section)
   }

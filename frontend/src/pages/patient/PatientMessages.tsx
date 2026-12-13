@@ -13,7 +13,10 @@ import { usePatient } from '../../services/PatientContext'
 
 export default function PatientMessages() {
   const { account, data, catalog, busy, act } = usePatient()
-  const [doctor, setDoctor] = useState('oral')
+  const [doctor, setDoctor] = useState('')
+  useEffect(() => {
+    if (!doctor && catalog?.doctors[0]) setDoctor(catalog.doctors[0].id)
+  }, [catalog, doctor])
   const [files, setFiles] = useState<Attachment[]>([])
   const [uploading, setUploading] = useState(false)
   const end = useRef<HTMLDivElement>(null)
