@@ -11,7 +11,7 @@ root = Path(__file__).resolve().parents[1]
 backend = root / 'backend'
 environment = dict(os.environ)
 environment['LOCAL_WORKFLOW_DEMO'] = '1'
-api = subprocess.Popen([sys.executable, '-m', 'scripts.local'], cwd=backend, env=environment)
+api = subprocess.Popen([sys.executable, '-m', 'scripts.local', '--watch-parent'], stdin=subprocess.PIPE, cwd=backend, env=environment)
 frontend = None
 try:
     for attempt in range(60):
@@ -41,7 +41,10 @@ except KeyboardInterrupt:
 finally:
     for process in [frontend, api]:
         if process and process.poll() is None:
-            process.terminate()
+            if process is api:
+                process.stdin.close()  # Let scripts.local clean up its children on Windows.
+            else:
+                process.terminate()
             try:
                 process.wait(timeout=10)
             except subprocess.TimeoutExpired:

@@ -1,0 +1,11 @@
+# Local virtual environment and runtime cache
+.venv/
+runtime/
+slides/
+数据/
+__pycache__/
+
+# Model weights (large files stay local; verify via SHA256SUMS.txt)
+*.pt
+*.pth
+*.safetensors

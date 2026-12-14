@@ -28,7 +28,7 @@ export default function Screening() {
         <div className="bw-capabilities">
           <div>
             <h3>HE 癌灶识别</h3>
-            <p>Camelyon16 / 17、BCNB 外部测试方向。当前页面未调用该模型。</p>
+            <p>CAMELYON 淋巴结 H&E 辅助提示已接入「病理阅片与标注」工作台（GenBio-PathFM），须由医生复核。BCNB 外部验证仍待完成。</p>
           </div>
           <div>
             <h3>影像与病理分流</h3>

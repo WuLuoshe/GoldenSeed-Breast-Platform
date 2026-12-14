@@ -1,0 +1,9 @@
+slide_id,center,stage,split
+patient_015_node_1,0,macro,holdout
+patient_017_node_4,0,micro,holdout
+patient_001_node_1,0,negative,holdout
+patient_005_node_1,0,negative,holdout
+patient_042_node_3,2,macro,holdout
+patient_045_node_1,2,micro,holdout
+patient_043_node_1,2,negative,holdout
+patient_056_node_0,2,negative,holdout

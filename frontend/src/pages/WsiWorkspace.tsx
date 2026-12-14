@@ -9,7 +9,7 @@ import { breastApi, readBreastSession } from '../services/breastApi'
 import { useWorkflow } from '../layouts/PatientLayout'
 
 type Dataset = 'CAMELYON' | 'ACROBAT' | 'BCNB'
-type Slide = { id: string, dataset: Dataset, name: string }
+type Slide = { id: string, dataset: Dataset, name: string, extension: string }
 type SlideInfo = { width: number, height: number, tile_size: number, overlap: number, max_level: number }
 type Box = { x: number, y: number, width: number, height: number }
 type Mark = Box & { id: string, can_delete?: boolean }
@@ -71,14 +71,199 @@ export default function WsiWorkspace({ onExit }: { onExit: () => void }) {
   </main>
 }
 
+type Mode = 'low_fp' | 'quick' | 'expanded'
+type Candidate = Box & { rank: number, score: number }
+type AiResult = {
+  width: number, height: number, coordinate_level: 0, heatmap_url: string,
+  scored_tiles?: number, seconds?: number,
+  quick: Candidate[], expanded: Candidate[], low_fp: Candidate[] | null
+}
+type AiJob = {
+  job_id: string, status: 'queued' | 'running' | 'failed' | 'succeeded',
+  progress?: { phase: string, scored_tiles: number, total_tiles: number | null } | null,
+  result?: AiResult | null, error?: string | null
+}
+
+const phaseLabels: Record<string, string> = {
+  queued: '排队中', preparing: '准备中', scoring: '分析图块', rendering: '生成热图', completed: '已完成'
+}
+
+function useSlideAi(path: string, info?: SlideInfo) {
+  const [available, setAvailable] = useState<boolean>()
+  const [healthStatus, setHealthStatus] = useState<'ok' | 'disabled' | 'unavailable'>()
+  const [healthCheck, setHealthCheck] = useState(0)
+  const [attempt, setAttempt] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [result, setResult] = useState<AiResult>()
+  const [mode, setMode] = useState<Mode>('low_fp')
+  const [selected, select] = useState<Candidate>()
+  const [showHeat, setShowHeat] = useState(false)
+  const [opacity, setOpacity] = useState(0.45)
+  const [heat, setHeat] = useState('')
+  const [heatFailed, setHeatFailed] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getJson<{ available: boolean, status?: 'ok' | 'disabled' | 'unavailable' }>('/v1/wsi/ai/health', controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return
+        setAvailable(data.available)
+        setHealthStatus(data.status ?? (data.available ? 'ok' : 'unavailable'))
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setAvailable(false)
+        setHealthStatus('unavailable')
+      })
+    return () => controller.abort()
+  }, [healthCheck])
+
+  function recheck() {
+    setAvailable(undefined)
+    setHealthCheck(value => value + 1)
+  }
+
+  useEffect(() => {
+    if (!attempt || !info) return
+    const controller = new AbortController()
+    const signal = controller.signal
+    let timer: number | undefined
+    async function request(jobId?: string) {
+      try {
+        const response = await fetch(jobId ? path + '/' + jobId : path, {
+          method: jobId ? 'GET' : 'POST', signal, headers: authHeaders()
+        })
+        if (!response.ok) throw new Error()
+        const job: AiJob = await response.json()
+        if (signal.aborted) return
+        if (job.status === 'queued' || job.status === 'running') {
+          const p = job.progress
+          const label = p ? (phaseLabels[p.phase] ?? p.phase) : job.status
+          setMessage(p ? label + ' · ' + p.scored_tiles + ' / ' + (p.total_tiles ?? '待统计') : label)
+          timer = window.setTimeout(() => request(job.job_id), 1500)
+          return
+        }
+        const data = job.result
+        if (job.status === 'failed') setMessage(job.error || 'AI 任务失败，请重试。')
+        else if (!data || data.coordinate_level !== 0 || data.width !== info?.width || data.height !== info.height) {
+          setMessage('结果坐标与当前切片不一致，已停止显示。')
+        } else {
+          setResult(data)
+          setMessage('')
+        }
+      } catch {
+        if (signal.aborted) return
+        setMessage('AI 任务暂不可用，可继续人工阅片或重新运行。')
+      }
+      setBusy(false)
+    }
+    void request()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [attempt, info, path])
+
+  useEffect(() => {
+    if (!result || !showHeat) return
+    const controller = new AbortController()
+    let objectUrl = ''
+    setHeatFailed(false)
+    fetch(result.heatmap_url, { signal: controller.signal, headers: authHeaders() })
+      .then(response => {
+        if (!response.ok) throw new Error()
+        return response.blob()
+      }).then(blob => {
+        if (controller.signal.aborted) return
+        objectUrl = URL.createObjectURL(blob)
+        setHeat(objectUrl)
+      }).catch(() => { if (!controller.signal.aborted) setHeatFailed(true) })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [result, showHeat])
+
+  function run() {
+    setBusy(true)
+    setMessage('正在提交…')
+    select(undefined)
+    setResult(undefined)
+    setMode('low_fp')
+    setShowHeat(false)
+    setHeat('')
+    setAttempt(value => value + 1)
+  }
+
+  return { available, healthStatus, recheck, busy, message, run, result, mode, setMode, selected, select,
+    showHeat, setShowHeat, heat, setHeat, heatFailed, opacity, setOpacity }
+}
+
+type PanelProps = {
+  slide: Slide, ready: boolean, locked: boolean, ai: ReturnType<typeof useSlideAi>,
+  locate: (box: Box) => void, adopt: (mark: Mark) => void
+}
+
+export function AiPanel({ slide, ready, locked, ai, locate, adopt }: PanelProps) {
+  const supported = slide.dataset === 'CAMELYON' && slide.extension === '.tif'
+  const candidates = ai.result?.[ai.mode]
+  return <section className="wsi-ai" aria-label="AI 癌灶辅助提示">
+    <h2>AI 癌灶辅助提示</h2>
+    <p>GenBio-PathFM · CAMELYON 辅助提示，仅供参考，须由医生复核确认</p>
+    {!supported ? <p>仅支持 CAMELYON 淋巴结 H&E .tif 切片。</p> :
+      !ai.available && <p>
+        {ai.available === false
+          ? (ai.healthStatus === 'disabled' ? 'AI 服务未启用，可继续人工阅片与框选。' : 'AI 服务暂不可用，可继续人工阅片与框选。')
+          : '正在检查 AI 服务…'}
+        {ai.available === false && ai.healthStatus !== 'disabled' && ai.recheck && (
+          <button type="button" onClick={ai.recheck}>重新检查</button>
+        )}
+      </p>}
+    <button type="button" disabled={!supported || !ready || !ai.available || ai.busy || locked} onClick={ai.run}>运行 AI 癌灶提示</button>
+    {ai.message && <p role="status">{ai.message}</p>}
+    {supported && ai.result && <>
+      {ai.result.scored_tiles !== undefined && ai.result.seconds !== undefined && (
+        <p>已分析 {ai.result.scored_tiles} 个图块（耗时 {ai.result.seconds} 秒）</p>
+      )}
+      <label>候选模式
+        <select value={ai.mode} onChange={event => { ai.setMode(event.target.value as Mode); ai.select(undefined) }}>
+          <option value="low_fp">低误报</option>
+          <option value="quick">快速筛查</option>
+          <option value="expanded">扩展候选</option>
+        </select>
+      </label>
+      <label><input type="checkbox" checked={ai.showHeat} onChange={event => {
+        ai.setHeat('')
+        ai.setShowHeat(event.target.checked)
+      }}/>叠加热力图</label>
+      {ai.showHeat && <label>透明度<input type="range" min="0" max="100" value={Math.round((1 - ai.opacity) * 100)}
+        onChange={event => ai.setOpacity(1 - Number(event.target.value) / 100)}/></label>}
+      {ai.showHeat && ai.heatFailed && <p role="status">热力图加载失败，请关闭后重新开启。</p>}
+      {!candidates ? <p>未提供低误报校准结果，请切换候选模式。</p> :
+        !candidates.length ? <p>暂无达到阈值的疑似区域</p> :
+          <ol>{candidates.map(candidate => {
+            const { rank, x, y, width, height, score } = candidate
+            return <li key={rank}>
+              <button type="button" disabled={locked} aria-pressed={ai.selected === candidate}
+                onClick={() => { ai.select(candidate); locate(candidate) }}>定位 #{rank} · {x}, {y}<span>提示分 {score.toFixed(2)}</span></button>
+              <button type="button" disabled={locked} onClick={() => adopt({ id: crypto.randomUUID(), x, y, width, height })}>采纳为人工标注</button>
+            </li>
+          })}</ol>}
+    </>}
+  </section>
+}
+
 function SlideViewer({ slide, patientId }: { slide: Slide, patientId: string }) {
   const { refreshPatient } = useWorkflow()
   const url = libraryUrl + '/' + slide.dataset + '/' + slide.id
-  const marksPath = '/wsi/patients/' + patientId + '/slides/' + slide.dataset + '/' + slide.id + '/marks'
+  const patientSlide = '/wsi/patients/' + patientId + '/slides/' + slide.dataset + '/' + slide.id
+  const marksPath = patientSlide + '/marks'
   const host = useRef<HTMLDivElement>(null)
   const viewer = useRef<OpenSeadragon.Viewer | null>(null)
   const drag = useRef<{ pointerId: number, start: OpenSeadragon.Point, clientX: number, clientY: number } | null>(null)
   const [info, setInfo] = useState<SlideInfo>()
+  const ai = useSlideAi('/v1' + patientSlide + '/ai-jobs', info)
   const [overlay, setOverlay] = useState<HTMLDivElement>()
   const [marks, setMarks] = useState<Mark[]>([])
   const [draft, setDraft] = useState<Box>()
@@ -210,8 +395,7 @@ function SlideViewer({ slide, patientId }: { slide: Slide, patientId: string }) 
     viewport.applyConstraints()
   }
 
-  function locate(mark: Mark) {
-    setActive(mark.id)
+  function locate(mark: Box) {
     const instance = viewer.current!
     const box = instance.world.getItemAt(0).imageToViewportRectangle(mark.x, mark.y, mark.width, mark.height)
     instance.viewport.fitBoundsWithConstraints(new OpenSeadragon.Rect(box.x - box.width / 4, box.y - box.height / 4, box.width * 1.5, box.height * 1.5))
@@ -268,12 +452,13 @@ function SlideViewer({ slide, patientId }: { slide: Slide, patientId: string }) 
       </div>
       {tileFailed && <p role="status" className="wsi-message">部分图像加载失败。可刷新切片库重试。</p>}
     </section>
+    <div className="wsi-sidebar">
     <aside className="wsi-marks" aria-label="人工标注">
       <h2>人工标注 <span>{marks.length}</span></h2>
       <p>标注保存在当前患者档案中，并关联当前切片。</p>
       {!marks.length && <p className="wsi-empty">选择「框选」后，在切片上拖出矩形。</p>}
       {marks.length > 0 && <ul>{marks.map(mark => <li key={mark.id}>
-        <button type="button" disabled={!overlay || drawing} aria-pressed={active === mark.id} onClick={() => locate(mark)}>定位框选<span>{mark.x}, {mark.y} px</span></button>
+        <button type="button" disabled={!overlay || drawing} aria-pressed={active === mark.id} onClick={() => { ai.select(undefined); setActive(mark.id); locate(mark) }}>定位框选<span>{mark.x}, {mark.y} px</span></button>
         {mark.can_delete === true && <button type="button" disabled={saving} aria-label={'删除框选 ' + mark.x + ', ' + mark.y} onClick={() => save(undefined, mark.id)}>删除</button>}
       </li>)}</ul>}
       {(drawing || draft) && <div className="wsi-draft">
@@ -286,8 +471,15 @@ function SlideViewer({ slide, patientId }: { slide: Slide, patientId: string }) 
         <button type="button" disabled={saving} onClick={retrySync}>重新刷新</button>
       </div>}
     </aside>
+    <AiPanel slide={slide} ready={!!overlay} locked={!overlay || drawing || !!draft || saving} ai={ai}
+      locate={box => { setActive(''); locate(box) }} adopt={mark => save(mark)}/>
+    </div>
     {overlay && info && createPortal(
       <svg width="100%" height="100%" viewBox={'0 0 ' + info.width + ' ' + info.height} preserveAspectRatio="none" aria-hidden="true">
+        {ai.showHeat && ai.heat && <image href={ai.heat} x={0} y={0} width={info.width} height={info.height}
+          opacity={ai.opacity} preserveAspectRatio="none"/>}
+        {ai.selected && <rect className="wsi-ai-mark" x={ai.selected.x} y={ai.selected.y}
+          width={ai.selected.width} height={ai.selected.height} vectorEffect="non-scaling-stroke"/>}
         {marks.map(mark => <rect key={mark.id} x={mark.x} y={mark.y} width={mark.width} height={mark.height}
           className={active === mark.id ? 'wsi-selected-mark' : ''} vectorEffect="non-scaling-stroke"/>)}
         {draft && <rect x={draft.x} y={draft.y} width={draft.width} height={draft.height} className="wsi-draft-mark" vectorEffect="non-scaling-stroke"/>}

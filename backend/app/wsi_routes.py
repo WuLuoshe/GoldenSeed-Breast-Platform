@@ -3,6 +3,9 @@
 import hashlib
 import logging
 import os
+import re
+
+import httpx
 from contextlib import contextmanager
 from io import BytesIO
 from pathlib import Path
@@ -13,6 +16,7 @@ from fastapi import APIRouter, Response, Depends
 from pydantic import Field
 from sqlalchemy import select, insert, delete
 
+from . import settings
 from .auth import Actor, roles
 from .contracts import Strict
 from .db import engine, now, reserve_sqlite_write
@@ -69,7 +73,7 @@ def open_slide(path):
 @router.get("/slides")
 def list_slides():
     return [
-        {"dataset": dataset, "id": slide_id, "name": path.stem}
+        {"dataset": dataset, "id": slide_id, "name": path.stem, "extension": path.suffix.lower()}
         for dataset in DATASETS
         for slide_id, path in slide_files(dataset)
     ]
@@ -189,3 +193,140 @@ async def delete_mark(pid: UUID, dataset: Dataset, slide_id: str, mark_id: UUID,
         await conn.execute(delete(workflow_event).where(workflow_event.c.id == str(mark_id)))
         await record(conn, actor, "wsi_mark_deleted", "patient", str(pid), mark_id=str(mark_id))
         return {"id": str(mark_id)}
+
+
+JobId = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+HeatmapName = Annotated[str, Field(pattern=r"^[a-f0-9]{64}\.jpg$")]
+AI_JOBS = "/patients/{pid}/slides/{dataset}/{slide_id}/ai-jobs"
+
+
+class AiHealth(Strict):
+    available: bool
+    status: Literal["ok", "disabled", "unavailable"]
+    model_version: str | None = None
+    detail: str | None = None
+
+
+class AiProgress(Strict):
+    phase: str
+    scored_tiles: int = Field(ge=0)
+    total_tiles: int | None = Field(default=None, ge=0)
+
+
+class AiCandidate(Strict):
+    rank: int = Field(gt=0)
+    x: int = Field(ge=0)
+    y: int = Field(ge=0)
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+    score: float = Field(allow_inf_nan=False)
+
+
+class AiResult(Strict):
+    model_version: str
+    heatmap_url: str
+    width: int = Field(gt=0)
+    height: int = Field(gt=0)
+    coordinate_level: Literal[0]
+    scored_tiles: int = Field(ge=0)
+    seconds: float = Field(ge=0, allow_inf_nan=False)
+    source: Literal["raw", "precomputed"]
+    quick: list[AiCandidate]
+    expanded: list[AiCandidate]
+    low_fp: list[AiCandidate] | None = None
+    low_fp_calibration_target: float | None = Field(default=None, allow_inf_nan=False)
+
+
+class AiJob(Strict):
+    job_id: JobId
+    slide_id: str
+    status: Literal["queued", "running", "succeeded", "failed"]
+    progress: AiProgress | None = None
+    result: AiResult | None = None
+    error: str | None = None
+
+
+async def genbio(path, slide=None):
+    if not settings.GENBIO_HE_URL:
+        raise ValueError("disabled")
+    async with httpx.AsyncClient(base_url=settings.GENBIO_HE_URL, trust_env=False, timeout=10) as client:
+        if slide is None:
+            response = await client.get(path)
+        else:
+            response = await client.post(path, json={"slide_id": slide})
+        if response.status_code == 404 and path != "/health":
+            fail(404, "GENBIO_NOT_FOUND", "AI resource not found")
+        return response.raise_for_status()
+
+
+PROXY_ERRORS = (ValueError, httpx.HTTPError, httpx.InvalidURL)
+
+
+@router.get("/ai/health", response_model=AiHealth)
+async def ai_health():
+    if not settings.GENBIO_HE_URL:
+        return AiHealth(available=False, status="disabled", detail="AI 服务未启用")
+    try:
+        data = (await genbio("/health")).json()
+        if isinstance(data, dict) and data.get("status") == "ok" and data.get("model_version"):
+            return AiHealth(available=True, status="ok", model_version=data["model_version"])
+    except PROXY_ERRORS:
+        pass
+    return AiHealth(available=False, status="unavailable", detail="AI 服务暂不可用")
+
+
+async def ai_slide(pid, dataset, slide_id, actor):
+    async with engine.connect() as conn:
+        await owned_patient(conn, actor, str(pid))
+    path = find_slide(dataset, slide_id)
+    if dataset != "CAMELYON" or path.suffix.lower() != ".tif" or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", path.stem):
+        fail(422, "GENBIO_UNSUPPORTED_SLIDE", "Only CAMELYON .tif slides are supported")
+    return path.stem
+
+
+async def proxy_job(stem, job_id=None):
+    try:
+        response = (await genbio("/inference/jobs/" + job_id) if job_id
+                    else await genbio("/inference/jobs", stem))
+        job = AiJob.model_validate_json(response.content, strict=True)
+        if job.slide_id != stem or (job_id and job.job_id != job_id):
+            fail(404, "GENBIO_NOT_FOUND", "Job does not match this slide")
+        if (job.status == "succeeded") != (job.result is not None):
+            raise ValueError("Unexpected job result")
+        if job.result:
+            match = re.fullmatch(r"/inference/heatmaps/([a-f0-9]{64}\.jpg)", job.result.heatmap_url)
+            if not match:
+                raise ValueError("Invalid heatmap")
+            job.result.heatmap_url = "/v1/wsi/ai/heatmaps/" + match[1]
+        return job, response.status_code
+    except PROXY_ERRORS:
+        fail(503, "GENBIO_UNAVAILABLE", "AI service unavailable")
+
+
+@router.post(AI_JOBS, response_model=AiJob, responses={202: {"model": AiJob}})
+async def submit_ai(pid: UUID, dataset: Dataset, slide_id: str, actor: Staff, response: Response):
+    stem = await ai_slide(pid, dataset, slide_id, actor)
+    job, response.status_code = await proxy_job(stem)
+    async with engine.begin() as conn:
+        await record(conn, actor, "wsi_ai_submitted", "patient", str(pid),
+                     slide_id=slide_id, dataset=dataset, job_id=job.job_id)
+    return job
+
+
+@router.get(AI_JOBS + "/{job_id}", response_model=AiJob)
+async def poll_ai(pid: UUID, dataset: Dataset, slide_id: str, job_id: JobId, actor: Staff):
+    stem = await ai_slide(pid, dataset, slide_id, actor)
+    job, _ = await proxy_job(stem, job_id)
+    return job
+
+
+@router.get("/ai/heatmaps/{heatmap_name}", response_class=Response,
+            responses={200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}})
+async def ai_heatmap(heatmap_name: HeatmapName):
+    try:
+        response = await genbio("/inference/heatmaps/" + heatmap_name)
+        if response.headers.get("content-type", "").split(";")[0] != "image/jpeg":
+            raise ValueError("Invalid image type")
+        return Response(response.content, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+    except PROXY_ERRORS:
+        fail(503, "GENBIO_UNAVAILABLE", "AI heatmap unavailable")

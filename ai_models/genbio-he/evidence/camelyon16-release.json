@@ -1,0 +1,46 @@
+{
+  "slides": 129,
+  "positive_slides": 49,
+  "variant": "agreement",
+  "frozen_threshold": {
+    "baseline": {
+      "hits": 64,
+      "small": 44,
+      "fp": 129,
+      "fp_per_slide": 1.0,
+      "candidates_per_slide": 1.496124031007752,
+      "positive_slides_hit": 43,
+      "negative_fp_per_negative_slide": 1.3625
+    },
+    "trial": {
+      "hits": 73,
+      "small": 46,
+      "fp": 110,
+      "fp_per_slide": 0.8527131782945736,
+      "candidates_per_slide": 1.4186046511627908,
+      "positive_slides_hit": 49,
+      "negative_fp_per_negative_slide": 1.0875
+    }
+  },
+  "matched_fp_1": {
+    "baseline": {
+      "hits": 64,
+      "small": 44,
+      "fp": 129,
+      "fp_per_slide": 1.0,
+      "candidates_per_slide": 1.496124031007752,
+      "positive_slides_hit": 43,
+      "threshold": 2.2947750578911705
+    },
+    "trial": {
+      "hits": 74,
+      "small": 46,
+      "fp": 129,
+      "fp_per_slide": 1.0,
+      "candidates_per_slide": 1.573643410852713,
+      "positive_slides_hit": 49,
+      "threshold": -1.7159519654640853
+    }
+  },
+  "passes": true
+}

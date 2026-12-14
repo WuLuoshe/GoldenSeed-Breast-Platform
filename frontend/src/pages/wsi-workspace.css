@@ -256,3 +256,35 @@
     height: clamp(300px, 50vh, 460px);
   }
 }
+
+.wsi-sidebar, .wsi-ai, .wsi-ai li {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.wsi-ai {
+  padding: 14px;
+  border: 1px solid #dce5ef;
+  border-radius: 10px;
+  background: white;
+  font-size: 13px;
+}
+
+.wsi-ai h2, .wsi-ai p, .wsi-ai ol {
+  margin: 0;
+}
+
+.wsi-ai h2 { font-size: 17px; }
+.wsi-ai p { color: #52677e; line-height: 1.6; overflow-wrap: anywhere; }
+.wsi-ai label { display: flex; gap: 8px; align-items: center; }
+.wsi-ai select { padding: 6px; border: 1px solid #cddbea; border-radius: 6px; }
+.wsi-ai input[type="range"] { min-width: 0; flex: 1; }
+.wsi-ai ol { padding: 0; max-height: 32vh; overflow: auto; }
+.wsi-ai li { border-top: 1px solid #dce5ef; padding: 10px 0; gap: 4px; }
+.wsi-overlay .wsi-ai-mark {
+  fill: #f59e0b33;
+  stroke: #ad4800;
+  stroke-width: 3;
+  stroke-dasharray: 7 3;
+}

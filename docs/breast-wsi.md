@@ -1,6 +1,6 @@
 # 乳腺智护病理阅片与人工标注
 
-本地演示使用虚构患者档案和公开研究切片。人工框选用于演示阅片操作，不能据此判断病灶。阅片和保存标注无需模型权重。
+本地演示使用虚构患者档案和公开研究切片。人工框选用于演示阅片操作，不能据此判断病灶。阅片和保存标注无需模型权重。可选的 GenBio-PathFM 癌灶辅助提示见 [GenBio-HE 模型接入说明](breast-genbio-he.md)；缺少权重或本地 CUDA 环境时自动降级，不影响人工阅片与标注。
 
 ## 准备切片
 
@@ -37,8 +37,18 @@ $env:WSI_DATA_DIR = 'D:\datasets-public'
 4. 直接进入“诊疗时间线”，核对新增的“公开切片人工标注”。切换患者时，页面只显示所选患者在当前切片上的框选。切片标识包含数据集、文件名、大小及修改时间，替换文件可能改变标识。
 5. 重新登录后，授权工作人员可查看已有框选。只有创建者或管理员能删除对应框选。删除成功后，时间线同步移除该记录。若操作已成功但档案同步失败，点击“重新刷新”只会重新读取档案。
 
+## AI 癌灶辅助提示（可选）
+
+仅 `CAMELYON` 的 `.tif` 切片可运行 GenBio-PathFM 辅助提示，模型说明、目录边界、本机环境与接口细节见 [GenBio-HE 模型接入说明](breast-genbio-he.md)。权重或本地环境未就绪时，启动器自动跳过推理服务，阅片、人工框选与档案同步不受影响。
+
+1. 在阅片页右侧「AI 癌灶辅助提示」面板点击「运行 AI 癌灶提示」，等待后台任务完成；可切换「低误报」「快速筛查」「扩展候选」三种候选模式。
+2. 点击候选的定位按钮回到原图对应坐标复核；勾选「叠加热力图」可查看热力图并调整透明度。
+3. 确认后点击「采纳为人工标注」会生成一条普通人工标注并写入当前患者档案和诊疗时间线。AI 候选仅供医生复核，不能替代人工阅片结论。
+
 ## 接口和回归测试
 
 阅片目录、图像信息和瓦片从 `/v1/wsi/slides` 及其子路径读取。标注接口为 `/v1/wsi/patients/{pid}/slides/{dataset}/{slide_id}/marks`。后端根据登录身份为每条标注计算 `can_delete`，请求正文只传框选 ID 和原图坐标。患者可查看本人共享时间线中的标注记录，不能直接打开工作人员阅片接口。
 
-后端测试在 `backend` 目录运行 `.\.venv\Scripts\python.exe -m pytest tests/test_wsi_routes.py -q`。浏览器测试需要独立的空白演示库、Edge、Playwright 和默认示例切片。可用 `PLAYWRIGHT_MODULE_PATH` 指定已安装的 Playwright 模块。在项目根目录运行 `node frontend/e2e/wsi-workflow-checks.cjs`，测试会新增并删除一条测试标注。
+AI 癌灶辅助提示通过平台鉴权代理接口访问：健康检查 `GET /v1/wsi/ai/health`、提交/轮询 `/v1/wsi/patients/{pid}/slides/{dataset}/{slide_id}/ai-jobs`（轮询追加 `/{job_id}`）以及热图 `GET /v1/wsi/ai/heatmaps/{heatmap_name}`。仅工作人员账号可访问，仅接受 `CAMELYON` 的 `.tif` 切片；患者门户账号返回 403。详见 [GenBio-HE 模型接入说明](breast-genbio-he.md)。
+
+后端测试在 `backend` 目录运行 `.\.venv\Scripts\python.exe -m pytest tests/test_wsi_routes.py -q`。浏览器测试需要独立的空白演示库、Edge、Playwright 和默认示例切片。可用 `PLAYWRIGHT_MODULE_PATH` 指定已安装的 Playwright 模块。在项目根目录运行 `node frontend/e2e/wsi-workflow-checks.cjs`，测试会新增并删除一条测试标注。`tests/test_wsi_routes.py` 另有 AI 鉴权、输入校验、降级健康检查与 Mock 代理用例；前端 `frontend/tests/wsiAi.test.tsx` 覆盖 AI 面板状态与候选模式。本机 RTX 5060 GPU 已通过 `normal_108.tif` 全链路 API 推理实测（3,745 图块，267.55 秒）；阳性切片与完整浏览器交互实测待补充。

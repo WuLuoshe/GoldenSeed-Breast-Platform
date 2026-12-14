@@ -1,5 +1,10 @@
 """WSI annotations are scoped to the patient and slide, with per-viewer permissions."""
+import json
+from pathlib import Path
 import secrets
+import sqlite3
+
+import httpx
 from uuid import uuid4
 
 import pytest
@@ -15,6 +20,11 @@ def wsi(tmp_path_factory):
     slides.mkdir()
     for name in ("a.tif", "b.tif"):
         (slides / name).touch()
+    (slides / "c.tiff").touch()
+    (slides / "z bad.tif").touch()
+    for dataset in ("ACROBAT", "BCNB"):
+        (root / dataset).mkdir()
+        (root / dataset / "a.tif").touch()
     with pytest.MonkeyPatch.context() as env:
         url = "sqlite+aiosqlite:///" + (root / "app.db").as_posix()
         env.setenv("DATABASE_URL", url)
@@ -83,3 +93,103 @@ def test_mark_isolation_and_author_delete(wsi):
     assert client.get(url, headers=owner).json() == [{**box, "can_delete": True}]
     assert client.delete(url + "/" + box["id"], headers=owner).status_code == 200
     assert client.get(url, headers=owner).json() == []
+
+
+AI = "/v1/wsi/ai"
+JOB = "a" * 64
+IMAGE = "b" * 64 + ".jpg"
+
+
+def test_ai_access_and_inputs(wsi):
+    client, actors, slides = wsi
+    pid = patient(client, actors)
+    owner = actors["screener"]
+    url = marks(pid, slides[0]).removesuffix("marks") + "ai-jobs"
+    password = secrets.token_urlsafe(24)
+    account = client.post(f"/v1/patients/{pid}/portal-account", headers=actors["admin"],
+                          json={"password": password}).json()
+    token = client.post("/v1/auth/token", json={"username": account["username"], "password": password})
+    portal = {"Authorization": "Bearer " + token.json()["access_token"]}
+    for path in (AI + "/health", AI + "/heatmaps/" + IMAGE, url + "/" + JOB):
+        assert client.get(path, headers=portal).status_code == 403
+    assert client.post(url, headers=portal).status_code == 403
+    assert client.post(url, headers=actors["screener2"]).status_code == 404
+    assert client.get(url + "/" + JOB, headers=actors["screener2"]).status_code == 404
+    for slide in client.get("/v1/wsi/slides", headers=owner).json()[2:]:
+        path = f"/v1/wsi/patients/{pid}/slides/{slide['dataset']}/{slide['id']}/ai-jobs"
+        response = client.post(path, headers=owner)
+        assert response.status_code == 422 and "GENBIO_UNSUPPORTED_SLIDE" in response.text
+    for bad in ("..%5Csecret", JOB.upper(), JOB + "0", JOB[:-1], JOB + "%0A"):
+        assert client.get(url + "/" + bad, headers=owner).status_code == 422
+        assert client.get(AI + "/heatmaps/" + bad + ".jpg", headers=owner).status_code == 422
+
+
+def test_ai_degraded(wsi, monkeypatch):
+    from app import settings
+    client, actors, slides = wsi
+    owner = actors["screener"]
+    url = marks(patient(client, actors), slides[0]).removesuffix("marks") + "ai-jobs"
+
+    async def offline(*args, **kwargs):
+        raise httpx.ConnectError("offline")
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", offline)
+    for base, status in [("", "disabled"), ("http://localhost", "unavailable")]:
+        monkeypatch.setattr(settings, "GENBIO_HE_URL", base)
+        health = client.get(AI + "/health", headers=owner)
+        assert health.status_code == 200 and health.json()["status"] == status
+        assert not health.json()["available"] and health.json()["model_version"] is None
+        response = client.post(url, headers=owner)
+        assert response.status_code == 503 and "GENBIO_UNAVAILABLE" in response.text
+
+
+def test_ai_proxy(wsi, monkeypatch):
+    from app import settings
+    client, actors, slides = wsi
+    owner = actors["screener"]
+    pid = patient(client, actors)
+    url = marks(pid, slides[0]).removesuffix("marks") + "ai-jobs"
+    job = dict(job_id=JOB, slide_id="a", status="queued",
+               progress=dict(phase="queued", scored_tiles=0, total_tiles=None))
+    result = dict(model_version="v", heatmap_url="/inference/heatmaps/" + IMAGE, width=400,
+                  height=300, coordinate_level=0, scored_tiles=3, seconds=1, source="raw",
+                  quick=[], expanded=[], low_fp=[], low_fp_calibration_target=0.1)
+
+    async def send(self, request, **kwargs):
+        assert "authorization" not in request.headers
+        path = request.url.path
+        if path == "/health":
+            return httpx.Response(200, request=request, json=dict(status="ok", model_version="v"))
+        if path == "/inference/heatmaps/" + IMAGE:
+            return httpx.Response(200, request=request, content=b"jpeg", headers={"content-type": "image/jpeg"})
+        if request.method == "POST":
+            assert path == "/inference/jobs" and json.loads(request.content) == {"slide_id": "a"}
+        else:
+            assert path == "/inference/jobs/" + JOB
+        return httpx.Response(202 if job["status"] == "queued" else 200, request=request, json=job)
+
+    monkeypatch.setattr(settings, "GENBIO_HE_URL", "http://localhost")
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    assert client.get(AI + "/health", headers=owner).json()["available"]
+    assert client.post(url, headers=owner).status_code == 202
+    job.update(status="succeeded", result=result, progress=None)
+    for response in (client.get(url + "/" + JOB, headers=owner), client.post(url, headers=owner)):
+        assert response.status_code == 200, response.text
+        assert response.json()["result"]["heatmap_url"] == AI + "/heatmaps/" + IMAGE
+    image = client.get(AI + "/heatmaps/" + IMAGE, headers=owner)
+    assert image.content == b"jpeg" and image.headers["content-type"] == "image/jpeg"
+    assert client.get(marks(pid, slides[0]), headers=owner).json() == []
+    assert client.get(url.replace(slides[0], slides[1]) + "/" + JOB, headers=owner).status_code == 404
+    with sqlite3.connect(settings.RUNTIME / "app.db") as db:
+        audits = db.execute("SELECT detail FROM audit_log WHERE action=? AND target_id=?",
+                            ("wsi_ai_submitted", pid)).fetchall()
+        assert len(audits) == 2 and all(json.loads(row[0])["job_id"] == JOB for row in audits)
+        assert db.execute("SELECT count(*) FROM breast_workflow_event WHERE patient_id=?", (pid,)).fetchone() == (0,)
+    result["heatmap_url"] = "https://example.org/" + IMAGE
+    assert client.get(url + "/" + JOB, headers=owner).status_code == 503
+
+
+def test_openapi_snapshot(wsi):
+    client, actors, _ = wsi
+    assert client.get("/openapi.json", headers=actors["admin"]).json() == json.loads(
+        (Path(__file__).parents[1] / "docs/openapi.json").read_bytes())
