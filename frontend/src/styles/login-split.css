@@ -1,0 +1,212 @@
+/* 登录页身份分流：居中大卡片 + 医护/患者 Tabs。 */
+.login-split {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+  min-height: 100vh;
+  padding: calc(var(--space-2xl) + var(--space-xl)) var(--space-lg) var(--space-xl);
+  background:
+    radial-gradient(
+      50% 45% at 50% 0%,
+      var(--primary-light) 0%,
+      transparent 70%
+    ),
+    var(--bg-page);
+}
+.login-split-back {
+  position: absolute;
+  top: var(--space-lg);
+  left: var(--space-xl);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.login-split-back:hover { color: var(--primary); }
+.login-split-card {
+  width: min(920px, 100%);
+  padding: var(--space-2xl);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+}
+.login-split-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  text-align: center;
+}
+.login-split-head .brand { margin-bottom: var(--space-sm); }
+.login-split-eyebrow {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .16em;
+}
+.login-split-head h1 {
+  color: var(--text-main);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+.login-split-head > p {
+  max-width: 560px;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.8;
+}
+.login-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: var(--space-xl) 0;
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.login-role-tabs button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 14px var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+  transition:
+    background .2s ease,
+    border-color .2s ease,
+    box-shadow .2s ease,
+    color .2s ease;
+}
+.login-role-tabs button:hover { color: var(--primary); }
+.login-role-tabs button.is-active {
+  border-color: var(--primary-soft);
+  background: var(--bg-card);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+.login-role-tabs button > svg { color: var(--primary); }
+.login-role-tabs button span { display: grid; gap: 2px; min-width: 0; }
+.login-role-tabs strong {
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 600;
+}
+.login-role-tabs button.is-active strong { color: var(--primary); }
+.login-role-tabs small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.login-role-panel {
+  width: min(560px, 100%);
+  margin-inline: auto;
+  animation: login-panel-in .4s cubic-bezier(.16, 1, .3, 1) both;
+}
+.login-role-heading {
+  display: grid;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  text-align: center;
+}
+.login-role-heading h2 {
+  color: var(--text-main);
+  font-size: 22px;
+  font-weight: 700;
+}
+.login-role-heading p {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.login-split .pt-form label { color: var(--text-main); }
+.login-split .pt-form input:not([type='checkbox']) {
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.login-form-error {
+  color: var(--status-malignant);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.login-form .login-form-submit {
+  justify-self: stretch;
+  width: 100%;
+  min-height: 50px;
+  font-size: 15px;
+  margin-top: var(--space-xs);
+}
+.login-demo {
+  display: grid;
+  gap: var(--space-md);
+  margin-top: var(--space-xl);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border);
+}
+.login-demo-heading {
+  display: grid;
+  gap: 3px;
+}
+.login-demo-heading strong {
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+}
+.login-demo-heading small {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.login-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.login-demo-grid .button { min-height: 44px; font-size: 13px; }
+.login-role-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-sm);
+  min-height: 160px;
+  place-content: center;
+  padding: var(--space-xl);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  color: var(--text-muted);
+  text-align: center;
+}
+.login-role-empty svg { color: var(--primary); }
+.login-role-empty p { font-size: 14px; }
+.login-split-foot {
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@keyframes login-panel-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 700px) {
+  .login-split {
+    justify-content: flex-start;
+    padding: calc(var(--space-2xl) + var(--space-lg)) var(--space-md) var(--space-lg);
+  }
+  .login-split-back {
+    top: var(--space-md);
+    left: var(--space-md);
+    font-size: 13px;
+  }
+  .login-split-card { padding: var(--space-xl) var(--space-md); }
+  .login-split-head h1 { font-size: 26px; }
+  .login-split-head > p { font-size: 14px; }
+  .login-role-tabs { grid-template-columns: minmax(0, 1fr); }
+  .login-role-tabs button { padding: 12px; }
+  .login-role-heading h2 { font-size: 20px; }
+  .login-demo-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,36 @@
+{
+  "n_val": 205,
+  "n_high_risk": 115,
+  "five_class": {
+    "best_threshold": {
+      "threshold": 0.0023,
+      "sensitivity": 1.0,
+      "specificity": 0.022222222222222254,
+      "fpr": 0.9777777777777777
+    },
+    "old_threshold_0.195": {
+      "threshold": 0.195,
+      "sensitivity": 0.9304347826086956,
+      "specificity": 0.9666666666666667,
+      "ppv": 0.9727272727272728,
+      "referrals": 110,
+      "missed": 8
+    }
+  },
+  "binary_head": {
+    "best_threshold": {
+      "threshold": 0.0235,
+      "sensitivity": 1.0,
+      "specificity": 0.12222222222222223,
+      "fpr": 0.8777777777777778
+    },
+    "old_threshold_0.195": {
+      "threshold": 0.195,
+      "sensitivity": 0.9478260869565217,
+      "specificity": 0.9555555555555556,
+      "ppv": 0.9646017699115044,
+      "referrals": 113,
+      "missed": 6
+    }
+  }
+}

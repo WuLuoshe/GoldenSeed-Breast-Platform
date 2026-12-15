@@ -1,0 +1,107 @@
+{
+  "threshold": 0.7800000000000001,
+  "n_five": 5,
+  "n_oca": 1,
+  "tta": true,
+  "results": {
+    "val_single": {
+      "tag": "single",
+      "n": 205,
+      "acc5": 0.8683,
+      "macro_f1_5": 0.8665,
+      "per_class_recall": {
+        "Normal": 0.977,
+        "OLK": 0.711,
+        "OLP": 0.872,
+        "OSF": 0.971,
+        "OCA": 0.81
+      },
+      "oca_as_precancer": 8,
+      "n_oca": 42,
+      "risk_auroc": 0.9858
+    },
+    "val_two_stage": {
+      "tag": "two_stage",
+      "n": 205,
+      "acc5": 0.8732,
+      "macro_f1_5": 0.8695,
+      "per_class_recall": {
+        "Normal": 0.977,
+        "OLK": 0.658,
+        "OLP": 0.872,
+        "OSF": 0.971,
+        "OCA": 0.881
+      },
+      "oca_as_precancer": 5,
+      "n_oca": 42,
+      "risk_auroc": 0.9858
+    },
+    "test_single": {
+      "tag": "single",
+      "n": 204,
+      "acc5": 0.8824,
+      "macro_f1_5": 0.8795,
+      "per_class_recall": {
+        "Normal": 1.0,
+        "OLK": 0.711,
+        "OLP": 0.957,
+        "OSF": 0.853,
+        "OCA": 0.857
+      },
+      "oca_as_precancer": 6,
+      "n_oca": 42,
+      "risk_auroc": 0.9861
+    },
+    "test_two_stage": {
+      "tag": "two_stage",
+      "n": 204,
+      "acc5": 0.8775,
+      "macro_f1_5": 0.8736,
+      "per_class_recall": {
+        "Normal": 1.0,
+        "OLK": 0.684,
+        "OLP": 0.936,
+        "OSF": 0.824,
+        "OCA": 0.905
+      },
+      "oca_as_precancer": 4,
+      "n_oca": 42,
+      "risk_auroc": 0.9861
+    },
+    "external_single": {
+      "tag": "single",
+      "n": 800,
+      "acc5": 0.0125,
+      "macro_f1_5": 0.0057,
+      "per_class_recall": {
+        "Normal": 0.03,
+        "OLK": 0.0,
+        "OLP": 0.0,
+        "OSF": 0.0,
+        "OCA": 0.0
+      },
+      "oca_as_precancer": 0,
+      "n_oca": 0,
+      "risk_auroc": NaN
+    },
+    "external_two_stage": {
+      "tag": "two_stage",
+      "n": 800,
+      "acc5": 0.0125,
+      "macro_f1_5": 0.0057,
+      "per_class_recall": {
+        "Normal": 0.03,
+        "OLK": 0.0,
+        "OLP": 0.0,
+        "OSF": 0.0,
+        "OCA": 0.0
+      },
+      "oca_as_precancer": 0,
+      "n_oca": 0,
+      "risk_auroc": NaN
+    },
+    "external_auroc_single": 0.9089,
+    "external_auroc_two_stage": 0.9143,
+    "external_sens90_two_stage": 0.7455
+  }
+}

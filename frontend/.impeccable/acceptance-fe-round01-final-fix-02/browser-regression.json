@@ -1,0 +1,78 @@
+{
+  "passed": 12,
+  "failed": 0,
+  "checks": [
+    {
+      "label": "初始状态三按钮常驻且禁用",
+      "reset": false,
+      "undo": false,
+      "redo": false
+    },
+    {
+      "label": "十级撤销耗尽，历史外仍有差异可批量重置",
+      "reset": true,
+      "undo": false,
+      "redo": true
+    },
+    {
+      "label": "连续重做十次",
+      "reset": true,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "撤销后新操作清空重做",
+      "reset": true,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "全部完成，默认全部状态",
+      "reset": true,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "全部完成，切到待处理",
+      "reset": true,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "待处理切回全部状态",
+      "reset": true,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "分类筛选不影响历史能力",
+      "reset": true,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "批量恢复后不能重复重置，仍能撤销整批",
+      "reset": false,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "一次撤销还原全部14项",
+      "reset": true,
+      "undo": true,
+      "redo": true
+    },
+    {
+      "label": "一次重做恢复初始14项",
+      "reset": false,
+      "undo": true,
+      "redo": false
+    },
+    {
+      "label": "刷新恢复初始状态且清空历史",
+      "reset": false,
+      "undo": false,
+      "redo": false
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+numpy==2.5.4
+Pillow==13.0.0
+openslide-python==1.4.7
+openslide-bin==4.0.1.2
+scikit-learn==1.9.1
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+transformers==4.57.1
+safetensors==0.8.0
+huggingface-hub==0.36.2
+tokenizers==0.22.2

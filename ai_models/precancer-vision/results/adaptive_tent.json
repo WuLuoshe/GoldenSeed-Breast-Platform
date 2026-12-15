@@ -1,0 +1,27 @@
+{
+  "config": {
+    "ckpt": "runs/planB/seed8_20261106-1944/best.pt",
+    "fold": 0,
+    "tent_steps": 3,
+    "tent_lr": 0.0005,
+    "conf_threshold": 0.8,
+    "out": "results/adaptive_tent.json"
+  },
+  "result": {
+    "n": 426,
+    "f1": 0.6587019535762528,
+    "auroc": 0.9273054771064511,
+    "recall": {
+      "Normal": 0.8739495798319328,
+      "OLK": 0.27586206896551724,
+      "OLP": 0.6666666666666666,
+      "OSF": 0.6222222222222222,
+      "OCA": 0.9655172413793104
+    }
+  },
+  "n_adapted": 200,
+  "n_skipped": 226,
+  "adapt_ratio": 0.4694835680751174,
+  "delta_f1": 0.013401953576252845,
+  "delta_auroc": -0.018794522893548993
+}

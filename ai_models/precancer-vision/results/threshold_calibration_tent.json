@@ -1,0 +1,10 @@
+{
+  "old_threshold": 0.195,
+  "old_sensitivity": 0.9478260869565217,
+  "old_specificity": 0.9555555555555556,
+  "new_threshold": 0.0135,
+  "new_sensitivity": 1.0,
+  "new_specificity": 0.0,
+  "n_val": 205,
+  "n_high_risk": 115
+}

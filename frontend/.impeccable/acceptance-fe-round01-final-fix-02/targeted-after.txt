@@ -1,0 +1,12 @@
+
+> oralcare-frontend@0.1.0 test
+> vitest run tests/doctorTaskPanel.test.ts
+
+
+ RUN  v4.1.12 D:/Project/AI-ocancer/GoldenSeed-OralCancer-AI-fe-round01-final-fixes/frontend
+
+
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+   Start at  21:56:31
+   Duration  9.48s (transform 303ms, setup 0ms, import 8.99s, tests 212ms, environment 0ms)

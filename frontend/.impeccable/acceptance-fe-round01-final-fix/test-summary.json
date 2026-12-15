@@ -1,0 +1,57 @@
+[
+  {
+    "file": "authRoutes.test.ts",
+    "tests": 7,
+    "status": "passed"
+  },
+  {
+    "file": "demoAdapter.test.ts",
+    "tests": 9,
+    "status": "passed"
+  },
+  {
+    "file": "doctorHomeModel.test.ts",
+    "tests": 46,
+    "status": "passed"
+  },
+  {
+    "file": "patientCenterModel.test.ts",
+    "tests": 23,
+    "status": "passed"
+  },
+  {
+    "file": "patientRoutes.test.ts",
+    "tests": 3,
+    "status": "passed"
+  },
+  {
+    "file": "patientStore.test.ts",
+    "tests": 5,
+    "status": "passed"
+  },
+  {
+    "file": "portalNavModel.test.ts",
+    "tests": 16,
+    "status": "passed"
+  },
+  {
+    "file": "screeningModel.test.ts",
+    "tests": 20,
+    "status": "passed"
+  },
+  {
+    "file": "screeningRoutes.test.ts",
+    "tests": 7,
+    "status": "passed"
+  },
+  {
+    "file": "screeningStore.test.ts",
+    "tests": 6,
+    "status": "passed"
+  },
+  {
+    "file": "workspaceTopbar.test.ts",
+    "tests": 1,
+    "status": "passed"
+  }
+]

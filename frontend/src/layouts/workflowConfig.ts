@@ -1,0 +1,153 @@
+import {
+  Bell,
+  CalendarCheck,
+  ChartLineUp,
+  ChatCircleDots,
+  ClipboardText,
+  Files,
+  Heartbeat,
+  House,
+  IdentificationCard,
+  Stethoscope,
+  UserCircle,
+  Users
+} from '@phosphor-icons/react'
+import type { Icon } from '@phosphor-icons/react'
+import type { DiseaseStage, LesionType, Workflow } from '../services/breastApi'
+import type {
+  FollowupPlan,
+  PatientFeedback,
+  RecurrenceRisk
+} from '../services/followupModel'
+
+export const roles: Record<string, string> = {
+  patient: '患者',
+  clinician: '医生',
+  screener: '病理 / 影像工作人员',
+  admin: '管理员'
+}
+
+export type WorkflowTab = {
+  path: string
+  label: string
+  icon: Icon
+}
+
+export const workflowTabs: WorkflowTab[] = [
+  { path: 'workspace', label: '健康概览', icon: House },
+  { path: 'profile', label: '统一健康档案', icon: IdentificationCard },
+  { path: 'screening', label: '检查与评估', icon: Stethoscope },
+  { path: 'reports', label: '检查报告', icon: Files },
+  { path: 'treatment', label: '诊疗管理', icon: Heartbeat },
+  { path: 'followup', label: '随访与康复', icon: CalendarCheck },
+  { path: 'timeline', label: '诊疗时间线', icon: ChartLineUp },
+  { path: 'appointments', label: '就诊安排', icon: CalendarCheck },
+  { path: 'messages', label: '医患沟通', icon: ChatCircleDots },
+  { path: 'education', label: '健康科普', icon: ClipboardText },
+  { path: 'notifications', label: '消息通知', icon: Bell },
+  { path: 'account', label: '个人中心', icon: UserCircle }
+]
+
+export const patientListTab: WorkflowTab = {
+  path: 'patients',
+  label: '患者列表',
+  icon: Users
+}
+
+export const doctorTabs: WorkflowTab[] = [
+  workflowTabs[0],
+  patientListTab,
+  ...workflowTabs.slice(1)
+]
+
+const imagingTabPaths = new Set([
+  'workspace',
+  'profile',
+  'screening',
+  'reports',
+  'timeline',
+  'messages',
+  'notifications',
+  'account'
+])
+
+export const imagingTabs = workflowTabs.filter((item) =>
+  imagingTabPaths.has(item.path)
+)
+
+export function roleBase(role: string) {
+  if (role === 'patient') return '/patient/'
+  if (role === 'screener') return '/imaging/'
+  if (role === 'clinician' || role === 'admin') return '/doctor/'
+  return ''
+}
+
+const knownTabs = new Set([
+  ...workflowTabs.map((item) => item.path),
+  'patients',
+  'stage2',
+  'stage3',
+  'ocr',
+  'viewer'
+])
+
+export function canOpenTab(role: string, tab: string) {
+  const base = roleBase(role)
+  if (!base) return false
+  if (!knownTabs.has(tab)) return true
+  if (tab === 'ocr' || tab === 'viewer') return base !== '/patient/'
+  const menuTab = tab === 'stage2' ? 'treatment' : tab === 'stage3' ? 'followup' : tab
+  const tabs = base === '/doctor/' ? doctorTabs : base === '/patient/' ? workflowTabs : imagingTabs
+  return tabs.some(item => item.path === menuTab)
+}
+
+export const formatDate = (value: string) =>
+  new Date(value).toLocaleString('zh-CN', { hour12: false })
+
+export const sexLabels: Record<string, string> = {
+  female: '女',
+  male: '男',
+  other: '其他',
+  unknown: '未说明'
+}
+
+export function parseWorkflowPath(pathname: string) {
+  const segments = pathname.split('/').filter(Boolean)
+  const index = segments[1]?.toLowerCase() === 'patient' ? 1 : -1
+  const patientId =
+    index >= 1 && segments[index + 1]
+      ? segments[index + 1]
+      : ''
+  const tab = patientId
+    ? segments[index + 2] || 'profile'
+    : segments[1] || 'workspace'
+  return { patientId, tab: tab.toLowerCase() }
+}
+
+export function tabLabel(tab: string) {
+  if (tab === patientListTab.path) return patientListTab.label
+  if (tab === 'stage2') return '第二阶段建档'
+  if (tab === 'stage3') return '第三阶段随访康复'
+  if (tab === 'viewer') return '病理阅片与标注'
+  if (tab === 'ocr') return '报告文字提取'
+  return workflowTabs.find((item) => item.path === tab)?.label || '工作台'
+}
+
+export type CurrentPatient = Workflow['patient'] & {
+  diseaseStage: DiseaseStage
+  lesionType: LesionType
+  followupPlans: FollowupPlan[]
+  patientFeedback: PatientFeedback[]
+  recurrenceRisk: RecurrenceRisk
+}
+
+export function patientDisplayName(patient: {
+  id: string
+  name?: string | null
+}) {
+  return patient.name || `仿真患者 ${patient.id.slice(0, 8)}`
+}
+
+export function patientBasePath(base: string, patientId: string) {
+  return `${base}patient/${patientId}/`
+}

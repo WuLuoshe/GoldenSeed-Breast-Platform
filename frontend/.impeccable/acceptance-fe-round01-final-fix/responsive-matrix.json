@@ -1,0 +1,522 @@
+[
+  {
+    "name": "home",
+    "width": 320,
+    "bodyScroll": 310,
+    "bodyWidth": 310,
+    "clientWidth": 310,
+    "containers": [
+      {
+        "className": "site-header",
+        "tag": "HEADER",
+        "width": 310
+      },
+      {
+        "className": "",
+        "tag": "MAIN",
+        "width": 310
+      }
+    ],
+    "innerWidth": 320,
+    "outside": [],
+    "scrollWidth": 310
+  },
+  {
+    "name": "staff-login",
+    "width": 320,
+    "bodyScroll": 310,
+    "bodyWidth": 310,
+    "clientWidth": 310,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 310
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 262
+      }
+    ],
+    "innerWidth": 320,
+    "outside": [],
+    "scrollWidth": 310
+  },
+  {
+    "name": "patient-login",
+    "width": 320,
+    "bodyScroll": 310,
+    "bodyWidth": 310,
+    "clientWidth": 310,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 310
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 262
+      }
+    ],
+    "innerWidth": 320,
+    "outside": [],
+    "scrollWidth": 310
+  },
+  {
+    "name": "home",
+    "width": 390,
+    "bodyScroll": 380,
+    "bodyWidth": 380,
+    "clientWidth": 380,
+    "containers": [
+      {
+        "className": "site-header",
+        "tag": "HEADER",
+        "width": 380
+      },
+      {
+        "className": "",
+        "tag": "MAIN",
+        "width": 380
+      }
+    ],
+    "innerWidth": 390,
+    "outside": [],
+    "scrollWidth": 380
+  },
+  {
+    "name": "staff-login",
+    "width": 390,
+    "bodyScroll": 380,
+    "bodyWidth": 380,
+    "clientWidth": 380,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 380
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 332
+      }
+    ],
+    "innerWidth": 390,
+    "outside": [],
+    "scrollWidth": 380
+  },
+  {
+    "name": "patient-login",
+    "width": 390,
+    "bodyScroll": 380,
+    "bodyWidth": 380,
+    "clientWidth": 380,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 380
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 332
+      }
+    ],
+    "innerWidth": 390,
+    "outside": [],
+    "scrollWidth": 380
+  },
+  {
+    "name": "home",
+    "width": 768,
+    "bodyScroll": 758,
+    "bodyWidth": 758,
+    "clientWidth": 758,
+    "containers": [
+      {
+        "className": "site-header",
+        "tag": "HEADER",
+        "width": 758
+      },
+      {
+        "className": "",
+        "tag": "MAIN",
+        "width": 758
+      }
+    ],
+    "innerWidth": 768,
+    "outside": [],
+    "scrollWidth": 758
+  },
+  {
+    "name": "staff-login",
+    "width": 768,
+    "bodyScroll": 758,
+    "bodyWidth": 758,
+    "clientWidth": 758,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 432.046875
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 380.046875
+      }
+    ],
+    "innerWidth": 768,
+    "outside": [],
+    "scrollWidth": 758
+  },
+  {
+    "name": "patient-login",
+    "width": 768,
+    "bodyScroll": 758,
+    "bodyWidth": 758,
+    "clientWidth": 758,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 432.046875
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 380.046875
+      }
+    ],
+    "innerWidth": 768,
+    "outside": [],
+    "scrollWidth": 758
+  },
+  {
+    "name": "home",
+    "width": 1024,
+    "bodyScroll": 1014,
+    "bodyWidth": 1014,
+    "clientWidth": 1014,
+    "containers": [
+      {
+        "className": "site-header",
+        "tag": "HEADER",
+        "width": 1014
+      },
+      {
+        "className": "",
+        "tag": "MAIN",
+        "width": 1014
+      }
+    ],
+    "innerWidth": 1024,
+    "outside": [],
+    "scrollWidth": 1014
+  },
+  {
+    "name": "staff-login",
+    "width": 1024,
+    "bodyScroll": 1014,
+    "bodyWidth": 1014,
+    "clientWidth": 1014,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 527.265625
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 440
+      }
+    ],
+    "innerWidth": 1024,
+    "outside": [],
+    "scrollWidth": 1014
+  },
+  {
+    "name": "patient-login",
+    "width": 1024,
+    "bodyScroll": 1014,
+    "bodyWidth": 1014,
+    "clientWidth": 1014,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 527.265625
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 440
+      }
+    ],
+    "innerWidth": 1024,
+    "outside": [],
+    "scrollWidth": 1014
+  },
+  {
+    "name": "home",
+    "width": 1440,
+    "bodyScroll": 1430,
+    "bodyWidth": 1430,
+    "clientWidth": 1430,
+    "containers": [
+      {
+        "className": "site-header",
+        "tag": "HEADER",
+        "width": 1430
+      },
+      {
+        "className": "",
+        "tag": "MAIN",
+        "width": 1430
+      }
+    ],
+    "innerWidth": 1440,
+    "outside": [],
+    "scrollWidth": 1430
+  },
+  {
+    "name": "staff-login",
+    "width": 1440,
+    "bodyScroll": 1430,
+    "bodyWidth": 1430,
+    "clientWidth": 1430,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 743.59375
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 440
+      }
+    ],
+    "innerWidth": 1440,
+    "outside": [],
+    "scrollWidth": 1430
+  },
+  {
+    "name": "patient-login",
+    "width": 1440,
+    "bodyScroll": 1430,
+    "bodyWidth": 1430,
+    "clientWidth": 1430,
+    "containers": [
+      {
+        "className": "auth-form-panel",
+        "tag": "MAIN",
+        "width": 743.59375
+      },
+      {
+        "className": "",
+        "tag": "FORM",
+        "width": 440
+      }
+    ],
+    "innerWidth": 1440,
+    "outside": [],
+    "scrollWidth": 1430
+  },
+  {
+    "name": "doctor-workspace",
+    "width": 320,
+    "url": "http://127.0.0.1:4176/doctor/workspace",
+    "bodyScroll": 310,
+    "bodyWidth": 310,
+    "clientWidth": 310,
+    "containers": [
+      {
+        "className": "dw-topbar",
+        "tag": "HEADER",
+        "width": 310
+      },
+      {
+        "className": "dw-main",
+        "tag": "MAIN",
+        "width": 310
+      },
+      {
+        "className": "dw-content",
+        "tag": "DIV",
+        "width": 270
+      },
+      {
+        "className": "dw-home__overview",
+        "tag": "HEADER",
+        "width": 270
+      },
+      {
+        "className": "dw-panel dw-home__entries",
+        "tag": "SECTION",
+        "width": 270
+      }
+    ],
+    "innerWidth": 320,
+    "outside": [],
+    "scrollWidth": 310
+  },
+  {
+    "name": "doctor-workspace",
+    "width": 390,
+    "url": "http://127.0.0.1:4176/doctor/workspace",
+    "bodyScroll": 380,
+    "bodyWidth": 380,
+    "clientWidth": 380,
+    "containers": [
+      {
+        "className": "dw-topbar",
+        "tag": "HEADER",
+        "width": 380
+      },
+      {
+        "className": "dw-main",
+        "tag": "MAIN",
+        "width": 380
+      },
+      {
+        "className": "dw-content",
+        "tag": "DIV",
+        "width": 340
+      },
+      {
+        "className": "dw-home__overview",
+        "tag": "HEADER",
+        "width": 340
+      },
+      {
+        "className": "dw-panel dw-home__entries",
+        "tag": "SECTION",
+        "width": 340
+      }
+    ],
+    "innerWidth": 390,
+    "outside": [],
+    "scrollWidth": 380
+  },
+  {
+    "name": "doctor-workspace",
+    "width": 768,
+    "url": "http://127.0.0.1:4176/doctor/workspace",
+    "bodyScroll": 758,
+    "bodyWidth": 758,
+    "clientWidth": 758,
+    "containers": [
+      {
+        "className": "dw-topbar",
+        "tag": "HEADER",
+        "width": 758
+      },
+      {
+        "className": "dw-main",
+        "tag": "MAIN",
+        "width": 758
+      },
+      {
+        "className": "dw-content",
+        "tag": "DIV",
+        "width": 718
+      },
+      {
+        "className": "dw-home__overview",
+        "tag": "HEADER",
+        "width": 718
+      },
+      {
+        "className": "dw-panel dw-home__entries",
+        "tag": "SECTION",
+        "width": 718
+      }
+    ],
+    "innerWidth": 768,
+    "outside": [],
+    "scrollWidth": 758
+  },
+  {
+    "name": "doctor-workspace",
+    "width": 1024,
+    "url": "http://127.0.0.1:4176/doctor/workspace",
+    "bodyScroll": 1014,
+    "bodyWidth": 1014,
+    "clientWidth": 1014,
+    "containers": [
+      {
+        "className": "dw-topbar",
+        "tag": "HEADER",
+        "width": 942
+      },
+      {
+        "className": "dw-main",
+        "tag": "MAIN",
+        "width": 942
+      },
+      {
+        "className": "dw-content",
+        "tag": "DIV",
+        "width": 878
+      },
+      {
+        "className": "dw-home__overview",
+        "tag": "HEADER",
+        "width": 878
+      },
+      {
+        "className": "dw-panel dw-home__entries",
+        "tag": "SECTION",
+        "width": 878
+      }
+    ],
+    "innerWidth": 1024,
+    "outside": [],
+    "scrollWidth": 1014
+  },
+  {
+    "name": "doctor-workspace",
+    "width": 1440,
+    "url": "http://127.0.0.1:4176/doctor/workspace",
+    "bodyScroll": 1430,
+    "bodyWidth": 1430,
+    "clientWidth": 1430,
+    "containers": [
+      {
+        "className": "dw-topbar",
+        "tag": "HEADER",
+        "width": 1182
+      },
+      {
+        "className": "dw-main",
+        "tag": "MAIN",
+        "width": 1182
+      },
+      {
+        "className": "dw-content",
+        "tag": "DIV",
+        "width": 1118
+      },
+      {
+        "className": "dw-home__overview",
+        "tag": "HEADER",
+        "width": 1118
+      },
+      {
+        "className": "dw-panel dw-home__entries",
+        "tag": "SECTION",
+        "width": 360
+      }
+    ],
+    "innerWidth": 1440,
+    "outside": [],
+    "scrollWidth": 1430
+  }
+]

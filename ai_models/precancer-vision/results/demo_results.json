@@ -1,0 +1,52 @@
+[
+  {
+    "true_class": "Normal",
+    "file": "1-1.jpg",
+    "pred": "Normal",
+    "pred_zh": "正常",
+    "conf": 0.9197,
+    "risk": 0.0464,
+    "level": "low",
+    "ok": true
+  },
+  {
+    "true_class": "OLK",
+    "file": "2-1.jpg",
+    "pred": "OLK",
+    "pred_zh": "口腔白斑",
+    "conf": 0.8845,
+    "risk": 0.9247,
+    "level": "high",
+    "ok": true
+  },
+  {
+    "true_class": "OLP",
+    "file": "3-1.jpg",
+    "pred": "OLP",
+    "pred_zh": "口腔扁平苔藓",
+    "conf": 0.9438,
+    "risk": 0.0542,
+    "level": "low",
+    "ok": true
+  },
+  {
+    "true_class": "OSF",
+    "file": "4-1.jpg",
+    "pred": "OSF",
+    "pred_zh": "口腔黏膜下纤维化",
+    "conf": 0.904,
+    "risk": 0.9429,
+    "level": "high",
+    "ok": true
+  },
+  {
+    "true_class": "OCA",
+    "file": "5-1.jpg",
+    "pred": "OCA",
+    "pred_zh": "口腔癌",
+    "conf": 0.9621,
+    "risk": 0.961,
+    "level": "high",
+    "ok": true
+  }
+]

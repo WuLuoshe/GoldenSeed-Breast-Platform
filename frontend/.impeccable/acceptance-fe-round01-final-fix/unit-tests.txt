@@ -1,0 +1,5 @@
+
+> oralcare-frontend@0.1.0 test
+> vitest run --reporter=json --outputFile=.impeccable/acceptance-fe-round01-final-fix/unit-tests.json
+
+JSON report written to D:/Project/AI-ocancer/GoldenSeed-OralCancer-AI-fe-round01-final-fixes/frontend/.impeccable/acceptance-fe-round01-final-fix/unit-tests.json

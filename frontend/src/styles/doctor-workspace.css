@@ -1,0 +1,312 @@
+/* 乳腺智护 · 医生工作台：外壳、导航、顶栏、抽屉、规划中面板与共享基础样式（第一批）。
+   所有类以 dw- 开头，只使用 tokens.css 已有变量，不修改 tokens.css / global.css。
+   首页内容样式在第二、三批的 doctor-home.css 中提供。 */
+
+/* ---------- 应用壳 ---------- */
+.dw-shell {
+  --dw-sidebar-w: 248px;
+  --dw-rail-w: 72px;
+  --dw-topbar-h: 64px;
+  --dw-pad: 32px;
+  --dw-panel-pad: 20px;
+  display: grid;
+  grid-template-columns: var(--dw-sidebar-w) minmax(0, 1fr);
+  min-height: 100dvh;
+  background: var(--surface);
+  color: var(--ink);
+  transition: grid-template-columns .2s ease;
+}
+.dw-shell.is-collapsed,
+.dw-shell.dw-mode-mid { --dw-sidebar-w: var(--dw-rail-w); }
+.dw-shell.dw-mode-mobile {
+  --dw-topbar-h: 56px;
+  --dw-pad: 20px;
+  --dw-panel-pad: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dw-shell :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+
+/* 视觉隐藏但保留给辅助技术 */
+.dw-sr-only,
+.dw-sidebar-body.is-collapsed .dw-nav-label,
+.dw-sidebar-body.is-collapsed .dw-nav-heading,
+.dw-sidebar-col.is-rail-collapsed .dw-brand-slot .brand > span:not(.brand-mark) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 侧栏 ---------- */
+.dw-sidebar-col { position: relative; z-index: 40; min-width: 0; }
+.dw-sidebar-panel {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  background: #fff;
+  border-right: 1px solid var(--line);
+}
+.dw-shell.is-overlay-open .dw-sidebar-col { z-index: 60; }
+.dw-shell.is-overlay-open .dw-sidebar-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 248px;
+  z-index: 60;
+  box-shadow: var(--shadow);
+}
+.dw-brand-slot {
+  display: flex;
+  align-items: center;
+  min-height: var(--dw-topbar-h);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dw-brand-slot .brand-mark,
+.dw-drawer-head .brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+.dw-brand-slot .brand strong,
+.dw-drawer-head .brand strong { font-size: 18px; }
+.dw-sidebar-col.is-rail-collapsed .dw-brand-slot { justify-content: center; padding: 0; }
+
+.dw-sidebar-body { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 12px; }
+.dw-nav { display: flex; flex: 1; flex-direction: column; }
+.dw-nav-group + .dw-nav-group { margin-top: 12px; }
+.dw-nav-group.is-bottom { margin-top: auto; }
+.dw-nav-heading {
+  margin: 0 0 4px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  line-height: 1.8;
+}
+.dw-nav ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.dw-nav-link,
+.dw-collapse-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: #485f77;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+}
+.dw-nav-link:hover,
+.dw-collapse-toggle:hover { background: #f1f6fc; color: var(--ink); }
+.dw-nav-link[aria-current='page'] { background: var(--blue-light); color: var(--blue); }
+.dw-nav-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--blue);
+}
+.dw-shell .dw-nav-link:focus-visible,
+.dw-shell .dw-collapse-toggle:focus-visible { outline-offset: -3px; }
+.dw-nav-link svg,
+.dw-collapse-toggle svg { flex-shrink: 0; }
+.dw-nav-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dw-nav-tag,
+.dw-planned-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border: 1px solid #cbc1ea;
+  border-radius: 6px;
+  background: #f3f0fb;
+  color: #54449b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.dw-collapse-toggle { margin-top: 8px; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-small) var(--radius-small); }
+
+/* 收起态（图标栏） */
+.dw-sidebar-body.is-collapsed { padding-inline: 12px; }
+.dw-sidebar-body.is-collapsed .dw-nav-link,
+.dw-sidebar-body.is-collapsed .dw-collapse-toggle { justify-content: center; padding: 0; }
+.dw-sidebar-body.is-collapsed .dw-nav-tag { display: none; }
+.dw-sidebar-body.is-collapsed .dw-nav-group + .dw-nav-group { padding-top: 12px; border-top: 1px solid var(--line); }
+.dw-sidebar-body.is-collapsed .dw-nav-link::after,
+.dw-sidebar-body.is-collapsed .dw-collapse-toggle::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  z-index: 70;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity .15s;
+}
+.dw-sidebar-body.is-collapsed .dw-nav-link:hover::after,
+.dw-sidebar-body.is-collapsed .dw-nav-link:focus-visible::after,
+.dw-sidebar-body.is-collapsed .dw-collapse-toggle:hover::after,
+.dw-sidebar-body.is-collapsed .dw-collapse-toggle:focus-visible::after { opacity: 1; }
+
+/* 视口过矮时允许侧栏滚动，并取消会被裁切的文字提示 */
+@media (max-height: 600px) {
+  .dw-sidebar-panel { overflow-y: auto; }
+  .dw-sidebar-body.is-collapsed .dw-nav-link::after,
+  .dw-sidebar-body.is-collapsed .dw-collapse-toggle::after { display: none; }
+}
+
+/* ---------- 遮罩与抽屉 ---------- */
+.dw-scrim { position: fixed; inset: 0; z-index: 55; background: rgb(23 49 79 / 40%); animation: dw-fade-in .2s ease; }
+.dw-drawer-layer { position: fixed; inset: 0; z-index: 80; }
+.dw-drawer-layer .dw-scrim { z-index: 0; }
+.dw-drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(296px, 86vw);
+  overflow-y: auto;
+  background: #fff;
+  box-shadow: var(--shadow);
+  animation: dw-slide-in .22s ease;
+}
+.dw-drawer-head { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--line); }
+.dw-drawer .dw-nav-link,
+.dw-drawer .dw-collapse-toggle { min-height: 44px; }
+.dw-drawer .icon-button { min-width: 44px; min-height: 44px; }
+.dw-drawer-foot { display: grid; gap: 6px; padding: 16px; border-top: 1px solid var(--line); }
+@keyframes dw-slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes dw-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- 顶栏 ---------- */
+.dw-main-column { display: flex; flex-direction: column; min-width: 0; min-height: 100dvh; }
+.dw-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--dw-topbar-h);
+  padding: 0 var(--dw-pad);
+  background: rgb(255 255 255 / 98%);
+  border-bottom: 1px solid var(--line);
+}
+.dw-topbar-start,
+.dw-topbar-end { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dw-location { color: var(--ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.dw-menu-button { display: none; }
+.dw-mode-mobile .dw-menu-button { display: inline-flex; min-width: 44px; min-height: 44px; }
+.dw-demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid #c9d9ee;
+  border-radius: 6px;
+  background: #f8fbff;
+  color: #405f85;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.dw-demo-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--blue); }
+.dw-bell { min-width: 44px; min-height: 44px; color: var(--ink); }
+.dw-bell[aria-current='page'] { background: var(--blue-light); color: var(--blue); }
+.dw-account-inline { display: flex; align-items: center; gap: 16px; }
+.dw-identity { margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font-size: 12px; line-height: 1.6; white-space: nowrap; }
+.dw-exit { white-space: nowrap; }
+.dw-account-menu { position: relative; display: none; }
+.dw-account-button { min-width: 44px; min-height: 44px; color: var(--ink); }
+.dw-account-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  width: min(280px, calc(100vw - 40px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.dw-account-popover .dw-identity { justify-self: start; }
+@media (max-width: 700px) {
+  .dw-topbar-badge,
+  .dw-account-inline { display: none; }
+  .dw-account-menu { display: block; }
+}
+
+/* ---------- 内容区 ---------- */
+.dw-main { flex: 1; padding: 28px var(--dw-pad) 56px; }
+.dw-main:focus { outline: none; }
+.dw-content {
+  width: min(1280px, 100%);
+  margin-inline: auto;
+  /* 供第二、三批使用 @container dw-content (min-width: …) 做双栏切换 */
+  container-type: inline-size;
+  container-name: dw-content;
+}
+
+/* ---------- 共享基础：面板、标题、说明 ---------- */
+.dw-panel {
+  min-width: 0;
+  padding: var(--dw-panel-pad);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.dw-page-title { margin: 0; color: var(--ink); font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
+.dw-panel-title { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+.dw-caption { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.dw-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.dw-note svg { flex-shrink: 0; margin-top: 2px; color: var(--blue); }
+
+/* ---------- 规划中说明面板 ---------- */
+.dw-placeholder { display: grid; gap: 16px; max-width: 760px; padding: 28px; }
+.dw-placeholder-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.dw-placeholder-summary { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.8; }
+.dw-placeholder-detail { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.dw-placeholder-reserved { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.dw-placeholder-reserved ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dw-placeholder-reserved li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.dw-placeholder-reserved li svg { flex-shrink: 0; color: var(--blue); }
+.dw-placeholder-actions { padding-top: 4px; }
+@media (max-width: 600px) {
+  .dw-page-title { font-size: 24px; }
+  .dw-placeholder { padding: 20px; }
+  .dw-placeholder-actions .button { width: 100%; }
+}

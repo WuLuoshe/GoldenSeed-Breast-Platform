@@ -1,0 +1,852 @@
+[
+  {
+    "width": 320,
+    "page": "home",
+    "path": "/",
+    "screenshot": "home-320.png",
+    "bytes": 31424,
+    "clientWidth": 310,
+    "horizontalOverflow": 10,
+    "innerHeight": 844,
+    "innerWidth": 320,
+    "loginIllustration": null,
+    "menuButtonVisible": true,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "div",
+        "text": "跳到主要内容口腔智护ORALCARE INTELLIGENCE平台概览核心业务AI 技术科研创新关于我们登录入口 AI-POWERED ORAL ONCOLOG"
+      },
+      {
+        "cls": "public-site",
+        "tag": "div",
+        "text": "跳到主要内容口腔智护ORALCARE INTELLIGENCE平台概览核心业务AI 技术科研创新关于我们登录入口 AI-POWERED ORAL ONCOLOG"
+      },
+      {
+        "cls": "site-header",
+        "tag": "header",
+        "text": "口腔智护ORALCARE INTELLIGENCE平台概览核心业务AI 技术科研创新关于我们登录入口"
+      },
+      {
+        "cls": "",
+        "tag": "main",
+        "text": "AI-POWERED ORAL ONCOLOGY CARE PLATFORM以医学为基础，以 AI 为驱动连接口腔癌筛查、辅助诊疗与康复管理，探索医学专业知识与"
+      },
+      {
+        "cls": "section.care-section",
+        "tag": "section",
+        "text": "从早期关注，到持续关怀三个业务方向，一个连续的健康管理视角。了解全周期理念 观察区域 · 示意口腔黏膜观察与区域标注示意SCREENING癌前智能筛查围绕口腔影"
+      },
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "观察区域 · 示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "ZXY三维定位示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "section",
+        "tag": "section",
+        "text": "医学与智能，在这里协同围绕真实场景探索技术，让每一项能力都有清晰的边界。技术与研发状态 智能影像分析待确认口腔影像相关分析的产品方向，具体模型与可用能力待团队确"
+      },
+      {
+        "cls": "section.research-section",
+        "tag": "section",
+        "text": "从医学问题出发，让创新走向实际场景关注技术，也关注技术如何被理解、被复核，以及如何融入连续照护。探索科研创新 研究方向医学知识与 AI 融合以专业知识组织分析过"
+      },
+      {
+        "cls": "section",
+        "tag": "section",
+        "text": "以专业为起点，共同探索更有温度的医疗口腔智护是一项面向大学生竞赛的科研原型。我们围绕口腔癌全周期管理，探索医学专业知识与新一代人工智能技术的结合。竞赛背景金种子"
+      }
+    ],
+    "scrollWidth": 320,
+    "textClip": []
+  },
+  {
+    "width": 320,
+    "page": "staff-login",
+    "path": "/staff/login",
+    "screenshot": "staff-login-320.png",
+    "bytes": 26458,
+    "clientWidth": 310,
+    "horizontalOverflow": 10,
+    "innerHeight": 844,
+    "innerWidth": 320,
+    "loginIllustration": {
+      "naturalHeight": 985,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 0,
+      "renderedWidth": 0,
+      "visible": false
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "div",
+        "text": "跳到登录表单口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查"
+      },
+      {
+        "cls": "auth-round2",
+        "tag": "div",
+        "text": "跳到登录表单口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查"
+      },
+      {
+        "cls": "auth-layout",
+        "tag": "div",
+        "text": "口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查到康复随访，"
+      },
+      {
+        "cls": "auth-brand-panel",
+        "tag": "section",
+        "text": "口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查到康复随访，"
+      },
+      {
+        "cls": "auth-form-panel",
+        "tag": "main",
+        "text": "选择其他登录入口工作人员患者科研原型 · 模拟登录工作人员登录医生与医学影像工作人员共用此入口。当前未连接真实认证。请仅使用下方公开演示账号，勿输入真实账号或密"
+      }
+    ],
+    "scrollWidth": 320,
+    "textClip": []
+  },
+  {
+    "width": 320,
+    "page": "patient-login",
+    "path": "/patient/login",
+    "screenshot": "patient-login-320.png",
+    "bytes": 25697,
+    "clientWidth": 310,
+    "horizontalOverflow": 10,
+    "innerHeight": 844,
+    "innerWidth": 320,
+    "loginIllustration": {
+      "naturalHeight": 822,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 0,
+      "renderedWidth": 0,
+      "visible": false
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "div",
+        "text": "跳到登录表单口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查"
+      },
+      {
+        "cls": "auth-round2",
+        "tag": "div",
+        "text": "跳到登录表单口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查"
+      },
+      {
+        "cls": "auth-layout",
+        "tag": "div",
+        "text": "口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查到康复随访，"
+      },
+      {
+        "cls": "auth-brand-panel",
+        "tag": "section",
+        "text": "口腔智护ORALCARE INTELLIGENCE返回首页MEDICINE MEETS INTELLIGENCE让专业与关怀，贯穿每一程。从早期筛查到康复随访，"
+      },
+      {
+        "cls": "auth-form-panel",
+        "tag": "main",
+        "text": "选择其他登录入口工作人员患者科研原型 · 模拟登录患者登录首次受邀者可先查看邀请与激活演示。当前未连接真实认证。请仅使用下方公开演示账号，勿输入真实账号或密码。"
+      }
+    ],
+    "scrollWidth": 320,
+    "textClip": []
+  },
+  {
+    "width": 320,
+    "page": "doctor-workspace",
+    "path": "/doctor/workspace",
+    "screenshot": "doctor-workspace-320.png",
+    "bytes": 30059,
+    "clientWidth": 310,
+    "horizontalOverflow": 10,
+    "innerHeight": 844,
+    "innerWidth": 320,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "div",
+        "text": "跳到工作台内容工作台演示数据医生 · 演示身份退出演示医生工作台科研原型演示数据欢迎回来。今日共 14 项待办，其中 2 项紧急，5 项为 AI 分析跟进。以下"
+      },
+      {
+        "cls": "auth-round2",
+        "tag": "div",
+        "text": "跳到工作台内容工作台演示数据医生 · 演示身份退出演示医生工作台科研原型演示数据欢迎回来。今日共 14 项待办，其中 2 项紧急，5 项为 AI 分析跟进。以下"
+      },
+      {
+        "cls": "dw-shell.dw-mode-mobile",
+        "tag": "div",
+        "text": "跳到工作台内容工作台演示数据医生 · 演示身份退出演示医生工作台科研原型演示数据欢迎回来。今日共 14 项待办，其中 2 项紧急，5 项为 AI 分析跟进。以下"
+      },
+      {
+        "cls": "dw-main-column",
+        "tag": "div",
+        "text": "工作台演示数据医生 · 演示身份退出演示医生工作台科研原型演示数据欢迎回来。今日共 14 项待办，其中 2 项紧急，5 项为 AI 分析跟进。以下患者与任务均为"
+      },
+      {
+        "cls": "dw-topbar",
+        "tag": "header",
+        "text": "工作台演示数据医生 · 演示身份退出演示"
+      },
+      {
+        "cls": "dw-main",
+        "tag": "main",
+        "text": "医生工作台科研原型演示数据欢迎回来。今日共 14 项待办，其中 2 项紧急，5 项为 AI 分析跟进。以下患者与任务均为虚构演示数据，AI 结果为演示用途，不构"
+      }
+    ],
+    "scrollWidth": 320,
+    "textClip": [
+      {
+        "cls": "dw-sr-only",
+        "tag": "h2",
+        "text": "核心统计"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌前智能筛查 54 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌中辅助诊疗 33 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌后康复管理 47 名患者（虚构演示数据）"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "page": "home",
+    "path": "/",
+    "screenshot": "home-390.png",
+    "bytes": 39089,
+    "clientWidth": 380,
+    "horizontalOverflow": 0,
+    "innerHeight": 844,
+    "innerWidth": 390,
+    "loginIllustration": null,
+    "menuButtonVisible": true,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "观察区域 · 示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "ZXY三维定位示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      }
+    ],
+    "scrollWidth": 380,
+    "textClip": []
+  },
+  {
+    "width": 390,
+    "page": "staff-login",
+    "path": "/staff/login",
+    "screenshot": "staff-login-390.png",
+    "bytes": 27084,
+    "clientWidth": 380,
+    "horizontalOverflow": 0,
+    "innerHeight": 844,
+    "innerWidth": 390,
+    "loginIllustration": {
+      "naturalHeight": 985,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 0,
+      "renderedWidth": 0,
+      "visible": false
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 380,
+    "textClip": []
+  },
+  {
+    "width": 390,
+    "page": "patient-login",
+    "path": "/patient/login",
+    "screenshot": "patient-login-390.png",
+    "bytes": 26495,
+    "clientWidth": 380,
+    "horizontalOverflow": 0,
+    "innerHeight": 844,
+    "innerWidth": 390,
+    "loginIllustration": {
+      "naturalHeight": 822,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 0,
+      "renderedWidth": 0,
+      "visible": false
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 380,
+    "textClip": []
+  },
+  {
+    "width": 390,
+    "page": "doctor-workspace",
+    "path": "/doctor/workspace",
+    "screenshot": "doctor-workspace-390.png",
+    "bytes": 34271,
+    "clientWidth": 380,
+    "horizontalOverflow": 0,
+    "innerHeight": 844,
+    "innerWidth": 390,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 380,
+    "textClip": [
+      {
+        "cls": "dw-sr-only",
+        "tag": "h2",
+        "text": "核心统计"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌前智能筛查 54 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌中辅助诊疗 33 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌后康复管理 47 名患者（虚构演示数据）"
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "page": "home",
+    "path": "/",
+    "screenshot": "home-768.png",
+    "bytes": 60204,
+    "clientWidth": 758,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 768,
+    "loginIllustration": null,
+    "menuButtonVisible": true,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "观察区域 · 示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "rect",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "ZXY三维定位示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "rect",
+        "text": ""
+      }
+    ],
+    "scrollWidth": 758,
+    "textClip": []
+  },
+  {
+    "width": 768,
+    "page": "staff-login",
+    "path": "/staff/login",
+    "screenshot": "staff-login-768.png",
+    "bytes": 55291,
+    "clientWidth": 758,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 768,
+    "loginIllustration": {
+      "naturalHeight": 985,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 552,
+      "renderedWidth": 338,
+      "visible": true
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "auth-role-illustration",
+        "tag": "figure",
+        "text": "医生与医学影像工作人员 · 虚构角色插画"
+      },
+      {
+        "cls": "",
+        "tag": "img",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "figcaption",
+        "text": "医生与医学影像工作人员 · 虚构角色插画"
+      }
+    ],
+    "scrollWidth": 758,
+    "textClip": []
+  },
+  {
+    "width": 768,
+    "page": "patient-login",
+    "path": "/patient/login",
+    "screenshot": "patient-login-768.png",
+    "bytes": 51060,
+    "clientWidth": 758,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 768,
+    "loginIllustration": {
+      "naturalHeight": 822,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 595,
+      "renderedWidth": 338,
+      "visible": true
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [
+      {
+        "cls": "auth-role-illustration",
+        "tag": "figure",
+        "text": "患者与家属 · 虚构角色插画"
+      },
+      {
+        "cls": "",
+        "tag": "img",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "figcaption",
+        "text": "患者与家属 · 虚构角色插画"
+      }
+    ],
+    "scrollWidth": 758,
+    "textClip": []
+  },
+  {
+    "width": 768,
+    "page": "doctor-workspace",
+    "path": "/doctor/workspace",
+    "screenshot": "doctor-workspace-768.png",
+    "bytes": 57413,
+    "clientWidth": 758,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 768,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 758,
+    "textClip": [
+      {
+        "cls": "dw-sr-only",
+        "tag": "h2",
+        "text": "核心统计"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌前智能筛查 54 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌中辅助诊疗 33 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌后康复管理 47 名患者（虚构演示数据）"
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "page": "home",
+    "path": "/",
+    "screenshot": "home-1024.png",
+    "bytes": 72309,
+    "clientWidth": 1014,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1024,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": true,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "观察区域 · 示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "ZXY三维定位示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      }
+    ],
+    "scrollWidth": 1014,
+    "textClip": []
+  },
+  {
+    "width": 1024,
+    "page": "staff-login",
+    "path": "/staff/login",
+    "screenshot": "staff-login-1024.png",
+    "bytes": 63809,
+    "clientWidth": 1014,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1024,
+    "loginIllustration": {
+      "naturalHeight": 985,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 546,
+      "renderedWidth": 469,
+      "visible": true
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 1014,
+    "textClip": []
+  },
+  {
+    "width": 1024,
+    "page": "patient-login",
+    "path": "/patient/login",
+    "screenshot": "patient-login-1024.png",
+    "bytes": 59924,
+    "clientWidth": 1014,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1024,
+    "loginIllustration": {
+      "naturalHeight": 822,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 589,
+      "renderedWidth": 469,
+      "visible": true
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 1014,
+    "textClip": []
+  },
+  {
+    "width": 1024,
+    "page": "doctor-workspace",
+    "path": "/doctor/workspace",
+    "screenshot": "doctor-workspace-1024.png",
+    "bytes": 75623,
+    "clientWidth": 1014,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1024,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 1014,
+    "textClip": [
+      {
+        "cls": "",
+        "tag": "strong",
+        "text": "口腔智护"
+      },
+      {
+        "cls": "dw-nav-heading",
+        "tag": "p",
+        "text": "工作区"
+      },
+      {
+        "cls": "dw-nav-label",
+        "tag": "span",
+        "text": "工作台"
+      },
+      {
+        "cls": "dw-nav-label",
+        "tag": "span",
+        "text": "患者中心"
+      },
+      {
+        "cls": "dw-nav-heading",
+        "tag": "p",
+        "text": "全周期业务"
+      },
+      {
+        "cls": "dw-nav-label",
+        "tag": "span",
+        "text": "癌前智能筛查"
+      },
+      {
+        "cls": "dw-nav-label",
+        "tag": "span",
+        "text": "癌中辅助诊疗"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-nav-label",
+        "tag": "span",
+        "text": "癌后康复管理"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-nav-heading",
+        "tag": "p",
+        "text": "协作"
+      },
+      {
+        "cls": "dw-nav-label",
+        "tag": "span",
+        "text": "影像与报告"
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "page": "home",
+    "path": "/",
+    "screenshot": "home-1440.png",
+    "bytes": 78710,
+    "clientWidth": 1430,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1440,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": true,
+    "overflow": [
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "观察区域 · 示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      },
+      {
+        "cls": "",
+        "tag": "g",
+        "text": "ZXY三维定位示意"
+      },
+      {
+        "cls": "",
+        "tag": "image",
+        "text": ""
+      }
+    ],
+    "scrollWidth": 1430,
+    "textClip": []
+  },
+  {
+    "width": 1440,
+    "page": "staff-login",
+    "path": "/staff/login",
+    "screenshot": "staff-login-1440.png",
+    "bytes": 69507,
+    "clientWidth": 1430,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1440,
+    "loginIllustration": {
+      "naturalHeight": 985,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 527,
+      "renderedWidth": 637,
+      "visible": true
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 1430,
+    "textClip": []
+  },
+  {
+    "width": 1440,
+    "page": "patient-login",
+    "path": "/patient/login",
+    "screenshot": "patient-login-1440.png",
+    "bytes": 76313,
+    "clientWidth": 1430,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1440,
+    "loginIllustration": {
+      "naturalHeight": 822,
+      "naturalWidth": 900,
+      "objectFit": "contain",
+      "renderedHeight": 569,
+      "renderedWidth": 637,
+      "visible": true
+    },
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 1430,
+    "textClip": []
+  },
+  {
+    "width": 1440,
+    "page": "doctor-workspace",
+    "path": "/doctor/workspace",
+    "screenshot": "doctor-workspace-1440.png",
+    "bytes": 100821,
+    "clientWidth": 1430,
+    "horizontalOverflow": 0,
+    "innerHeight": 900,
+    "innerWidth": 1440,
+    "loginIllustration": null,
+    "menuButtonVisible": false,
+    "navVisible": false,
+    "overflow": [],
+    "scrollWidth": 1430,
+    "textClip": [
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "（规划中）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "h2",
+        "text": "核心统计"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌前智能筛查 54 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌中辅助诊疗 33 名患者（虚构演示数据）"
+      },
+      {
+        "cls": "dw-sr-only",
+        "tag": "span",
+        "text": "癌后康复管理 47 名患者（虚构演示数据）"
+      }
+    ]
+  }
+]

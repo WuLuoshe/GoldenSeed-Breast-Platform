@@ -1,0 +1,50 @@
+[
+  {
+    "check": "FE02 advance undo redo",
+    "result": [
+      "已重做上一步演示操作，「跟进 AI 筛查分析（疑似异常区域，待医生复核）」回到处理中。"
+    ]
+  },
+  {
+    "check": "FE01 nav 核心业务",
+    "url": "http://127.0.0.1:4176/#care"
+  },
+  {
+    "check": "FE01 nav AI 技术",
+    "url": "http://127.0.0.1:4176/#technology"
+  },
+  {
+    "check": "FE01 nav 科研创新",
+    "url": "http://127.0.0.1:4176/#research"
+  },
+  {
+    "check": "FE01 nav 关于我们",
+    "url": "http://127.0.0.1:4176/#about"
+  },
+  {
+    "check": "FE01 nav 平台概览",
+    "url": "http://127.0.0.1:4176/#overview"
+  },
+  {
+    "check": "manual PageDown",
+    "scroll": 1403
+  },
+  {
+    "check": "history back",
+    "url": "http://127.0.0.1:4176/#about"
+  },
+  {
+    "check": "history forward",
+    "url": "http://127.0.0.1:4176/#overview"
+  },
+  {
+    "check": "FE04 model",
+    "canvas": [
+      {
+        "height": 415,
+        "width": 619
+      }
+    ],
+    "rotateEnabled": true
+  }
+]

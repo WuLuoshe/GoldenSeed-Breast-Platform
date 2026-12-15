@@ -1,0 +1,165 @@
+{
+  "results": [
+    {
+      "name": "01 医生登录进入工作台",
+      "ok": true,
+      "detail": "http://localhost:4173/doctor/workspace"
+    },
+    {
+      "name": "02 侧边栏进入患者中心且统计为 12",
+      "ok": true,
+      "detail": "总数=12"
+    },
+    {
+      "name": "03 搜索患者姓名",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "04 搜索患者编号（忽略大小写）",
+      "ok": true,
+      "detail": "DEMO-P118"
+    },
+    {
+      "name": "05 业务阶段多选（第一页满 8 条，共 9 条）",
+      "ok": true,
+      "detail": "当前筛选下有 9 位患者，共 12 位。"
+    },
+    {
+      "name": "06 阶段 + 管理状态组合筛选",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "07 高级筛选（最小年龄 60）组合生效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "08 批量选择两位患者",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "09 批量分配负责医生",
+      "ok": true,
+      "detail": "演示医生 丁|演示医生 丁"
+    },
+    {
+      "name": "10 批量调整管理状态且统计同步",
+      "ok": true,
+      "detail": "5待联系患者"
+    },
+    {
+      "name": "11 归档需二次确认",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "12 必填校验拦截空表单",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "13 新增患者成功并生成编号",
+      "ok": true,
+      "detail": "演示患者 新（DEMO-P141）已进入患者目录，统计与搜索已同步更新。"
+    },
+    {
+      "name": "14 新患者可在目录中搜索到",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "15 点击患者进入独立档案",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "16 六个档案标签均可切换",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "17 时间轴按实际发生时间倒序",
+      "ok": true,
+      "detail": "2026-11-06 09:30 > 2026-10-15 11:00 > 2026-09-10 10:00 > 2026-08-01 09:00"
+    },
+    {
+      "name": "18 最近访问去重且新访问置顶",
+      "ok": true,
+      "detail": "演示患者 甲DEMO-P103癌前刚 | 演示患者 庚DEMO-P112癌前癌"
+    },
+    {
+      "name": "19 不存在的患者 ID 显示空状态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "20 第二批首页回归：14 条待办",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "21 患者中心 1440px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "22 患者档案 1440px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "21 患者中心 1024px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "22 患者档案 1024px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "21 患者中心 768px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "22 患者档案 768px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "21 患者中心 390px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "22 患者档案 390px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "23 影像人员不能访问患者中心",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "24 患者角色不能访问患者中心",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "25 未登录访问患者中心回登录页",
+      "ok": true,
+      "detail": "http://localhost:4173/staff/login"
+    },
+    {
+      "name": "26 全流程无页面脚本错误",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "pageErrors": []
+}

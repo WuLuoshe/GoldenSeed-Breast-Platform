@@ -1,0 +1,129 @@
+[
+  {
+    "check": "staff required",
+    "valid": false
+  },
+  {
+    "check": "show password",
+    "type": "text"
+  },
+  {
+    "check": "hide password",
+    "type": "password"
+  },
+  {
+    "check": "staff error",
+    "message": "登录失败，请检查演示账号与密码后重试。"
+  },
+  {
+    "check": "staff help",
+    "title": "工作人员密码帮助 · 口腔智护"
+  },
+  {
+    "check": "help preset",
+    "account": "demo.doctor",
+    "url": "http://127.0.0.1:5173/staff/login?demo=doctor"
+  },
+  {
+    "check": "doctor->imaging",
+    "title": "无权限访问 · 口腔智护",
+    "back": "/doctor/workspace"
+  },
+  {
+    "check": "doctor->patient",
+    "title": "无权限访问 · 口腔智护",
+    "back": "/doctor/workspace"
+  },
+  {
+    "check": "imaging->doctor",
+    "title": "无权限访问 · 口腔智护",
+    "back": "/imaging/workspace"
+  },
+  {
+    "check": "imaging->patient",
+    "title": "无权限访问 · 口腔智护",
+    "back": "/imaging/workspace"
+  },
+  {
+    "check": "exit returns neutral entry",
+    "url": "http://127.0.0.1:5173/login"
+  },
+  {
+    "check": "first patient",
+    "title": "确认演示资料 · 口腔智护",
+    "confirmEnabled": false
+  },
+  {
+    "check": "profile help",
+    "title": "演示资料核对帮助 · 口腔智护",
+    "return": "/patient/confirm-profile"
+  },
+  {
+    "check": "patient->doctor",
+    "title": "无权限访问 · 口腔智护",
+    "back": "/patient/workspace"
+  },
+  {
+    "check": "patient->imaging",
+    "title": "无权限访问 · 口腔智护",
+    "back": "/patient/workspace"
+  },
+  {
+    "check": "confirmed patient survives relogin and reload",
+    "url": "http://127.0.0.1:5173/patient/workspace",
+    "title": "患者工作台 · 口腔智护"
+  },
+  {
+    "check": "explicit replay",
+    "confirmEnabled": false
+  },
+  {
+    "check": "patient password help",
+    "title": "患者密码帮助 · 口腔智护"
+  },
+  {
+    "check": "patient helper preset",
+    "account": "demo.patient",
+    "title": "患者登录 · 口腔智护"
+  },
+  {
+    "check": "patient remembered without password",
+    "account": "demo.patient",
+    "password": ""
+  },
+  {
+    "check": "patient unremembered",
+    "account": ""
+  },
+  {
+    "check": "patient required",
+    "valid": false
+  },
+  {
+    "check": "wrong audience uses same failure",
+    "message": "登录失败，请检查演示账号与密码后重试。"
+  },
+  {
+    "check": "old staff login cancelled on switch",
+    "url": "http://127.0.0.1:5173/patient/login",
+    "title": "患者登录 · 口腔智护"
+  },
+  {
+    "check": "invitation title",
+    "title": "患者邀请与激活演示 · 口腔智护"
+  },
+  {
+    "check": "invitation help return",
+    "title": "患者邀请与激活帮助 · 口腔智护",
+    "back": "/patient/invitation"
+  },
+  {
+    "check": "invitation existing profile not duplicated",
+    "url": "http://127.0.0.1:5173/patient/workspace"
+  },
+  {
+    "check": "invitation first-time confirmation",
+    "url": "http://127.0.0.1:5173/patient/confirm-profile",
+    "title": "确认演示资料 · 口腔智护"
+  }
+]

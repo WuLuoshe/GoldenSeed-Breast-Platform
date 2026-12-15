@@ -1,0 +1,5 @@
+initial collapsed
++ actual - expected
+
++ 'dw-account-popover'
+- null

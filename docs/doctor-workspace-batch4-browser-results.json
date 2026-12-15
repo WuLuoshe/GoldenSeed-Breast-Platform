@@ -1,0 +1,205 @@
+{
+  "results": [
+    {
+      "name": "01 医生登录进入工作台",
+      "ok": true,
+      "detail": "http://localhost:4173/doctor/workspace"
+    },
+    {
+      "name": "02 侧栏进入筛查工作台",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "03 统计由演示记录实时计算（6/4/2/6）",
+      "ok": true,
+      "detail": "6,4,2,6"
+    },
+    {
+      "name": "04 搜索患者姓名",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "05 搜索患者编号（忽略大小写）",
+      "ok": true,
+      "detail": "DEMO-S102"
+    },
+    {
+      "name": "06 筛查状态筛选（已登记 3 条）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "07 AI 状态筛选（未接入 6 条）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "08 医生审核状态筛选（已审核 2 条）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "09 清空筛选恢复全部记录",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "10 必填校验拦截空表单",
+      "ok": true,
+      "detail": "errors=2"
+    },
+    {
+      "name": "11 选择患者后回显既有记录数",
+      "ok": true,
+      "detail": "该患者已有 1 条演示筛查记录，最近采集 2026-11-06 09:20。"
+    },
+    {
+      "name": "12 上传本地图片并生成预览",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "13 保存成功并生成演示编号 DEMO-S107",
+      "ok": true,
+      "detail": "记录 DEMO-S107 已保存为演示筛查记录，工作台列表与统计已同步更新。"
+    },
+    {
+      "name": "14 新记录立即进入列表",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "15 五个业务区域标题齐全",
+      "ok": true,
+      "detail": "01 影像资料|02 AI 病变识别|03 病变动态追踪|04 多模态辅助分诊|05 医生人工审核"
+    },
+    {
+      "name": "16 影像查看器可放大",
+      "ok": true,
+      "detail": "scale(1) -> scale(1.5)"
+    },
+    {
+      "name": "17 保存演示审核备注并显示已保存",
+      "ok": true,
+      "detail": "演示审核记录已保存"
+    },
+    {
+      "name": "18 审核操作日志记录一条",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "19 AI 区域仍为未接入且无预测框",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "20 动态追踪显示未测量口径",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "21 多模态分诊为未接入占位",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "22 未知记录 ID 显示空状态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "23 第三批患者中心回归（总数 12）",
+      "ok": true,
+      "detail": "12"
+    },
+    {
+      "name": "24 第二批首页回归：14 条待办",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "25 筛查工作台 1440px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "26 筛查详情 1440px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "27 新建筛查 1440px 无横向溢出且表单可操作",
+      "ok": true,
+      "detail": "overflow=0; form=true; upload=true; uploadInput=true; save=true; scroll=true"
+    },
+    {
+      "name": "25 筛查工作台 1024px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "26 筛查详情 1024px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "27 新建筛查 1024px 无横向溢出且表单可操作",
+      "ok": true,
+      "detail": "overflow=0; form=true; upload=true; uploadInput=true; save=true; scroll=true"
+    },
+    {
+      "name": "25 筛查工作台 768px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "26 筛查详情 768px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "27 新建筛查 768px 无横向溢出且表单可操作",
+      "ok": true,
+      "detail": "overflow=0; form=true; upload=true; uploadInput=true; save=true; scroll=true"
+    },
+    {
+      "name": "25 筛查工作台 390px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "26 筛查详情 390px 无横向溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "27 新建筛查 390px 无横向溢出且表单可操作",
+      "ok": true,
+      "detail": "overflow=0; form=true; upload=true; uploadInput=true; save=true; scroll=true"
+    },
+    {
+      "name": "28 影像人员不能访问筛查工作台",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "29 患者角色不能访问筛查工作台",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "30 未登录访问筛查工作台回登录页",
+      "ok": true,
+      "detail": "http://localhost:4173/staff/login"
+    },
+    {
+      "name": "31 全流程无页面脚本错误",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "pageErrors": []
+}

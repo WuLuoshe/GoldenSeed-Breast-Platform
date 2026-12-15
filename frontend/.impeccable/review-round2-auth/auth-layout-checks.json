@@ -1,0 +1,74 @@
+[
+  {
+    "path": "/login",
+    "scrollWidth": 1430,
+    "title": "选择登录入口 · 口腔智护",
+    "width": 1440
+  },
+  {
+    "path": "/login",
+    "scrollWidth": 1014,
+    "title": "选择登录入口 · 口腔智护",
+    "width": 1024
+  },
+  {
+    "path": "/login",
+    "scrollWidth": 758,
+    "title": "选择登录入口 · 口腔智护",
+    "width": 768
+  },
+  {
+    "path": "/login",
+    "scrollWidth": 380,
+    "title": "选择登录入口 · 口腔智护",
+    "width": 390
+  },
+  {
+    "path": "/staff/login",
+    "scrollWidth": 1440,
+    "title": "工作人员登录 · 口腔智护",
+    "width": 1440
+  },
+  {
+    "path": "/staff/login",
+    "scrollWidth": 1024,
+    "title": "工作人员登录 · 口腔智护",
+    "width": 1024
+  },
+  {
+    "path": "/staff/login",
+    "scrollWidth": 768,
+    "title": "工作人员登录 · 口腔智护",
+    "width": 768
+  },
+  {
+    "path": "/staff/login",
+    "scrollWidth": 380,
+    "title": "工作人员登录 · 口腔智护",
+    "width": 390
+  },
+  {
+    "path": "/patient/login",
+    "scrollWidth": 1430,
+    "title": "患者登录 · 口腔智护",
+    "width": 1440
+  },
+  {
+    "path": "/patient/login",
+    "scrollWidth": 1014,
+    "title": "患者登录 · 口腔智护",
+    "width": 1024
+  },
+  {
+    "path": "/patient/login",
+    "scrollWidth": 768,
+    "title": "患者登录 · 口腔智护",
+    "width": 768
+  },
+  {
+    "path": "/patient/login",
+    "scrollWidth": 380,
+    "title": "患者登录 · 口腔智护",
+    "width": 390
+  }
+]

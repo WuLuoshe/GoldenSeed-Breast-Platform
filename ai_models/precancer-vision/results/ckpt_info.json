@@ -1,0 +1,17 @@
+{
+  "path": "runs\\planB\\seed8_20261106-1944\\best.pt",
+  "arch": "vit_base_patch16_dinov3",
+  "size": "384",
+  "letterbox": "True",
+  "best_epoch": "None",
+  "val_macro_f1": "0.8935729080364541",
+  "keys": [
+    "state_dict",
+    "arch",
+    "size",
+    "mean",
+    "std",
+    "letterbox",
+    "val_macro_f1"
+  ]
+}

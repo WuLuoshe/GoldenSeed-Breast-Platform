@@ -1,0 +1,17 @@
+slide_id,center,stage,split
+patient_012_node_0,0,macro,fit
+patient_010_node_4,0,micro,fit
+patient_000_node_4,0,negative,fit
+patient_016_node_2,0,negative,fit
+patient_044_node_4,2,macro,fit
+patient_046_node_3,2,micro,fit
+patient_055_node_0,2,negative,fit
+patient_059_node_4,2,negative,fit
+patient_075_node_4,3,macro,holdout
+patient_061_node_4,3,micro,holdout
+patient_074_node_0,3,negative,holdout
+patient_076_node_0,3,negative,holdout
+patient_092_node_1,4,macro,holdout
+patient_089_node_3,4,micro,holdout
+patient_083_node_4,4,negative,holdout
+patient_099_node_3,4,negative,holdout

@@ -1,0 +1,75 @@
+首页入口直接进入 /doctor/screening；初始6条；搜索DEMO-S102得到1条；详情AI模型未接入；复用既有患者DEMO-P125与本地公开教育图片新建成功。
+- link "跳到工作台内容":
+  - /url: "#workspace-content"
+- link "口腔智护，返回首页":
+  - /url: /
+  - strong: 口腔智护
+- navigation "医生工作台导航":
+  - paragraph: 工作区
+  - list "工作区":
+    - link "工作台":
+      - /url: /doctor/workspace
+      - generic: 工作台
+    - link "患者中心":
+      - /url: /doctor/patients
+      - generic: 患者中心
+  - paragraph: 全周期业务
+  - list "全周期业务":
+    - link "癌前智能筛查":
+      - /url: /doctor/screening
+      - generic: 癌前智能筛查
+    - link "癌中辅助诊疗 （规划中）":
+      - /url: /doctor/workspace?module=diagnosis
+      - generic: 癌中辅助诊疗
+      - generic: 规划中
+      - generic: （规划中）
+    - link "癌后康复管理 （规划中）":
+      - /url: /doctor/workspace?module=rehabilitation
+      - generic: 癌后康复管理
+      - generic: 规划中
+      - generic: （规划中）
+  - paragraph: 协作
+  - list "协作":
+    - link "影像与报告 （规划中）":
+      - /url: /doctor/workspace?module=imaging-reports
+      - generic: 影像与报告
+      - generic: 规划中
+      - generic: （规划中）
+    - link "消息通知 （规划中）":
+      - /url: /doctor/workspace?module=messages
+      - generic: 消息通知
+      - generic: 规划中
+      - generic: （规划中）
+  - paragraph: 系统
+  - list "系统":
+    - link "系统设置 （规划中）":
+      - /url: /doctor/workspace?module=settings
+      - generic: 系统设置
+      - generic: 规划中
+      - generic: （规划中）
+- button "收起导航" [expanded]:
+  - generic: 收起导航
+- banner:
+  - generic: 癌前智能筛查
+  - generic: 演示数据
+  - link "消息通知（规划中）":
+    - /url: /doctor/workspace?module=messages
+  - generic: 医生 · 演示身份
+  - button "退出演示":
+    - text: 退出演示
+- main:
+  - heading "新建筛查记录" [level=1]
+  - paragraph: 以下筛查记录与影像均为虚构演示数据；影像来自公开教育素材或本地演示文件，不含真实患者资料、临床诊断或治疗建议。
+  - link "返回筛查工作台":
+    - /url: /doctor/screening
+    - text: 返回筛查工作台
+  - region "保存成功（演示）":
+    - heading "保存成功（演示）" [level=2]
+    - paragraph: 记录 DEMO-S107 已保存为演示筛查记录，工作台列表与统计已同步更新。
+    - paragraph: 影像仅保存在本次演示会话的内存中，未上传任何服务器。
+    - link "查看记录详情":
+      - /url: /doctor/screening/DEMO-S107
+      - text: 查看记录详情
+    - link "返回工作台":
+      - /url: /doctor/screening
+    - button "继续新建一条"

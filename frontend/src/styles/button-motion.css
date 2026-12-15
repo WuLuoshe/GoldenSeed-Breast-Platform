@@ -1,0 +1,16 @@
+/* Unit-mass spring, stiffness 260 and damping 12, sampled over 1.4 seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a.button, [role="button"]) {
+    scale: 1;
+    transition: background .18s, color .18s, border-color .18s,
+      transform .18s, box-shadow .2s,
+      scale 1.4s linear(0.00000, 0.04767, 0.17246, 0.34648, 0.54327, 0.73994, 0.91848, 1.06640, 1.17667, 1.24722, 1.28005, 1.28021, 1.25465, 1.21120, 1.15766, 1.10110, 1.04733, 1.00070, 0.96396, 0.93836, 0.92387, 0.91945, 0.92336, 0.93346, 0.94750, 0.96336, 0.97920, 0.99356, 1.00545, 1.01430, 1.01995, 1.02257, 1.02256, 1.02048, 1.01697, 1.01266, 1.00810, 1.00377, 1.00002, 0.99707, 0.99502, 0.99386, 0.99351, 0.99383, 0.99465, 0.99578, 0.99706, 0.99834, 0.99949, 1.00045, 1.00116, 1.00161, 1.00182, 1.00182, 1.00165, 1.00136, 1.00102, 1.00065, 1.00030, 1.00000, 0.99976, 0.99960, 0.99950, 0.99948, 0.99950, 0.99957, 0.99966, 0.99976, 0.99987, 0.99996, 1) !important;
+  }
+
+  :is(button, a.button, [role="button"]):not(:disabled):not([aria-disabled="true"]):active {
+    scale: .94;
+    box-shadow: none !important;
+    transition-duration: .08s !important;
+    transition-timing-function: ease-out !important;
+  }
+}

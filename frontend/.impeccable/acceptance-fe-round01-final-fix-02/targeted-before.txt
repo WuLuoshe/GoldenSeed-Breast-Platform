@@ -1,0 +1,105 @@
+
+> oralcare-frontend@0.1.0 test
+> vitest run tests/doctorTaskPanel.test.ts
+
+
+ RUN  v4.1.12 D:/Project/AI-ocancer/GoldenSeed-OralCancer-AI-fe-round01-final-fixes/frontend
+
+ ❯ tests/doctorTaskPanel.test.ts (8 tests | 7 failed) 176ms
+     × 实际首页初始状态保留恢复按钮并禁用 44ms
+     × 全部完成，筛选 'all'/'all' 时恢复与撤销均保留且可用 15ms
+     × 全部完成，筛选 'screening'/'done' 时恢复与撤销均保留且可用 7ms
+     × 可撤销操作即使被筛选完全排除，恢复与撤销仍可用 3ms
+     × 撤销至初始状态后，恢复与撤销禁用，重做可用 19ms
+     × 14项批量恢复后恢复按钮禁用，但撤销可用且一次还原整批 24ms
+     × 新操作清空重做并立即同步按钮状态 57ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 实际首页初始状态保留恢复按钮并禁用
+AssertionError: 必须保留「恢复演示数据」按钮: expected undefined to be defined
+ ❯ button tests/doctorTaskPanel.test.ts:32:36
+     30| function button(html: string, text: string) {
+     31|   const found = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find…
+     32|   expect(found, `必须保留「${text}」按钮`).toBeDefined()
+       |                                    ^
+     33|   return found!
+     34| }
+ ❯ tests/doctorTaskPanel.test.ts:46:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 全部完成，筛选 'all'/'all' 时恢复与撤销均保留且可用
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 全部完成，筛选 'screening'/'done' 时恢复与撤销均保留且可用
+AssertionError: 必须保留「恢复演示数据」按钮: expected undefined to be defined
+ ❯ button tests/doctorTaskPanel.test.ts:32:36
+     30| function button(html: string, text: string) {
+     31|   const found = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find…
+     32|   expect(found, `必须保留「${text}」按钮`).toBeDefined()
+       |                                    ^
+     33|   return found!
+     34| }
+ ❯ tests/doctorTaskPanel.test.ts:56:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 可撤销操作即使被筛选完全排除，恢复与撤销仍可用
+AssertionError: 必须保留「恢复演示数据」按钮: expected undefined to be defined
+ ❯ button tests/doctorTaskPanel.test.ts:32:36
+     30| function button(html: string, text: string) {
+     31|   const found = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find…
+     32|   expect(found, `必须保留「${text}」按钮`).toBeDefined()
+       |                                    ^
+     33|   return found!
+     34| }
+ ❯ tests/doctorTaskPanel.test.ts:64:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 撤销至初始状态后，恢复与撤销禁用，重做可用
+AssertionError: 必须保留「恢复演示数据」按钮: expected undefined to be defined
+ ❯ button tests/doctorTaskPanel.test.ts:32:36
+     30| function button(html: string, text: string) {
+     31|   const found = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find…
+     32|   expect(found, `必须保留「${text}」按钮`).toBeDefined()
+       |                                    ^
+     33|   return found!
+     34| }
+ ❯ tests/doctorTaskPanel.test.ts:72:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 14项批量恢复后恢复按钮禁用，但撤销可用且一次还原整批
+AssertionError: expected '<button type="button" class="text-but…' to contain 'disabled=""'
+
+Expected: "disabled="""
+Received: "<button type="button" class="text-button dw-home__undo" title="撤销上一步：恢复演示数据（14 项）" aria-label="撤销上一步：恢复演示数据（14 项）"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"></path></svg>撤销</button>"
+
+ ❯ tests/doctorTaskPanel.test.ts:82:50
+     80|     const reset = resetAsTransaction(completed)!
+     81|     expect(nextUndoEntry(reset)?.changes).toHaveLength(14)
+     82|     expect(button(renderPanel(reset), '恢复演示数据')).toContain('disabled="…
+       |                                                  ^
+     83|     expect(button(renderPanel(reset), '撤销上一步')).not.toContain('disable…
+     84|     expect(resetAsTransaction(reset)).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/doctorTaskPanel.test.ts > 恢复演示数据与撤销入口不依赖筛选结果 > 新操作清空重做并立即同步按钮状态
+AssertionError: 必须保留「恢复演示数据」按钮: expected undefined to be defined
+ ❯ button tests/doctorTaskPanel.test.ts:32:36
+     30| function button(html: string, text: string) {
+     31|   const found = html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g)?.find…
+     32|   expect(found, `必须保留「${text}」按钮`).toBeDefined()
+       |                                    ^
+     33|   return found!
+     34| }
+ ❯ tests/doctorTaskPanel.test.ts:96:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 1 passed (8)
+   Start at  21:55:24
+   Duration  9.06s (transform 264ms, setup 0ms, import 8.63s, tests 176ms, environment 0ms)

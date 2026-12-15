@@ -1,0 +1,45 @@
+{
+  "quality_thresholds": {
+    "sharpness_p5": 40.47441234588623,
+    "bright_lo": 0.3388382160663605,
+    "bright_hi": 0.6621924030780791,
+    "contrast_lo": 0.11027633175253868
+  },
+  "quality_pass": [
+    {
+      "kind": "none",
+      "pass_rate": 0.925
+    },
+    {
+      "kind": "blur4",
+      "pass_rate": 0.4
+    },
+    {
+      "kind": "blur8",
+      "pass_rate": 0.3
+    },
+    {
+      "kind": "dark",
+      "pass_rate": 0.0
+    },
+    {
+      "kind": "bright",
+      "pass_rate": 0.075
+    }
+  ],
+  "ood_threshold": 0.3978743851184845,
+  "ood": {
+    "自有测试集": {
+      "n": 204,
+      "reject_rate": 0.0196078431372549
+    },
+    "手机影像(留出患者)": {
+      "n": 503,
+      "reject_rate": 0.003976143141153081
+    },
+    "外部 BMIOCD": {
+      "n": 400,
+      "reject_rate": 0.26
+    }
+  }
+}

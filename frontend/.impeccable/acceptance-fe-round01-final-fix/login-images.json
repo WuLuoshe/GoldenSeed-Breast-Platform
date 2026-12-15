@@ -1,0 +1,24 @@
+[
+  {
+    "page": "/staff/login",
+    "images": [
+      {
+        "complete": true,
+        "naturalHeight": 985,
+        "naturalWidth": 900,
+        "src": "/assets/login-doctor.jpg"
+      }
+    ]
+  },
+  {
+    "page": "/patient/login",
+    "images": [
+      {
+        "complete": true,
+        "naturalHeight": 822,
+        "naturalWidth": 900,
+        "src": "/assets/login-patient.jpg"
+      }
+    ]
+  }
+]

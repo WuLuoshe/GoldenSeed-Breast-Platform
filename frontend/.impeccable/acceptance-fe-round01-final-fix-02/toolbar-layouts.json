@@ -1,0 +1,114 @@
+[
+  {
+    "width": 320,
+    "buttons": [
+      {
+        "disabled": true,
+        "height": 44,
+        "left": 37,
+        "right": 147,
+        "text": "恢复演示数据"
+      },
+      {
+        "disabled": true,
+        "height": 44,
+        "left": 167,
+        "right": 221,
+        "text": "撤销"
+      },
+      {
+        "disabled": true,
+        "height": 44,
+        "left": 37,
+        "right": 91,
+        "text": "重做"
+      }
+    ],
+    "client": 310,
+    "scroll": 310
+  },
+  {
+    "width": 390,
+    "buttons": [
+      {
+        "disabled": true,
+        "height": 44,
+        "left": 37,
+        "right": 147,
+        "text": "恢复演示数据"
+      },
+      {
+        "disabled": true,
+        "height": 44,
+        "left": 167,
+        "right": 221,
+        "text": "撤销"
+      },
+      {
+        "disabled": true,
+        "height": 44,
+        "left": 241,
+        "right": 295,
+        "text": "重做"
+      }
+    ],
+    "client": 380,
+    "scroll": 380
+  },
+  {
+    "width": 768,
+    "buttons": [
+      {
+        "disabled": true,
+        "height": 37.1875,
+        "left": 467,
+        "right": 577,
+        "text": "恢复演示数据"
+      },
+      {
+        "disabled": true,
+        "height": 37.1875,
+        "left": 595,
+        "right": 649,
+        "text": "撤销"
+      },
+      {
+        "disabled": true,
+        "height": 37.1875,
+        "left": 667,
+        "right": 721,
+        "text": "重做"
+      }
+    ],
+    "client": 758,
+    "scroll": 758
+  },
+  {
+    "width": 1440,
+    "buttons": [
+      {
+        "disabled": true,
+        "height": 37.1875,
+        "left": 747,
+        "right": 857,
+        "text": "恢复演示数据"
+      },
+      {
+        "disabled": true,
+        "height": 37.1875,
+        "left": 875,
+        "right": 929,
+        "text": "撤销"
+      },
+      {
+        "disabled": true,
+        "height": 37.1875,
+        "left": 947,
+        "right": 1001,
+        "text": "重做"
+      }
+    ],
+    "client": 1430,
+    "scroll": 1430
+  }
+]

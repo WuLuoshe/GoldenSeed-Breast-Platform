@@ -1,0 +1,11 @@
+{
+  "ours_test_f1": 0.8483311201297861,
+  "ours_test_auroc": 0.9727095516569201,
+  "benign_n": 221,
+  "benign_correct": 221,
+  "benign_rate": 1.0,
+  "benign_ci": [
+    0.9829141938146678,
+    1.0
+  ]
+}

@@ -1,0 +1,459 @@
+{
+  "ckpt": "models/current/best.pt",
+  "benign": {
+    "n": 4,
+    "flagged": 525,
+    "rate": 131.25,
+    "by_dx": {
+      "VBD": {
+        "n": 123,
+        "rate": 0.7886178861788617
+      },
+      "Candidiasis": {
+        "n": 86,
+        "rate": 0.8023255813953488
+      },
+      "Erythema Multiforme": {
+        "n": 45,
+        "rate": 0.9111111111111111
+      },
+      "OFG": {
+        "n": 34,
+        "rate": 0.29411764705882354
+      },
+      "RAU": {
+        "n": 33,
+        "rate": 0.5151515151515151
+      },
+      "Coated Tongue": {
+        "n": 30,
+        "rate": 0.4
+      },
+      "Mucocele": {
+        "n": 28,
+        "rate": 0.5
+      },
+      "Allergy": {
+        "n": 20,
+        "rate": 0.3
+      },
+      "MRG": {
+        "n": 15,
+        "rate": 0.4
+      },
+      "Angular Cheilitis": {
+        "n": 15,
+        "rate": 0.7333333333333333
+      },
+      "Erythroplakia": {
+        "n": 14,
+        "rate": 1.0
+      },
+      "PVL": {
+        "n": 14,
+        "rate": 1.0
+      },
+      "Trumatic Lesion": {
+        "n": 14,
+        "rate": 0.6428571428571429
+      },
+      "Trumatic Ulcer": {
+        "n": 13,
+        "rate": 0.7692307692307693
+      },
+      "Herpes Zoster": {
+        "n": 11,
+        "rate": 0.8181818181818182
+      },
+      "Geographic Tongue": {
+        "n": 9,
+        "rate": 0.0
+      },
+      "Aphthous Ulcers": {
+        "n": 9,
+        "rate": 0.6666666666666666
+      },
+      "Pemphigoid": {
+        "n": 9,
+        "rate": 0.8888888888888888
+      },
+      "Frictional Lesion": {
+        "n": 9,
+        "rate": 0.8888888888888888
+      },
+      "Fibromatosis": {
+        "n": 8,
+        "rate": 0.375
+      },
+      "Hairy Tongue": {
+        "n": 8,
+        "rate": 0.25
+      },
+      "VBD + Coated Tongue": {
+        "n": 8,
+        "rate": 1.0
+      },
+      "Fibroepithelial Polyp": {
+        "n": 7,
+        "rate": 0.42857142857142855
+      },
+      "FEP + MRG + Ulcer": {
+        "n": 7,
+        "rate": 0.2857142857142857
+      },
+      "Depapillated Tongue": {
+        "n": 6,
+        "rate": 0.5
+      },
+      "FEP": {
+        "n": 6,
+        "rate": 0.3333333333333333
+      },
+      "Pyogenic Granuloma": {
+        "n": 6,
+        "rate": 1.0
+      },
+      "Fibro Epithelail Polyp": {
+        "n": 6,
+        "rate": 0.0
+      },
+      "Ranula": {
+        "n": 6,
+        "rate": 0.5
+      },
+      "Varix": {
+        "n": 6,
+        "rate": 0.6666666666666666
+      },
+      "Gliosis + Pale Mucos": {
+        "n": 6,
+        "rate": 1.0
+      },
+      "Pemphigus": {
+        "n": 5,
+        "rate": 1.0
+      },
+      "Erythema Multiform": {
+        "n": 5,
+        "rate": 0.8
+      },
+      "Opeculum": {
+        "n": 5,
+        "rate": 0.0
+      },
+      "Erythma Multiforme": {
+        "n": 4,
+        "rate": 0.75
+      },
+      "Folialte Papillitis": {
+        "n": 4,
+        "rate": 1.0
+      },
+      "Glossitis": {
+        "n": 4,
+        "rate": 0.25
+      },
+      "Depigmentation": {
+        "n": 4,
+        "rate": 0.25
+      },
+      "Alveolar Keratosis": {
+        "n": 4,
+        "rate": 1.0
+      },
+      "DLE/ LR": {
+        "n": 4,
+        "rate": 1.0
+      },
+      "Geogrphic Tongue": {
+        "n": 4,
+        "rate": 0.75
+      },
+      "Osteoma": {
+        "n": 4,
+        "rate": 0.5
+      },
+      "Erythema Multiforme + Caoted Tongue": {
+        "n": 4,
+        "rate": 0.75
+      },
+      "Erythroplkia": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Exfoliative Chelitis": {
+        "n": 3,
+        "rate": 0.0
+      },
+      "Traumatic Ulcer": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Erosive Lichan Planus": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Epulis": {
+        "n": 3,
+        "rate": 0.3333333333333333
+      },
+      "Fissured Tongue": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Mucolele": {
+        "n": 3,
+        "rate": 0.0
+      },
+      "Vesiculo Bullous Disease": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Foliate Papilitis": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Hairy Tongue / VBD": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Viral Wart": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Lipoma": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Denture Stomatitis+ Smokers Palate": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Macule": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Major Apthous Ulcer": {
+        "n": 3,
+        "rate": 1.0
+      },
+      "Viral Infection/ RAU": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Surgical Defect": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Fibrous Hyperplasia": {
+        "n": 2,
+        "rate": 1.0
+      },
+      "Cheek Bitting": {
+        "n": 2,
+        "rate": 1.0
+      },
+      "Fibrous Epulis": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Candiasis": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Alveolar Ridge Keratosis": {
+        "n": 2,
+        "rate": 1.0
+      },
+      "Verrucous Hyperplasia": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Median Rhomboid Glossitis": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Veruco Papillary Lesion": {
+        "n": 2,
+        "rate": 1.0
+      },
+      "Verrucopappilary Lesion": {
+        "n": 2,
+        "rate": 1.0
+      },
+      "Apthous Ulcer": {
+        "n": 2,
+        "rate": 0.0
+      },
+      "DLE": {
+        "n": 2,
+        "rate": 1.0
+      },
+      "Oral Ulcer": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Paroid Orifce Infection": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Trumatic Keratosis": {
+        "n": 2,
+        "rate": 0.5
+      },
+      "Neuroma": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Haemangioma": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Herpes Zpster": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Papiloma": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Scar": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Sinus Tract": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Cyst": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Smokers Palate": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Ulcers": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Foliate Papillitis": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Payogenic Granuloma": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Denture Stomatitis": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "VBD/Aphthous Ulcers": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Orofacial Granulomatosis": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Gingival Hyperplasia/Gingival Fibromatosis": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Ulcer": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "White Coated Tongue": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Mild Glossitis": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Desquamative Gingivitis + OLP": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Ranula/ Dermoid Cycst": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Alveolar Kertitis": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Minor Salivary Gland Tumour": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Olr": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Phebolith": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Osteoradionecrosis": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Mucosele": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Haematoma": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Oral Ulcers": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Hemangioma": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "DLE/OLP": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Vascular Epulis": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Hairy Toungue": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Petichiae": {
+        "n": 1,
+        "rate": 0.0
+      },
+      "Verucouss Ca": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Allergic Reaction": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Mucosil": {
+        "n": 1,
+        "rate": 1.0
+      },
+      "Alevolar Keratosis": {
+        "n": 1,
+        "rate": 1.0
+      }
+    }
+  },
+  "normal": {
+    "n": 728,
+    "flagged": 64,
+    "rate": 0.08791208791208792
+  }
+}

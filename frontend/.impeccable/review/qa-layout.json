@@ -1,0 +1,97 @@
+[
+  {
+    "route": "/",
+    "scrollWidth": 1014,
+    "width": 1024
+  },
+  {
+    "route": "/",
+    "scrollWidth": 758,
+    "width": 768
+  },
+  {
+    "route": "/",
+    "scrollWidth": 380,
+    "width": 390
+  },
+  {
+    "route": "/staff/login",
+    "scrollWidth": 1440,
+    "width": 1440
+  },
+  {
+    "route": "/staff/login",
+    "scrollWidth": 1024,
+    "width": 1024
+  },
+  {
+    "route": "/staff/login",
+    "scrollWidth": 768,
+    "width": 768
+  },
+  {
+    "route": "/staff/login",
+    "scrollWidth": 390,
+    "width": 390
+  },
+  {
+    "route": "/platform",
+    "scrollWidth": 380,
+    "title": "一个平台，连接全周期关怀",
+    "width": 390
+  },
+  {
+    "route": "/technology",
+    "scrollWidth": 380,
+    "title": "让技术的边界，清晰可见",
+    "width": 390
+  },
+  {
+    "route": "/research",
+    "scrollWidth": 380,
+    "title": "以医学场景，定义创新方向",
+    "width": 390
+  },
+  {
+    "route": "/about",
+    "scrollWidth": 380,
+    "title": "关于口腔智护",
+    "width": 390
+  },
+  {
+    "route": "/care/screening",
+    "scrollWidth": 380,
+    "title": "癌前智能筛查",
+    "width": 390
+  },
+  {
+    "route": "/care/diagnosis",
+    "scrollWidth": 380,
+    "title": "癌中辅助诊疗",
+    "width": 390
+  },
+  {
+    "route": "/care/rehabilitation",
+    "scrollWidth": 380,
+    "title": "癌后康复管理",
+    "width": 390
+  },
+  {
+    "route": "/help/access",
+    "scrollWidth": 380,
+    "title": "让访问问题，有清晰的下一步",
+    "width": 390
+  },
+  {
+    "route": "/credits",
+    "scrollWidth": 380,
+    "title": "素材来源与授权",
+    "width": 390
+  },
+  {
+    "route": "/not-found",
+    "scrollWidth": 380,
+    "title": "这个页面还没有连接",
+    "width": 390
+  }
+]

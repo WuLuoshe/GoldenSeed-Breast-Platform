@@ -1,0 +1,262 @@
+[
+  {
+    "path": "docs\\口腔智护-FE-ROUND-01-最终独立验收报告.md",
+    "sha256": "E4CE1A4B0EBBE52781439941F010614235D1EEF565C5BFA5C10CAE334797C157"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\asset-fallback-browser.json",
+    "sha256": "75D2A8E0CFACF62FC7F2E6CBC0F60133DB564013A0A70A760FBC55000E0F1485"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\asset-fallback-check.mjs",
+    "sha256": "0CCBE1169ABB9393E12AF907F417064E5B2E5C62B7E645EFA03D0655508600D4"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\build.stderr.log",
+    "sha256": "CCB6BF354A0674EEB1E49DF9A880A000B75240079FDB849282BB899D81EEB58C"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\build.stdout.log",
+    "sha256": "CDE550ADCB7ED7D8C200A32242A873E9F3F77A22BB20908EB6CEF7E03FA4CE36"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\business-entry-screening-target.json",
+    "sha256": "8A08745B8BC01B809004AD9A8F6CC4B89BEB03DC98FB99A93349A0CA2F8F4D68"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\credits-browser.json",
+    "sha256": "A8D6C51AA1AA0694BF59E40647E746B09F6C52CBBEEB749742BE3C91D84E9C4D"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\cua-smoke.txt",
+    "sha256": "511DB0A8FC88D52582731193A3269B54A7ABF03F4E2712A5F9C5A83B1B26C468"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\fe01-browser.json",
+    "sha256": "94DB479AB2853C46D107DAE93B9A953F2EBABEF56A4299CFFBE95F966D562916"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\fe02-browser.json",
+    "sha256": "DC34BF88F7DEC03E20A653D5D92CC31D8E94388C2A4389A1AFE1904D98B682AD"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\fe03-browser.json",
+    "sha256": "95134B099C66D20CBADFDC76BF9649C476AB01490D26F81361520BB61ED78413"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\fe04-browser.json",
+    "sha256": "3003E4C7426E925E45B672AB2436725D7F1845C28195E61044EDC51A1B658AD0"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\fe05-browser.json",
+    "sha256": "DC1CE81C7E1B201DA1FDC48C4D800BB49E59277B3B00ED4B26B164C3E92C0DC5"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\keyboard-browser-final.json",
+    "sha256": "B932E717466112D547251F6D503ED9FFEF30E254AA54D49CF27D19E9F112A052"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\keyboard-home.json",
+    "sha256": "2AD9899A543045D632F2CB34E593194239684366210F0F08583988BD6E8ED215"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\keyboard-login-focus.json",
+    "sha256": "61E016FC97570C7273C81B00E9EB9F53E819F2D7C9FD4BB7B0EC4B13090A2FC7"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\reduced-motion-browser.json",
+    "sha256": "08769BC7CB636ECE2F4871E056D5A76C627F935762492D0533DCB31E1B21690A"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\reduced-motion-check.mjs",
+    "sha256": "DBFB7F73C1C38485BEA1A63AD028A6FFDDD7955D3902236B478E4DD51BF3CCB0"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\responsive-browser.json",
+    "sha256": "C35C0828CFD1878B1DFC37F30573E341E2D51992F0C7A4A674CAE847FCB0F1E8"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\semantics-browser.json",
+    "sha256": "F321BB271D0EF52EE372F7C5F04123E48BB7FED29737DA39B65344245A00F36E"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\test.stderr.log",
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\test.stdout.log",
+    "sha256": "DA186A4730A17EC5EA6617A52A13B3D9CF4C8CECBD64FB6408F4A196E0602CC7"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\typecheck.stderr.log",
+    "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\logs\\typecheck.stdout.log",
+    "sha256": "3CCBDDB3B56734202CBEDD30364D02C3E7BE477C5863C5EF69237A22E4BC0FA3"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\business-entry-screening-caption-1440-full.png",
+    "sha256": "4B44AB96F6D69757307AB0C4F23A6424D147856A87B8B391253A4EE34E6EB998"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\business-entry-screening-caption-1440.png",
+    "sha256": "6C334864D56DEE66008625BD03C291C6C3466E6140C3D74CEA489393B61D906A"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\business-entry-screening-target-1440.png",
+    "sha256": "DD224061F9418C1541EA369B394D8CB8F1F279B70CCCE7967542110044DE2D01"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\credits-1440.png",
+    "sha256": "514A9061A4D1433DAD62736626FBDC192381E808BC82D949E5BA25EEB02C77CF"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-1024.png",
+    "sha256": "89A5026631402523BFEB14A6B8754B57962C340D369A2EEFD2DAF73CC8CFF904"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-1440-full.png",
+    "sha256": "F4AAF5C86F8D7E4B4F2FE055C5A511D27AB442D83579D2DDB279FC367DA4B344"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-1440.png",
+    "sha256": "5EB94C09B7E50F26A92FC1DDDC8B99B73103AABA40E87C66FF158E451D2B70A6"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-320.png",
+    "sha256": "BB50E246237C834DE845D84D0DD7568D04985EE99701FFDE83619F38B97FE0F7"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-390.png",
+    "sha256": "2E412921701F50D14894762BBCBF6E57ECA3A56F771B8657C999832701B3CA3B"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-768.png",
+    "sha256": "3A77DA33FC75EE876177C6206485F571F812F59CF05EF0350BF4A342CC51C196"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-all-done-1440-full.png",
+    "sha256": "E2C62EE6B05CE34D55F934871E2691D7BC53BF21218200608A4431FFB4B13428"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\doctor-workspace-all-done-filtered-1440-full.png",
+    "sha256": "976DC4CE806A2A4B286254B83AEB4C5938623E80272FE5D93E9C0DFCFD72B6DC"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-1024.png",
+    "sha256": "42EB977F3E20253005AF98D554C67155B179CB6400A1EBF2D2733635AA891225"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-1440-model-rotated.png",
+    "sha256": "1027A7D6BA6ABCD208DAB2C5BA262CC2115146E7CE26C6A1226F2597CC29DB2E"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-1440-top.png",
+    "sha256": "C6E23671570628B6B55CCBA62A3D9D9E001DEE1696DECB30A3D5759DC357B40A"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-1440.png",
+    "sha256": "C6E23671570628B6B55CCBA62A3D9D9E001DEE1696DECB30A3D5759DC357B40A"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-320.png",
+    "sha256": "F86885F87A74F48CB9790578252CCBD8B1A750526915CD835DE92BEE8E93C9C4"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-390.png",
+    "sha256": "CFC150F0A911357DE2B7ECF2613143AB9D1D8FE3AD157C4B43F873090815A4DC"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-768.png",
+    "sha256": "E5C55CE818A1AC2C4C0E474003D8E429950A5F7D7827F3242C9DE3B5B7058127"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-model-after-rotate-1440-fullview.png",
+    "sha256": "3591DF1C796973B90E4A35B6BD05718940CA8A7CFFBE86291D6EB5E917422F24"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-model-before-rotate-1440-fullview.png",
+    "sha256": "C6E23671570628B6B55CCBA62A3D9D9E001DEE1696DECB30A3D5759DC357B40A"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\home-model-load-fallback-1440.png",
+    "sha256": "795F5E80A51C770A14B4B1D2AE2C9E98562AD7110735774167CE0017738F3821"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\keyboard-home-focus-initial-1440.png",
+    "sha256": "C6E23671570628B6B55CCBA62A3D9D9E001DEE1696DECB30A3D5759DC357B40A"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\keyboard-mobile-drawer-open-390.png",
+    "sha256": "F1A92AA816C78CA88FB15B552374F8DAFD0158475DB61C98E9736BA5883E1D2B"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\keyboard-model-space-after-1440.png",
+    "sha256": "832BDCC055D0A7E518A4539F9449444C10037ABC456FBDA19A206970152902CB"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\keyboard-model-space-before-1440.png",
+    "sha256": "6F4917295DD859F3BD62C4B8FDAE3A9ADB57B3E2024E064506290F7611C57067"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\model-detail-after-rotate-1440.png",
+    "sha256": "CC73A9D596587E0C2BA3CD3E594F494AD5E5E18DC9BB1D606D39BEF283055488"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\model-detail-before-rotate-1440.png",
+    "sha256": "34E9F85400C119A09A8BC6CA6E8B9949AE0182914D043686992D4706D7188EC6"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\patient-login-1024.png",
+    "sha256": "C7CA638D6323CFC23DCAD15410CD935539AADAB558B88F8AACFB14C72B0F2B12"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\patient-login-1440.png",
+    "sha256": "035C1922084AFACB78558C059BCFF02256D87D9C05B425ABD40B46256BD106A3"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\patient-login-320.png",
+    "sha256": "38832627DAF9208EE4C5552801EF24B5A957CF6DFEA9C6D21BDF171C56141315"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\patient-login-390.png",
+    "sha256": "845CD0744AAC27BC94B0F4DA25EE0D8221C1CE8C7451E22154E2AA047C418394"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\patient-login-768.png",
+    "sha256": "D4EF3C60CB3FF818F99327E0D7D8F0A17559EAE84747B7A52BC4FF887A4FF0EE"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\patient-login-image-fallback-1440.png",
+    "sha256": "4BF9D227F573D6DB71CCB4270FD5DAF5C5FDC7B903E9D7BF9D03B14F8D8E24B9"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\reduced-motion-home-1440.png",
+    "sha256": "A2D5FBEBA2BF2BA14433F5D6DB959428456F97548B1DBA79D829B1B9ED667568"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\staff-login-1024.png",
+    "sha256": "D26EC110688365446D0D2D8691A848383220A06AFE8ACDD36E5987401D48D3A2"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\staff-login-1440.png",
+    "sha256": "6E6FE13C5BE8D06E3F1D19307385FEDB5B066CE43593053677B9E826EF5D586B"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\staff-login-320.png",
+    "sha256": "D8D4C2DF7DF2C99F6F7A769AEB7A75ED0BB41AA69C6DE3F5CB586D4169EF7F68"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\staff-login-390.png",
+    "sha256": "119BB5CDE83AD4EED73F6E9A095E42844AF015C619879DF966F04560FE836F08"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\staff-login-768.png",
+    "sha256": "F67A79A4C2ADC0EC5952D8EA49AF98A19EA63C4454682E4D6FA2D63F56C84C7D"
+  },
+  {
+    "path": "frontend\\.impeccable\\acceptance-fe-round01-final\\screenshots\\staff-login-image-fallback-1440.png",
+    "sha256": "D389CA7A690EE445ADF036EF7B24E7939907355732A959D63BDDCF429D6C9343"
+  }
+]

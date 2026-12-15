@@ -1,0 +1,145 @@
+{
+  "base": "http://127.0.0.1:5186",
+  "results": [
+    {
+      "name": "首页中立入口、锚点、返回顶部与模型控制",
+      "pass": true
+    },
+    {
+      "name": "登录必填、错误反馈、密码可见、工作人员角色识别及记住账号",
+      "pass": true
+    },
+    {
+      "name": "两类忘记密码帮助返回和预填闭环",
+      "pass": true
+    },
+    {
+      "name": "患者登录、首次确认、资料帮助、重登刷新与重新体验",
+      "pass": true
+    },
+    {
+      "name": "邀请预览、激活帮助与模拟激活",
+      "pass": true
+    },
+    {
+      "name": "三种直接演示角色、六种跨角色拒绝与返回本人工作台",
+      "pass": true
+    },
+    {
+      "name": "未登录保护、非法角色、预填参数与离开时取消登录",
+      "pass": true
+    },
+    {
+      "name": "390px 业务配图贴合内容且不继承平板高度",
+      "pass": true
+    },
+    {
+      "name": "390px 公共及认证页面响应式、标题、素材与共享样式",
+      "pass": true
+    },
+    {
+      "name": "768px 公共及认证页面响应式、标题、素材与共享样式",
+      "pass": true
+    },
+    {
+      "name": "1024px 公共及认证页面响应式、标题、素材与共享样式",
+      "pass": true
+    },
+    {
+      "name": "1440px 公共及认证页面响应式、标题、素材与共享样式",
+      "pass": true
+    },
+    {
+      "name": "默认图标、无页面异常与无本地资源 404",
+      "pass": true
+    }
+  ],
+  "layout": [
+    {
+      "width": 390,
+      "title": "选择登录入口 · 口腔智护",
+      "overflow": false,
+      "brandSmall": "7px",
+      "footerHeading": "13px",
+      "footerGrid": "165px 165px"
+    },
+    {
+      "width": 768,
+      "title": "选择登录入口 · 口腔智护",
+      "overflow": false,
+      "brandSmall": "8px",
+      "footerHeading": "13px",
+      "footerGrid": "408.609px 255.391px"
+    },
+    {
+      "width": 1024,
+      "title": "选择登录入口 · 口腔智护",
+      "overflow": false,
+      "brandSmall": "8px",
+      "footerHeading": "13px",
+      "footerGrid": "290.766px 161.531px 193.844px 193.859px"
+    },
+    {
+      "width": 1440,
+      "title": "选择登录入口 · 口腔智护",
+      "overflow": false,
+      "brandSmall": "8px",
+      "footerHeading": "13px",
+      "footerGrid": "390.453px 216.922px 260.312px 260.312px"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "httpErrors": [],
+  "screenshots": [
+    "confirm-profile-1024.png",
+    "confirm-profile-1440.png",
+    "confirm-profile-390.png",
+    "confirm-profile-768.png",
+    "doctor-workspace-1024.png",
+    "doctor-workspace-1440.png",
+    "doctor-workspace-390.png",
+    "doctor-workspace-768.png",
+    "entry-1024.png",
+    "entry-1440.png",
+    "entry-390.png",
+    "entry-768.png",
+    "home-1024.png",
+    "home-1440.png",
+    "home-390.png",
+    "home-768.png",
+    "imaging-workspace-1024.png",
+    "imaging-workspace-1440.png",
+    "imaging-workspace-390.png",
+    "imaging-workspace-768.png",
+    "invitation-1024.png",
+    "invitation-1440.png",
+    "invitation-390.png",
+    "invitation-768.png",
+    "patient-login-1024.png",
+    "patient-login-1440.png",
+    "patient-login-390.png",
+    "patient-login-768.png",
+    "patient-workspace-1024.png",
+    "patient-workspace-1440.png",
+    "patient-workspace-390.png",
+    "patient-workspace-768.png",
+    "screening-1024.png",
+    "screening-1440.png",
+    "screening-390.png",
+    "screening-768.png",
+    "staff-help-1024.png",
+    "staff-help-1440.png",
+    "staff-help-390.png",
+    "staff-help-768.png",
+    "staff-login-1024.png",
+    "staff-login-1440.png",
+    "staff-login-390.png",
+    "staff-login-768.png",
+    "technology-1024.png",
+    "technology-1440.png",
+    "technology-390.png",
+    "technology-768.png"
+  ],
+  "requests": 2273
+}

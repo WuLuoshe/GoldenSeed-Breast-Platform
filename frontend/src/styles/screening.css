@@ -1,0 +1,199 @@
+/* 检查与诊断评估（第四批）。
+   继承 tokens.css 与 doctor-workspace.css 的 dw-* 词汇：面板、标题、说明文字、
+   焦点轮廓与断点口径与第三批患者中心保持一致；本文件只新增 dw-sc__* 前缀。 */
+
+.dw-sc { display: grid; gap: 16px; min-width: 0; padding: var(--dw-pad); }
+
+.dw-sc__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.dw-sc__head > div { min-width: 0; }
+.dw-sc__head .dw-caption { margin-top: 6px; }
+
+/* 四项紧凑统计：等宽小格，不做英雄式大数字。 */
+.dw-sc__stats ul { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.dw-sc__stat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-small); padding: 12px 14px; }
+.dw-sc__stat-value { margin: 0; color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.dw-sc__stat-label { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.dw-sc__stats .dw-caption { margin-top: 8px; }
+
+.dw-sc__body { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.dw-sc__main { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.dw-sc__aside-col { display: grid; gap: 12px; min-width: 0; align-content: start; }
+
+@media (min-width: 1151px) {
+  .dw-sc__stats ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dw-sc__body { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+}
+
+/* 搜索与筛选 */
+.dw-sc__filters { display: grid; gap: 12px; }
+.dw-sc__filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dw-sc__search { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; max-width: 460px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; color: var(--subtle); }
+.dw-sc__search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgb(22 93 216 / 14%); }
+.dw-sc__search input { flex: 1; min-width: 0; height: 42px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; }
+.dw-sc__search input:focus { outline: none; }
+.dw-sc__search input::placeholder { color: var(--subtle); }
+.dw-sc__clear-search { min-width: 28px; min-height: 28px; color: var(--subtle); }
+
+.dw-sc__filter-groups { display: grid; gap: 10px; }
+@media (min-width: 1151px) { .dw-sc__filter-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
+.dw-sc__quick-group { display: grid; gap: 6px; }
+.dw-sc__quick-label { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.dw-sc__chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.dw-sc__chip { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.dw-sc__chip:hover { border-color: var(--blue); color: var(--blue); }
+.dw-sc__chip[aria-pressed='true'] { background: var(--blue-light); border-color: var(--blue); color: var(--blue); font-weight: 500; }
+
+.dw-sc__filter-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dw-sc__result { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+/* 状态标记：文字 + 图标双编码 */
+.dw-sc__badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; background: #f8fbff; color: #405f85; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.dw-sc__badge--assessed { background: #eefaf1; color: #1c7c46; }
+.dw-sc__badge--review-reviewed { background: #eefaf1; color: #1c7c46; }
+.dw-sc__badge--review-pending { background: #fdf6e8; color: #96660f; }
+.dw-sc__badge--ai { background: #f1f4f8; color: #52677e; }
+
+/* 表格：编号与时间强制单行，避免 DEMO-S101 断词折行 */
+.dw-sc__table-scroll { overflow-x: auto; }
+.dw-sc__table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dw-sc__table thead th { padding: 10px 8px; text-align: left; color: var(--muted); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dw-sc__table td { padding: 10px 8px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: top; }
+.dw-sc__table tbody tr { cursor: pointer; }
+.dw-sc__table tbody tr:hover { background: #f7fafd; }
+.dw-sc__table tbody tr:last-child td { border-bottom: 0; }
+.dw-sc__code { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dw-sc__name { margin: 0; font-weight: 500; }
+.dw-sc__col-images { white-space: nowrap; }
+.dw-sc__col-action { white-space: nowrap; }
+
+.dw-sc__pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 12px; }
+.dw-sc__pager-actions { display: flex; gap: 10px; }
+
+/* 空状态 */
+.dw-sc__empty { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; text-align: center; }
+.dw-sc__empty-icon { color: #9db4cd; }
+
+/* 待审核辅助区 */
+.dw-sc__aside { display: grid; gap: 10px; align-content: start; }
+.dw-sc__aside ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dw-sc__aside-item a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-small); background: #fff; color: var(--ink); text-decoration: none; }
+.dw-sc__aside-item a:hover { border-color: var(--blue); }
+.dw-sc__aside-item svg { flex-shrink: 0; color: var(--blue); }
+.dw-sc__aside-item span { display: grid; min-width: 0; }
+.dw-sc__aside-item strong { font-size: 14px; font-weight: 500; }
+.dw-sc__aside-item small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* 新建筛查记录 */
+.dw-sc__form { display: grid; gap: 16px; }
+.dw-sc__form-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 768px) { .dw-sc__form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dw-sc__field { display: grid; gap: 4px; min-width: 0; }
+.dw-sc__field > span { color: var(--muted); font-size: 12px; font-weight: 500; }
+.dw-sc__field > span em { color: var(--error); font-style: normal; }
+.dw-sc__field input,
+.dw-sc__field select,
+.dw-sc__field textarea { min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
+.dw-sc__field textarea { padding: 8px 10px; resize: vertical; }
+.dw-sc__field input:focus-visible,
+.dw-sc__field select:focus-visible,
+.dw-sc__field textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.dw-sc__field input[aria-invalid='true'],
+.dw-sc__field select[aria-invalid='true'] { border-color: var(--error); }
+.dw-sc__field--wide { grid-column: 1 / -1; }
+.dw-sc__error { margin: 0; color: var(--error); font-size: 12px; line-height: 1.6; }
+.dw-sc__patient-echo { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+.dw-sc__upload { display: grid; gap: 10px; }
+.dw-sc__upload-drop { display: grid; gap: 8px; justify-items: start; padding: 14px; border: 1px dashed #b9cbe0; border-radius: var(--radius-small); background: #f8fbff; }
+.dw-sc__thumbs { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 768px) { .dw-sc__thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dw-sc__thumb { position: relative; display: grid; gap: 6px; min-width: 0; }
+.dw-sc__thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; background: #eef3f9; }
+.dw-sc__thumb small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.dw-sc__thumb-remove { justify-self: start; color: var(--error); }
+
+.dw-sc__consent { align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-small); background: #f8fbff; }
+
+.dw-sc__form-confirm { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-small); background: #fff; }
+.dw-sc__form-confirm p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
+.dw-sc__form-confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.dw-sc__form-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.dw-sc__success { display: grid; justify-items: start; gap: 10px; padding: 28px 24px; }
+.dw-sc__success-icon { color: #1c7c46; }
+.dw-sc__success-line { margin: 0; color: var(--ink); font-size: 15px; line-height: 1.7; }
+
+/* 筛查记录详情：≥1151px 左影像 + 右业务区域 */
+.dw-sc__summary { display: grid; gap: 10px; }
+.dw-sc__summary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.dw-sc__summary-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.dw-sc__summary-meta { display: grid; gap: 8px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.dw-sc__summary-meta div { display: grid; gap: 2px; }
+.dw-sc__summary-meta dt { color: var(--muted); font-size: 12px; }
+.dw-sc__summary-meta dd { margin: 0; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.dw-sc__summary-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.dw-sc__toc { display: flex; gap: 8px; flex-wrap: wrap; }
+.dw-sc__toc a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-size: 12px; font-weight: 500; text-decoration: none; }
+.dw-sc__toc a:hover { border-color: var(--blue); color: var(--blue); }
+
+.dw-sc__detail { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.dw-sc__regions { display: grid; gap: 16px; min-width: 0; align-content: start; }
+@media (min-width: 1151px) {
+  .dw-sc__detail { grid-template-columns: minmax(420px, 1.05fr) minmax(360px, .95fr); align-items: start; }
+  .dw-sc__viewer-col { position: sticky; top: 12px; }
+}
+
+.dw-sc__region { display: grid; gap: 12px; align-content: start; }
+.dw-sc__region-title { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.5; }
+
+/* 区域 01 影像查看器 */
+.dw-sc__viewer { display: grid; gap: 10px; }
+.dw-sc__viewer-stage { position: relative; overflow: auto; height: 46vh; min-height: 260px; border: 1px solid var(--line); border-radius: var(--radius-small); background: #e8eef6; }
+@media (min-width: 768px) { .dw-sc__viewer-stage { height: 52vh; } }
+@media (min-width: 1151px) { .dw-sc__viewer-stage { height: 56vh; } }
+.dw-sc__viewer-img { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: center center; transition: transform .18s ease-out; }
+.dw-sc__viewer-fallback { display: grid; place-items: center; height: 100%; padding: 20px; color: var(--muted); font-size: 13px; text-align: center; }
+.dw-sc__viewer-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dw-sc__viewer-bar .icon-button { border: 1px solid var(--line); background: #fff; }
+.dw-sc__viewer-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dw-sc__viewer-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.dw-sc__viewer-thumb { padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; }
+.dw-sc__viewer-thumb[aria-current='true'] { border-color: var(--blue); box-shadow: 0 0 0 2px rgb(22 93 216 / 18%); }
+.dw-sc__viewer-thumb img { display: block; width: 64px; height: 48px; object-fit: cover; border-radius: 5px; }
+.dw-sc__viewer-meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+.dw-sc__viewer-meta span { font-variant-numeric: tabular-nums; }
+
+/* 区域 02-04 占位框架 */
+.dw-sc__frame { display: grid; gap: 10px; padding: 14px; border: 1px dashed #b9cbe0; border-radius: var(--radius-small); background: #f8fbff; }
+.dw-sc__frame-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.dw-sc__legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.dw-sc__legend li { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.dw-sc__legend i { width: 10px; height: 10px; border-radius: 3px; }
+.dw-sc__legend--training i { background: #7a5cd6; }
+.dw-sc__legend--ai i { background: #165dd8; }
+.dw-sc__legend--clinician i { background: #1c7c46; }
+
+/* 区域 03 时点对照 */
+.dw-sc__tracking-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dw-sc__tracking-cell { display: grid; gap: 6px; min-width: 0; }
+.dw-sc__tracking-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); border-radius: 8px; background: #eef3f9; }
+.dw-sc__tracking-cell small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* 区域 05 医生审核 */
+.dw-sc__review { display: grid; gap: 12px; }
+.dw-sc__review-log { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dw-sc__review-log li { display: flex; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dw-sc__review-done { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: #eefaf1; color: #1c7c46; font-size: 13px; font-weight: 500; }
+
+/* ≤700px：表格转纵向卡片，详情单列 */
+@media (max-width: 700px) {
+  .dw-sc__table, .dw-sc__table tbody, .dw-sc__table tr, .dw-sc__table td { display: block; width: 100%; }
+  .dw-sc__table thead { display: none; }
+  .dw-sc__table tbody tr { border: 1px solid var(--line); border-radius: var(--radius-small); margin-bottom: 10px; padding: 6px 4px; }
+  .dw-sc__table td { border-bottom: 0; padding: 6px 10px; }
+  .dw-sc__table td::before { content: attr(data-label); display: block; color: var(--subtle); font-size: 12px; }
+  .dw-sc__col-action { margin-top: 4px; }
+  .dw-sc__tracking-grid { grid-template-columns: minmax(0, 1fr); }
+  .dw-sc__summary-meta { grid-template-columns: minmax(0, 1fr); }
+}

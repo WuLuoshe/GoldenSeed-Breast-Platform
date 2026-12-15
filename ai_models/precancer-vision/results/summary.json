@@ -1,0 +1,130 @@
+{
+  "n": 12,
+  "grid": 8,
+  "spearman_mean": 0.1378,
+  "spearman_median": 0.0955,
+  "iou_mean": 0.1179,
+  "n_positive_corr": 10,
+  "rows": [
+    {
+      "file": "Normal/1-286.jpg",
+      "true": "Normal",
+      "pred": "Normal",
+      "correct": true,
+      "conf": 0.8999,
+      "spearman": 0.1081,
+      "iou_top10": 0.0909,
+      "occl_peak10": 0.8324
+    },
+    {
+      "file": "Normal/1-68.jpg",
+      "true": "Normal",
+      "pred": "Normal",
+      "correct": true,
+      "conf": 0.8427,
+      "spearman": 0.5334,
+      "iou_top10": 0.3333,
+      "occl_peak10": 0.4321
+    },
+    {
+      "file": "OCA/5-23.jpg",
+      "true": "OCA",
+      "pred": "OCA",
+      "correct": true,
+      "conf": 0.6621,
+      "spearman": 0.0746,
+      "iou_top10": 0.0,
+      "occl_peak10": 0.6161
+    },
+    {
+      "file": "OCA/5-25.jpg",
+      "true": "OCA",
+      "pred": "OCA",
+      "correct": true,
+      "conf": 0.8631,
+      "spearman": 0.188,
+      "iou_top10": 0.0909,
+      "occl_peak10": 0.5785
+    },
+    {
+      "file": "OLK/2-158.jpg",
+      "true": "OLK",
+      "pred": "OLP",
+      "correct": false,
+      "conf": 0.7233,
+      "spearman": 0.0577,
+      "iou_top10": 0.0,
+      "occl_peak10": 0.2926
+    },
+    {
+      "file": "OLK/2-163.jpg",
+      "true": "OLK",
+      "pred": "OCA",
+      "correct": false,
+      "conf": 0.499,
+      "spearman": 0.0829,
+      "iou_top10": 0.0,
+      "occl_peak10": 0.6521
+    },
+    {
+      "file": "OLK/2-63.jpg",
+      "true": "OLK",
+      "pred": "OCA",
+      "correct": false,
+      "conf": 0.6251,
+      "spearman": 0.0198,
+      "iou_top10": 0.0,
+      "occl_peak10": 0.6921
+    },
+    {
+      "file": "OLK/2-98.jpg",
+      "true": "OLK",
+      "pred": "OLP",
+      "correct": false,
+      "conf": 0.9252,
+      "spearman": -0.0615,
+      "iou_top10": 0.2,
+      "occl_peak10": 0.5846
+    },
+    {
+      "file": "OLP/3-10.png",
+      "true": "OLP",
+      "pred": "Normal",
+      "correct": false,
+      "conf": 0.5035,
+      "spearman": 0.1378,
+      "iou_top10": 0.0,
+      "occl_peak10": 0.2486
+    },
+    {
+      "file": "OLP/3-11.jpg",
+      "true": "OLP",
+      "pred": "OCA",
+      "correct": false,
+      "conf": 0.4754,
+      "spearman": -0.0952,
+      "iou_top10": 0.0,
+      "occl_peak10": 0.6518
+    },
+    {
+      "file": "OSF/4-50.jpg",
+      "true": "OSF",
+      "pred": "OSF",
+      "correct": true,
+      "conf": 0.8898,
+      "spearman": 0.3936,
+      "iou_top10": 0.5,
+      "occl_peak10": 0.8741
+    },
+    {
+      "file": "OSF/4-67.jpg",
+      "true": "OSF",
+      "pred": "OSF",
+      "correct": true,
+      "conf": 0.9321,
+      "spearman": 0.2145,
+      "iou_top10": 0.2,
+      "occl_peak10": 0.8497
+    }
+  ]
+}

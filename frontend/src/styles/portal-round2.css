@@ -1,0 +1,534 @@
+/*
+ * 公共门户第二轮优化（Agent B）。
+ * 所有选择器限定在 .public-site 内，不改变登录、确认资料和工作台的共享布局。
+ * 目标：辅助文字不小于 12px，正文 15–16px，并保持标题 / 正文 / 辅助三级层级。
+ */
+.public-site .site-header .brand small { font-size: 10px; letter-spacing: .14em; }
+.public-site .site-header .nav-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* ---------- Hero ---------- */
+.public-site .hero .eyebrow { font-size: 12px; letter-spacing: .1em; }
+.public-site .hero-description { font-size: 16px; line-height: 1.95; color: #3d546e; max-width: 34em; }
+.public-site .capability-group { margin-top: 26px; }
+.public-site .capability-label { font-size: 13px; color: #3f5878; font-weight: 500; margin-bottom: 9px; }
+.public-site .capability-label a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.public-site .capability-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: #2f4a69; }
+.public-site .capability-tags li { display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px; border: 1px dashed #aac3e4; border-radius: 99px; background: #f8fbff; }
+.public-site .capability-tags svg { width: 7px; height: 7px; color: #6e97d6; }
+.public-site .hero .button-group { margin-top: 28px; }
+.public-site .hero-roles { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 16px; font-size: 14px; color: #3f5878; }
+.public-site .hero-roles a { color: var(--blue); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; min-height: 32px; display: inline-flex; align-items: center; }
+.public-site .hero-note { font-size: 13px; color: #435b78; margin-top: 18px; }
+.public-site .hero-footnote { font-size: 12px; color: #52677f; }
+
+/* 医学三维视觉与浮卡 */
+.public-site .visual-label { font-size: 13px; color: #365779; }
+.public-site .visual-demo { font-size: 12px; color: #4b627b; padding-left: 9px; }
+.public-site .visual-bottom { font-size: 12px; color: #455d78; bottom: 10px; }
+.public-site .floating-card { padding: 12px 15px; gap: 11px; border: 1px solid #e3ecf7; }
+.public-site .floating-card strong { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+.public-site .floating-card small { font-size: 12px; color: #4c627b; margin-top: 2px; line-height: 1.5; }
+.public-site .float-icon { width: 38px; height: 38px; }
+.public-site .float-icon svg { width: 23px; }
+.public-site .demo-label { font-size: 12px; color: #3f5b7e; padding: 2px 7px; }
+.public-site .model-loading, .public-site .model-fallback { font-size: 13px; color: #3f5f88; }
+
+/* ---------- 三大业务 ---------- */
+.public-site .care-image { height: auto; background: #eef5fd; }
+.public-site .care-art { display: flex; flex-direction: column; width: 100%; overflow: hidden; background: #eef5fd; }
+.public-site .care-art svg { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.public-site .care-art .art-caption { padding: 8px 12px; font-size: 12px; line-height: 1.45; color: #2f4a69; background: rgb(255 255 255 / 94%); border-top: 1px solid #dbe6f3; }
+.public-site .english-label { font-size: 12px; letter-spacing: .08em; color: #3c6aa6; }
+.public-site .care-card-content { padding: 24px; }
+.public-site .care-card p { font-size: 15px; line-height: 1.85; color: #43596f; min-height: 0; }
+.public-site .tags span { font-size: 12px; padding: 3px 9px; color: #3d5774; }
+.public-site .care-card .text-link { font-size: 15px; min-height: 44px; }
+.public-site .care-note { font-size: 13px; color: #435b78; }
+
+/* ---------- AI 技术 / 状态 ---------- */
+.public-site .section-heading p { font-size: 15px; color: #43596f; }
+.public-site .tech-title .status-badge { font-size: 12px; padding: 1px 8px; }
+.public-site .tech-card p { font-size: 15px; line-height: 1.85; color: #43596f; }
+.public-site .status-badge.status-已实现 { background: #eaf7ef; border-color: #a9d8bb; color: #1c6b3c; }
+.public-site .status-badge.status-研发中 { background: #eef4ff; border-color: #b5ccf2; color: #1d4fa0; }
+.public-site .status-badge.status-规划中 { background: #f3f0fb; border-color: #cbc1ea; color: #54449b; }
+.public-site .status-badge.status-待确认 { background: #fff7e8; border-color: #e6cd96; color: #825b0a; }
+.public-site .status-badge { font-size: 12px; white-space: nowrap; }
+.public-site .architecture-copy p { font-size: 15px; }
+.public-site .architecture-roles, .public-site .architecture-services { font-size: 13px; gap: 8px; }
+.public-site .architecture-services span { font-size: 12px; color: #43596f; line-height: 1.5; padding: 4px 2px; }
+.public-site .architecture-layers small { font-size: 12px; color: #4a5f77; }
+
+/* ---------- 科研创新 / 关于 ---------- */
+.public-site .research-intro p { font-size: 15px; color: #43596f; }
+.public-site .value-columns h3 { font-size: 14px; color: #3e638f; }
+.public-site .value-item h4 { font-size: 17px; }
+.public-site .value-item p { font-size: 14px; line-height: 1.85; color: #43596f; }
+.public-site .research-note { font-size: 13px; color: #4a5f77; }
+.public-site .about-description { font-size: 16px; line-height: 1.95; color: #3d546e; }
+.public-site .about-meta { font-size: 14px; }
+.public-site .about-meta dt { color: #4a5f77; flex: 0 0 5.5em; }
+.public-site .about-meta dd { color: #2f4a69; }
+.public-site .closing-inner p { font-size: 14px; color: #3d546e; }
+
+/* ---------- 详情页 ---------- */
+.public-site .back-link { font-size: 14px; min-height: 44px; }
+.public-site .detail-heading p { font-size: 16px; }
+.public-site .detail-sections p, .public-site .detail-copy p { font-size: 15px; color: #43596f; }
+.public-site .detail-index { font-size: 13px; color: #4a6d99; }
+.public-site .detail-bottom p { font-size: 14px; }
+.public-site .care-detail-hero p { font-size: 15px; }
+.public-site .care-detail-hero figure .care-art { border-radius: var(--radius); border: 1px solid #dbe6f3; }
+.public-site .care-detail-hero figcaption { font-size: 12px; color: #4a5f77; margin-top: 10px; }
+.public-site .notice { font-size: 14px; }
+.public-site .status-board { max-width: 900px; margin-top: 12px; padding-top: 28px; border-top: 1px solid var(--line); }
+.public-site .status-board h2 { font-size: 22px; margin-bottom: 18px; }
+.public-site .status-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 0 0 26px; }
+.public-site .status-legend > div { display: flex; align-items: flex-start; gap: 10px; }
+.public-site .status-legend dt { flex-shrink: 0; }
+.public-site .status-legend dd { margin: 0; font-size: 13px; line-height: 1.7; color: #43596f; }
+.public-site .status-list { list-style: none; margin: 0; padding: 0; background: #f6f9fd; border-radius: var(--radius); }
+.public-site .status-list li { display: flex; gap: 16px; align-items: flex-start; padding: 16px 20px; border-bottom: 1px solid #e1eaf5; }
+.public-site .status-list li:last-child { border-bottom: 0; }
+.public-site .status-list .status-badge { margin-top: 2px; min-width: 62px; justify-content: center; }
+.public-site .status-list strong { display: block; font-size: 15px; font-weight: 600; }
+.public-site .status-list p { font-size: 14px; margin-top: 2px; }
+
+/* ---------- Footer ---------- */
+.public-site .site-footer .footer-main h2 { font-size: 14px; }
+.public-site .site-footer .footer-main > div > a:not(.brand):not(.button), .public-site .site-footer .footer-main > div > p:not(.footer-brand p) { font-size: 14px; color: #43596f; margin-bottom: 4px; padding-block: 8px; min-height: 40px; }
+.public-site .site-footer .footer-brand > p { font-size: 14px; color: #43596f; }
+.public-site .site-footer .footer-brand .caption { font-size: 13px; }
+.public-site .site-footer .footer-action .text-button { font-size: 14px; min-height: 44px; }
+.public-site .site-footer .footer-bottom { font-size: 12px; color: #4a5f77; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1150px) {
+  .public-site .hero-description { font-size: 15px; }
+  .public-site .capability-tags { font-size: 13px; }
+  .public-site .floating-card strong { font-size: 13px; }
+  .public-site .floating-card small { font-size: 12px; }
+  .public-site .floating-card { padding: 10px 12px; gap: 9px; }
+  .public-site .float-icon { width: 32px; height: 32px; }
+  .public-site .care-card p { font-size: 14px; }
+  .public-site .care-card-content { padding: 20px; }
+  .public-site .tech-card p { font-size: 14px; }
+}
+@media (max-width: 950px) {
+  .public-site .hero h1 { font-size: 36px; }
+  .public-site .floating-screen .demo-label, .public-site .floating-recovery .demo-label { display: none; }
+  .public-site .floating-card strong { font-size: 13px; }
+  .public-site .floating-card small { font-size: 12px; }
+  .public-site .visual-label { font-size: 12px; }
+  .public-site .visual-bottom { font-size: 12px; }
+  .public-site .care-grid { grid-template-columns: 1fr; max-width: 720px; margin-inline: auto; gap: 22px; padding-top: 0; }
+  .public-site .care-card { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); align-items: stretch; }
+  .public-site .care-card .care-image { height: 100%; }
+  .public-site .care-card .care-art { height: 100%; }
+  .public-site .care-card .care-art svg { flex: 1; aspect-ratio: auto; min-height: 0; }
+  .public-site .care-grid::before { display: none; }
+  .public-site .care-card-content { padding: 22px; }
+  .public-site .care-card p { font-size: 15px; }
+  .public-site .tech-card p { font-size: 15px; }
+  .public-site .research-layout, .public-site .about-layout { grid-template-columns: 1fr; gap: 36px; }
+  .public-site .value-item p { font-size: 14px; }
+  .public-site .about-description { font-size: 15px; }
+  .public-site .english-label { font-size: 12px; }
+  .public-site .tags span { font-size: 12px; padding-inline: 8px; }
+  .public-site .care-card .text-link { font-size: 15px; }
+  .public-site .technology-grid { grid-template-columns: 1fr; gap: 0; }
+  .public-site .architecture { grid-template-columns: 1fr; gap: 30px; }
+  .public-site .architecture-services span { font-size: 12px; }
+  .public-site .research-note, .public-site .care-note { font-size: 13px; }
+  .public-site .image-caption { font-size: 12px; }
+}
+@media (max-width: 700px) {
+  .public-site .hero { min-height: 0; padding-bottom: 96px; }
+  .public-site .hero h1 { font-size: clamp(32px, 8.4vw, 40px); }
+  .public-site .hero-description { font-size: 15px; }
+  .public-site .hero .eyebrow { font-size: 12px; letter-spacing: .06em; }
+  .public-site .hero .button-group .button { flex: 1 1 140px; }
+  .public-site .hero-note { font-size: 13px; }
+  .public-site .hero-footnote { font-size: 12px; }
+  .public-site .hero-footnote span:last-child { display: none; }
+  .public-site .medical-visual { height: 400px; }
+  .public-site .floating-card { padding: 9px 11px; }
+  .public-site .floating-screen { top: 56px; left: -8px; }
+  .public-site .floating-recovery { left: -8px; bottom: 50px; }
+  .public-site .floating-ct { right: -8px; bottom: 112px; }
+  .public-site .visual-bottom { flex-direction: column-reverse; align-items: flex-start; gap: 4px; bottom: 6px; }
+  .public-site .visual-bottom > span { font-size: 12px; }
+  .public-site .care-grid { max-width: none; }
+  .public-site .care-card { display: block; }
+  .public-site .care-card .care-image, .public-site .care-card .care-art { height: auto; }
+  .public-site .care-card .care-art svg { aspect-ratio: 16 / 9; flex: none; }
+  .public-site .care-card .tags span { font-size: 12px; }
+  .public-site .architecture { padding: 24px 20px; }
+  .public-site .architecture-services { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .public-site .detail-sections p, .public-site .detail-copy p { font-size: 15px; }
+  .public-site .detail-heading p { font-size: 15px; }
+  .public-site .status-legend { grid-template-columns: 1fr; }
+  .public-site .status-list li { padding: 14px 14px; gap: 12px; }
+  .public-site .site-footer .footer-bottom { font-size: 12px; }
+  .public-site .site-footer .footer-main { grid-template-columns: 1fr 1fr; }
+}
+@media (pointer: coarse) {
+  .public-site .text-link, .public-site .back-link { min-height: 44px; }
+  .public-site .model-controls .icon-button { min-width: 44px; min-height: 44px; }
+  .public-site .hero-roles a { min-height: 44px; }
+}
+
+/* ---------- 首页信息架构与卡片统一 ---------- */
+.public-site .home-page .home-section { padding-block: var(--space-section); }
+.public-site .home-page .care-section,
+.public-site .home-page .research-section { background: var(--bg-subtle); }
+.public-site .home-page .section-heading {
+  align-items: end;
+  gap: var(--space-xl);
+  margin-bottom: var(--space-xl);
+}
+.public-site .home-page .section-heading h2,
+.public-site .home-page .research-intro h2,
+.public-site .home-page .about-layout h2 {
+  color: var(--text-main);
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+.public-site .home-page .section-heading p {
+  max-width: 600px;
+  margin-top: var(--space-md);
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* Hero：左侧价值主张，右侧乳腺教育主视觉。 */
+.public-site .home-page .home-hero {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2xl);
+  min-height: 680px;
+  padding-top: var(--space-2xl);
+  padding-bottom: calc(var(--space-section) + var(--space-lg));
+}
+.public-site .home-page .home-hero .eyebrow {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.public-site .home-page .home-hero h1 {
+  margin-top: var(--space-sm);
+  color: var(--text-main);
+  font-size: clamp(42px, 3.9vw, 56px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.04em;
+  white-space: normal;
+}
+.public-site .home-page .home-hero h1 span { color: var(--primary); }
+.public-site .home-page .home-hero .hero-description {
+  max-width: 500px;
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+  font-size: 17px;
+  line-height: 1.75;
+}
+.public-site .home-page .home-hero .capability-group { margin-top: var(--space-xl); }
+.public-site .home-page .home-hero .capability-label { color: var(--text-muted); }
+.public-site .home-page .home-hero .capability-label a { color: var(--primary); }
+.public-site .home-page .home-hero .capability-tags {
+  gap: 12px;
+  color: var(--primary);
+}
+.public-site .home-page .home-hero .capability-tags li {
+  gap: var(--space-sm);
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 500;
+}
+.public-site .home-page .home-hero .capability-tags svg { color: var(--primary); }
+.public-site .home-page .home-hero .button-group {
+  gap: 12px;
+  margin-top: var(--space-xl);
+}
+.public-site .home-page .home-hero .hero-roles {
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+}
+.public-site .home-page .home-hero .hero-roles a { color: var(--primary); }
+.public-site .home-page .home-hero .hero-note {
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.public-site .home-page .home-hero .hero-footnote {
+  bottom: var(--space-lg);
+  border-top-color: var(--border);
+  color: var(--text-muted);
+}
+.public-site .home-page .home-hero .medical-visual {
+  height: 520px;
+  border: 1px solid var(--primary-soft);
+  border-radius: var(--radius-lg);
+  background: var(--primary-light);
+  box-shadow: var(--shadow-md);
+}
+.public-site .home-page .home-hero .visual-label {
+  top: 22px;
+  left: 26px;
+  max-width: calc(100% - 52px);
+  color: var(--text-main);
+  font-size: 13px;
+}
+.public-site .home-page .home-hero .visual-demo { border-left-color: var(--border-strong); }
+.public-site .home-page .home-hero .visual-bottom { color: var(--text-muted); }
+.public-site .home-page .home-hero .bw-breast-art {
+  inset: 112px 28px 56px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+.public-site .home-page .breast-education-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: .75;
+  filter: saturate(.7);
+  mix-blend-mode: multiply;
+}
+.public-site .home-page .floating-card {
+  gap: var(--space-md);
+  min-width: 0;
+  max-width: 250px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.public-site .home-page .floating-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-header), var(--shadow-md);
+}
+.public-site .home-page .floating-card strong { color: var(--text-main); }
+.public-site .home-page .floating-card small { color: var(--text-muted); }
+.public-site .home-page .floating-screen {
+  top: 112px;
+  left: -20px;
+}
+.public-site .home-page .floating-ct {
+  right: -12px;
+  bottom: 120px;
+}
+.public-site .home-page .floating-recovery {
+  left: -12px;
+  bottom: 120px;
+}
+
+/* 三大业务与 AI 技术：等高、同距、同反馈。 */
+.public-site .home-page .care-grid,
+.public-site .home-page .technology-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--space-lg);
+}
+.public-site .home-page .care-grid { padding-top: 0; }
+.public-site .home-page .care-grid::before { display: none; }
+.public-site .home-page .care-card,
+.public-site .home-page .tech-card {
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.public-site .home-page .care-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.public-site .home-page .tech-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg);
+}
+.public-site .home-page .care-card:hover,
+.public-site .home-page .tech-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+.public-site .home-page .care-card .care-image { background: var(--primary-light); }
+.public-site .home-page .care-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--space-lg);
+}
+.public-site .home-page .care-card h3 { margin-block: var(--space-sm) var(--space-md); }
+.public-site .home-page .care-card p,
+.public-site .home-page .tech-card p {
+  max-width: none;
+  min-height: 0;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.85;
+}
+.public-site .home-page .care-card .tags { margin-block: var(--space-lg); }
+.public-site .home-page .care-card .text-link { margin-top: auto; }
+.public-site .home-page .english-label { color: var(--primary); }
+.public-site .home-page .care-note {
+  margin-top: var(--space-xl);
+  color: var(--text-muted);
+}
+.public-site .home-page .tech-card > svg {
+  margin-bottom: var(--space-md);
+  color: var(--primary);
+}
+.public-site .home-page .tech-title { margin-bottom: var(--space-md); }
+.public-site .home-page .architecture {
+  gap: var(--space-2xl);
+  margin-top: var(--space-xl);
+  padding: var(--space-xl);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.public-site .home-page .architecture-copy p { color: var(--text-muted); }
+.public-site .home-page .architecture-roles span { border-bottom-color: var(--primary-soft); }
+.public-site .home-page .architecture-platform {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* 科研、项目与收尾 CTA。 */
+.public-site .home-page .research-layout,
+.public-site .home-page .about-layout { gap: var(--space-section); }
+.public-site .home-page .research-intro p {
+  max-width: 600px;
+  margin-top: var(--space-lg);
+  color: var(--text-muted);
+  font-size: 16px;
+}
+.public-site .home-page .research-intro .text-link { margin-top: var(--space-lg); }
+.public-site .home-page .research-symbol,
+.public-site .home-page .about-icon { color: var(--primary); }
+.public-site .home-page .value-columns {
+  align-items: stretch;
+  gap: var(--space-lg);
+}
+.public-site .home-page .value-columns > div {
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.public-site .home-page .value-columns h3 {
+  padding-bottom: var(--space-md);
+  border-bottom-color: var(--border);
+  color: var(--primary);
+}
+.public-site .home-page .value-item { padding-top: var(--space-lg); }
+.public-site .home-page .value-item p,
+.public-site .home-page .research-note,
+.public-site .home-page .about-description { color: var(--text-muted); }
+.public-site .home-page .about-meta dt,
+.public-site .home-page .about-meta dd { color: var(--text-muted); }
+.public-site .home-page .home-closing {
+  padding-block: var(--space-2xl);
+  background: var(--primary-light);
+}
+.public-site .home-page .closing-inner { gap: var(--space-lg); }
+.public-site .home-page .closing-inner h2 { font-size: 32px; }
+.public-site .home-page .closing-inner p {
+  margin-top: var(--space-sm);
+  color: var(--text-muted);
+}
+
+@media (max-width: 950px) {
+  .public-site .home-page .home-section { padding-block: calc(var(--space-2xl) + var(--space-md)); }
+  .public-site .home-page .section-heading h2,
+  .public-site .home-page .research-intro h2,
+  .public-site .home-page .about-layout h2 { font-size: 32px; }
+  .public-site .home-page .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+    min-height: 0;
+    padding-top: var(--space-2xl);
+    padding-bottom: calc(var(--space-section) + var(--space-lg));
+  }
+  .public-site .home-page .home-hero .hero-copy { max-width: 600px; }
+  .public-site .home-page .home-hero h1 { font-size: 48px; }
+  .public-site .home-page .home-hero .medical-visual { height: 460px; }  .public-site .home-page .care-grid,
+  .public-site .home-page .technology-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+  .public-site .home-page .care-card {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  }
+  .public-site .home-page .care-card .care-image,
+  .public-site .home-page .care-card .care-art { height: 100%; }
+  .public-site .home-page .care-card .care-art svg {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .public-site .home-page .architecture,
+  .public-site .home-page .research-layout,
+  .public-site .home-page .about-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+  }
+}
+
+@media (max-width: 700px) {
+  .public-site .home-page .home-hero {
+    padding-top: var(--space-xl);
+    padding-bottom: calc(var(--space-section) + var(--space-md));
+  }
+  .public-site .home-page .home-hero h1 { font-size: clamp(32px, 8.8vw, 44px); }
+  .public-site .home-page .home-hero .hero-description { font-size: 16px; }
+  .public-site .home-page .home-hero .hero-roles { flex-wrap: wrap; }
+  .public-site .home-page .home-hero .medical-visual { height: 400px; margin: 0; }
+  .public-site .home-page .home-hero .bw-breast-art { inset: 104px 16px 56px; }
+  .public-site .home-page .floating-card {
+    max-width: 220px;
+    padding: 10px 14px;
+  }
+  .public-site .home-page .floating-screen {
+    top: 104px;
+    left: -8px;
+  }
+  .public-site .home-page .floating-ct {
+    right: -8px;
+    bottom: 136px;
+  }
+  .public-site .home-page .floating-recovery {
+    display: none;
+  }
+  .public-site .home-page .care-card { display: flex; }
+  .public-site .home-page .care-card .care-image,
+  .public-site .home-page .care-card .care-art { height: auto; }
+  .public-site .home-page .care-card .care-art svg { height: auto; aspect-ratio: 16 / 9; }
+  .public-site .home-page .value-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .public-site .home-page .home-section { padding-block: var(--space-2xl); }
+  .public-site .home-page .section-heading h2,
+  .public-site .home-page .research-intro h2,
+  .public-site .home-page .about-layout h2 { font-size: 28px; }
+  .public-site .home-page .section-heading p { font-size: 15px; }
+}

@@ -1,0 +1,114 @@
+{
+  "passedStates": 12,
+  "failed": 0,
+  "results": [
+    {
+      "label": "initial collapsed",
+      "controls": null,
+      "expanded": "false",
+      "focused": false,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    },
+    {
+      "label": "Enter opens unique real DOM target",
+      "controls": "dw-account-popover",
+      "expanded": "true",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 1,
+      "targetCount": 1
+    },
+    {
+      "label": "Escape closes and restores focus",
+      "controls": null,
+      "expanded": "false",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    },
+    {
+      "label": "Space opens",
+      "controls": "dw-account-popover",
+      "expanded": "true",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 1,
+      "targetCount": 1
+    },
+    {
+      "label": "Space closes",
+      "controls": null,
+      "expanded": "false",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    },
+    {
+      "label": "repeat 1 open",
+      "controls": "dw-account-popover",
+      "expanded": "true",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 1,
+      "targetCount": 1
+    },
+    {
+      "label": "repeat 1 closed",
+      "controls": null,
+      "expanded": "false",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    },
+    {
+      "label": "repeat 2 open",
+      "controls": "dw-account-popover",
+      "expanded": "true",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 1,
+      "targetCount": 1
+    },
+    {
+      "label": "repeat 2 closed",
+      "controls": null,
+      "expanded": "false",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    },
+    {
+      "label": "repeat 3 open",
+      "controls": "dw-account-popover",
+      "expanded": "true",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 1,
+      "targetCount": 1
+    },
+    {
+      "label": "repeat 3 closed",
+      "controls": null,
+      "expanded": "false",
+      "focused": true,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    },
+    {
+      "label": "outside click closes",
+      "controls": null,
+      "expanded": "false",
+      "focused": false,
+      "name": "演示身份与退出",
+      "popovers": 0,
+      "targetCount": 0
+    }
+  ]
+}

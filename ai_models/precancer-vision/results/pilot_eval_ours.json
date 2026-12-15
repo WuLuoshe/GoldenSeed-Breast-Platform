@@ -1,0 +1,246 @@
+{
+  "weights": "runs\\yolo\\ours\\weights\\best.pt",
+  "split": "test",
+  "per_image": [
+    {
+      "file": "Normal_1-115.jpg",
+      "class": "Normal",
+      "n_gt": 0,
+      "n_pred": 0,
+      "mean_best_iou": null,
+      "hit50": 0
+    },
+    {
+      "file": "OCA_5-152.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.7783412096336402,
+      "hit50": 1
+    },
+    {
+      "file": "OCA_5-165.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OCA_5-166.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.6176361567798675,
+      "hit50": 1
+    },
+    {
+      "file": "OCA_5-39.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.48437521644246573,
+      "hit50": 0
+    },
+    {
+      "file": "OCA_5-52.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 2,
+      "mean_best_iou": 0.5607935840473596,
+      "hit50": 1
+    },
+    {
+      "file": "OCA_5-55.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.4995467927081914,
+      "hit50": 0
+    },
+    {
+      "file": "OCA_5-57.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OCA_5-84.jpg",
+      "class": "OCA",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLK_2-118.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLK_2-131.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLK_2-133.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLK_2-137.jpg",
+      "class": "OLK",
+      "n_gt": 2,
+      "n_pred": 1,
+      "mean_best_iou": 0.010687865973807087,
+      "hit50": 0
+    },
+    {
+      "file": "OLK_2-165.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.6144425756685383,
+      "hit50": 1
+    },
+    {
+      "file": "OLK_2-221.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 4,
+      "mean_best_iou": 0.833060304231368,
+      "hit50": 1
+    },
+    {
+      "file": "OLK_2-238.jpg",
+      "class": "OLK",
+      "n_gt": 3,
+      "n_pred": 1,
+      "mean_best_iou": 0.21583754023454196,
+      "hit50": 1
+    },
+    {
+      "file": "OLK_2-27.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 5,
+      "mean_best_iou": 0.42278672202739387,
+      "hit50": 0
+    },
+    {
+      "file": "OLK_2-50.jpg",
+      "class": "OLK",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLP_3-246.jpg",
+      "class": "OLP",
+      "n_gt": 2,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLP_3-261.jpg",
+      "class": "OLP",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OLP_3-287.jpg",
+      "class": "OLP",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.7198274650023851,
+      "hit50": 1
+    },
+    {
+      "file": "OLP_3-75.jpg",
+      "class": "OLP",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.42431433772045135,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-113.jpg",
+      "class": "OSF",
+      "n_gt": 2,
+      "n_pred": 1,
+      "mean_best_iou": 0.43807140851920573,
+      "hit50": 1
+    },
+    {
+      "file": "OSF_4-122.jpg",
+      "class": "OSF",
+      "n_gt": 2,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-19.jpg",
+      "class": "OSF",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-2.jpg",
+      "class": "OSF",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-202.jpg",
+      "class": "OSF",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-211.jpg",
+      "class": "OSF",
+      "n_gt": 1,
+      "n_pred": 0,
+      "mean_best_iou": 0.0,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-33.jpg",
+      "class": "OSF",
+      "n_gt": 2,
+      "n_pred": 1,
+      "mean_best_iou": 0.056263298276677795,
+      "hit50": 0
+    },
+    {
+      "file": "OSF_4-34.jpg",
+      "class": "OSF",
+      "n_gt": 1,
+      "n_pred": 1,
+      "mean_best_iou": 0.12734057740230936,
+      "hit50": 0
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "staffInvalid": [
+    "登录失败，请检查演示账号与密码后重试。"
+  ],
+  "staffSuccess": "http://127.0.0.1:4176/doctor/workspace",
+  "drawerAt320": true,
+  "patientSuccess": "http://127.0.0.1:4176/patient/workspace"
+}

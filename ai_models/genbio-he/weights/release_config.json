@@ -1,0 +1,44 @@
+{
+  "variant": "first_hint_agreement",
+  "columns": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "center": [
+    3.0928067749740165,
+    0.7311139205412502,
+    3.866530671250075,
+    0.5
+  ],
+  "scale": [
+    1.0830595455106247,
+    0.5953509574809899,
+    7.3247202629512165,
+    0.5
+  ],
+  "coefficients": [
+    0.9317623034317626,
+    0.1695726707674517,
+    0.9157887144247063,
+    0.11015659460061598
+  ],
+  "intercept": -0.13646296562618682,
+  "threshold": -1.5817411489358988,
+  "baseline_threshold": 2.2901880822331764,
+  "weights_sha256": [
+    "7d01d994fea55d1f0ad0504b1a6118431c4834627d36a8ba6b7eb4de8b3dd62c",
+    "7aaad41ee728c6c413c385a0be3b9713a4d6e4b64974d7f9c9c301be09fd590f",
+    "145e237c12c0af20fd68ab86dfac43bedf23dbbcb8c01312c80bbc9e44d18308"
+  ],
+  "reference_sha256": [
+    "9095db9fd02f79c0e8936d48ece27a89fec2071d08f8f7c784f189279da35cf6",
+    "a65f3717be0ba4d3c48b4cd1d873f567a4720ae7e57b91f4511b7b3cbfe15384",
+    "0b8c8d7e7d85ec4490a96c418e67e321cc71688de298cbf8d68366c41619b8dc"
+  ],
+  "thresholds": {
+    "1": -1.5817411489358988
+  },
+  "release_budget": "1"
+}
