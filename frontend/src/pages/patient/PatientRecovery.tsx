@@ -206,7 +206,7 @@ export function PatientFollowup() {
                 </label>
                 <label>
                   上肢活动情况
-                  <select name="swallowing" required>
+                  <select name="upper_limb" required>
                     <option>正常</option>
                     <option>轻微不适</option>
                     <option>明显困难</option>
@@ -243,7 +243,7 @@ export function PatientFollowup() {
                   <p>
                     进食 · {item.eating}
                     <br />
-                    上肢活动 · {item.swallowing}
+                    上肢活动 · {item.upper_limb}
                   </p>
                   {item.notes && <p>{item.notes}</p>}
                   <span className="pt-tag">

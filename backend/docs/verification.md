@@ -7,7 +7,7 @@
 | SQLite 迁移 | `upgrade head → downgrade base → upgrade head` 通过。 |
 | PostgreSQL 迁移与权限 | `upgrade head → downgrade base → upgrade head` 通过。应用账号可追加和查询审计，拒绝 UPDATE、DELETE、TRUNCATE；迁移账号在触发器生效时也不能直接改删。 |
 | 自动化测试 | 7 项通过：RBAC/病例归属；幂等、重复领取与取消；超时、重试与过期租约；撤回同意、大小与速率限制；布尔规则及不可覆盖版本；问卷类型与版本；追加审计和事务回滚。 |
-| 公开影像 | 内置公开解剖图和一张公开 SMART-OM 口腔病灶样本分别验证了上传、对象回读、任务终态、质检持久化、访问审计和同意 ID 审计。来源与证据编号见 [公开样本](public-fixture.md)。 |
+| 公开影像 | 内置公开解剖插图用于验证上传、对象回读与数据流；AI 阅片与 OCR 页面使用明确标注的 Mock 素材。说明见 [公开样本](public-fixture.md)。 |
 | 模拟病例 | SQLite 和 PostgreSQL 均通过三条病例，分别为常规/召回、优先/监测、紧急/治疗后随访。验证曝光拒绝与补拍、纵向比较、专科改判、结构化导出和随访完成。 |
 | Provider 切换 | 本地默认与院内模拟分别跑通全部三个病例；推理审计记录了各自来源。 |
 | Docker Compose | WSL2 内的 Docker Engine 29.1.3 与 Compose 2.40.3 通过配置、镜像构建和 `up --build --wait`。真实 PostgreSQL 17.11、Redis 7、Celery worker/beat 和 MinIO 上跑通两种 Provider 的三病例演示、公开插图和 SMART-OM 样本。 |

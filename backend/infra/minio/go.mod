@@ -1,4 +1,4 @@
-module oral-care.local/minio-build
+module breastcare.local/minio-build
 
 go 1.24.0
 

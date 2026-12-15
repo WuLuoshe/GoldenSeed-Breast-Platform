@@ -4,11 +4,11 @@ FROM golang:1.25-alpine AS build
 # Public container tags and release binaries are no longer served upstream.
 WORKDIR /verify
 COPY go.mod go.sum ./
-RUN --mount=type=secret,id=oral_build_ca \
-    if [ -s /run/secrets/oral_build_ca ]; then \
-        cat /etc/ssl/certs/ca-certificates.crt /run/secrets/oral_build_ca > /tmp/oral-build-ca.pem; \
-        export SSL_CERT_FILE=/tmp/oral-build-ca.pem; \
-        trap 'rm -f /tmp/oral-build-ca.pem' EXIT; \
+RUN --mount=type=secret,id=breastcare_build_ca \
+    if [ -s /run/secrets/breastcare_build_ca ]; then \
+        cat /etc/ssl/certs/ca-certificates.crt /run/secrets/breastcare_build_ca > /tmp/breastcare-build-ca.pem; \
+        export SSL_CERT_FILE=/tmp/breastcare-build-ca.pem; \
+        trap 'rm -f /tmp/breastcare-build-ca.pem' EXIT; \
     fi; \
     export GOTOOLCHAIN=local CGO_ENABLED=0 GOMAXPROCS=2; \
     go mod download github.com/minio/minio && \

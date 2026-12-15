@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  MOCK_BENIGN_PATIENT_ID,
   MOCK_MALIGNANT_PATIENT_ID,
   MOCK_PENDING_PATIENT_ID,
   applyMockEvent,
@@ -19,6 +20,18 @@ describe('答辩演示兜底数据', () => {
     expect(workflow.profile.management_stage).toBe('stage3_followup')
     expect(workflow.events.length).toBeGreaterThan(0)
     expect(workflow.timeline.followups.length).toBeGreaterThan(0)
+  })
+
+  it('模拟档案使用后端的 pCR 枚举和 0 至 1 的复发风险评分', () => {
+    expect(getMockWorkflow(MOCK_MALIGNANT_PATIENT_ID).profile).toMatchObject({
+      pcr_response: 'non_pCR', recurrence_risk_score: 0.62
+    })
+    expect(getMockWorkflow(MOCK_BENIGN_PATIENT_ID).profile).toMatchObject({
+      pcr_response: 'not_applicable', recurrence_risk_score: 0.18
+    })
+    expect(getMockWorkflow(MOCK_PENDING_PATIENT_ID).profile).toMatchObject({
+      pcr_response: 'not_applicable', recurrence_risk_score: null
+    })
   })
 
   it('拒绝未登记的患者 ID', () => {

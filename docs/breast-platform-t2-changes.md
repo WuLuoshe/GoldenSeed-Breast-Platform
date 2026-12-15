@@ -90,3 +90,26 @@
 前期 WSI 集成验收记录：本地 Windows 环境中，后端 pytest 65 项通过，另有两条依赖弃用警告。前端 Vitest 164 项通过，类型检查和生产构建通过。当时 Edge 已运行[良恶性医患流程](../frontend/e2e/breast-workflow-checks.cjs)和[阅片回归](../frontend/e2e/wsi-workflow-checks.cjs)，包括刷新重试只写入一次、跨角色删除权限和时间线同步。GenBio-HE 前期接入记录为后端 pytest 69 项通过、前端 Vitest 170 项通过、构建及本机 RTX 5060 GPU 对 `normal_108.tif` 的 API 推理全链路实测；阳性原图及 BCNB 外测仍待完成，详见 [GenBio-HE 模型接入说明](breast-genbio-he.md)。
 
 阅片实测使用虚构患者和 CAMELYON16 的 normal_108.tif；人工框选没有临床含义，未验证 ACROBAT、BCNB 完整切片。患者本人仍可在共享时间线查看人工标注坐标，但不能直接打开工作人员阅片接口。
+
+## 第 4 棒 T3 平台接入与独立验证
+
+杨人杰的前期分流通过 `POST /v1/patients/{pid}/breast-triage` 接收影像描述和已保存的受体字段。BI-RADS 6 已纳入高风险特征并单独提示核对病理。页面列出规则、证据、概率、模拟标记及 CBIS、CMMD 可用性。医生可把倾向良性预填为良性，可疑和不确定预填为待定。预填仅影响分流选项与摘要草稿，医生手动确认分流后才保存。
+
+朱益铮的报告对比通过 `POST /v1/patients/{pid}/pcr-compare` 复用 breast-pcr 的字段比较与输出协议。带限定符的百分比保留原值，术后独有字段单列，接口不写入 pcr_response。工作人员可查询 `GET /v1/breast-pcr/status`。对比接口按患者归属授权，第二阶段页面沿用现有菜单权限，筛查员没有第二阶段菜单。表格基线仅有合成数据和单元测试验证，117+333 例真实数据仍待授权，未开展真实训练和独立外测，指标返回 null。
+
+刘佳旋的报告文字提取通过 `POST /v1/workflow/report-fields` 返回原有字段、推导分型及依据、病理类型、分级、TNM、推导分期和部分原文。请使用“ER：阳性 90%”格式。图片识别仍在独立模块 breast-report-ocr。医生或管理员本人核对后，页面重读档案并检查更新时间，使用现有全量 `PUT /v1/patients/{pid}/breast-profile` 合并非空受体状态、明确百分比和分型。未识别值、弱阳性状态、区间和限定百分比不直接覆盖相应字段。分型优先采用报告原文。其他档案字段保留，筛查员只读。读取与写入之间没有服务端原子版本检查。
+
+本地模拟会话使用固定分流示例、简化文本对比和文字提取，不执行模型推理或服务器写入。
+
+### 本轮执行记录
+
+- backend 运行 `.\.venv\Scripts\python.exe -m pytest --basetemp .\runtime\pytest-tmp -q`，81 项通过，另有 OpenTelemetry 和 Starlette TestClient 两条弃用警告。单独复跑 `tests/test_wsi_routes.py::test_openapi_snapshot` 通过。
+- ai_models/breast-pcr 通过 uv 独立环境加载 requirements.txt 与 pytest，运行 `python -m pytest -q -p no:cacheprovider --basetemp ../../backend/runtime/pcr-test-t3`，12 项通过。默认临时目录首次报 WinError 5，改用独立测试目录后通过。
+- frontend 运行 `npm run typecheck`、`npx vitest run`、`npm run build`，退出码均为 0。Vitest 共 18 个测试文件、189 项通过。
+- 本轮覆盖后端接口、前端单元测试、静态组件渲染和生产构建。未进行浏览器端到端操作、图片 OCR 或临床性能验证。各模块测试数独立记录，不作为模型性能指标。
+
+## 第 5 棒 T4 防质疑封板与双路线彩排
+
+- **口腔残留清理与数据契约对齐**：移除孤立组件 `oralParticles.ts` 与测试 `oralParticles.test.ts`；将脱链旧页及接口模型 `patientApi.ts`、`PatientProfile.tsx`、`PatientRecovery.tsx` 中的残留字段替换为 `family_history` / `upper_limb`；在 `mockDemoData.ts` 中将 `pcr_response` 对齐 `not_applicable` / `non_pCR`、模拟复发风险分对齐 `0.62` / `0.18`；`TriageDecisionCard.tsx` 新增 `triageReceptors()` 过滤空字符串与 `null`。
+- **文档与防质疑口径收口**：同步重写 [答辩演示操作手册](答辩演示操作手册.md) 以对齐真实 SQLite 持久化、分流提示、WSI、OCR 落库及 pCR 对比操作路径；新增 [答辩防质疑与指标口径清单](答辩防质疑与指标口径清单.md) 明确五大模块的独立指标边界与软件闭环口径。
+- **真实前后端双路线端到端彩排**：新增 [baton5-rehearsal.cjs](../frontend/e2e/baton5-rehearsal.cjs)，在独立临时 SQLite 与 `VITE_DEMO_FALLBACK=false` 下完成良性路线、恶性路线（含 GenBio-HE 健康检查、WSI 多倍率浏览与人工标注、OCR 写入与持久化、pCR 限定符对比、患者打卡与医生复评、页面刷新与全新会话重登持久化）及 12 个核心路由渲染文案零口腔扫描，与 `breast-workflow-checks.cjs`、`wsi-workflow-checks.cjs` 一并全过且 0 浏览器/控制台报错。

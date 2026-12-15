@@ -236,12 +236,7 @@ export default function Stage2() {
         {clinician && eventForm('treatment', '恶性肿瘤诊疗方案')}
         {treatmentRecords.length ? treatmentRecords.map(eventCard) : <p>暂无诊疗记录。</p>}
       </Panel>
-      <Panel title="新辅助治疗 pCR 对比">
-        <p>pCR 对比视图为预留位，后续接入治疗前后影像与病理结果。</p>
-        <button className="button button-secondary" disabled>
-          查看 pCR 对比（预留）
-        </button>
-      </Panel>
+      {!patientRole && <ReportComparison key={patientId + (profile.updated_at ?? '')} />}
       {!patientRole && <Panel title="WSI 切片">
         <p>可查看公开切片，人工标注将关联当前档案。</p>
         <Link className="button button-secondary" to={patientBase + 'viewer'}>
@@ -251,6 +246,94 @@ export default function Stage2() {
       <Stage3Entry />
     </>
   )
+}
+
+const common = {
+  er_status: 'ER 状态', er_percent: 'ER（%）', pr_status: 'PR 状态', pr_percent: 'PR（%）',
+  her2_status: 'HER2', ki67_percent: 'Ki-67（%）', molecular_subtype: '分子分型',
+  ct_stage: '临床 cT', cn_stage: '临床 cN', grade: '组织学分级', neoadjuvant_regimen: '新辅助方案'
+}
+const postOnly = {
+  ypT: '术后 ypT', ypN: '术后 ypN', mp_grade: 'Miller-Payne 分级',
+  rcb_grade: 'RCB 分级', response_text: '缓解评价'
+}
+type PostRow = { field: string; label: string; post: string | number | null }
+type Comparison = {
+  rows: (PostRow & { baseline: string | number | null; change: string; note: string })[]
+  post_only: PostRow[]
+  disclaimer: string
+}
+
+function ReportComparison() {
+  const { patientId, profile, patientBase } = useWorkflow()
+  const [result, setResult] = useState<Comparison>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [example, setExample] = useState(false)
+  const initial = Object.fromEntries(Object.entries(profile)
+    .filter(([key, value]) => Object.hasOwn(common, key) && value != null)
+    .map(([key, value]) => [key, String(value)]))
+  const [baseline, setBaseline] = useState<Record<string, string>>(initial)
+  const [post, setPost] = useState<Record<string, string>>({})
+
+  async function compare(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const clean = (fields: Record<string, string>) => Object.fromEntries(
+      Object.entries(fields).filter(([, value]) => value.trim()))
+    setLoading(true)
+    setError('')
+    setResult(undefined)
+    try {
+      setResult(await breastApi<Comparison>('/patients/' + patientId + '/pcr-compare', 'POST',
+        { baseline: clean(baseline), post: clean(post) }))
+    } catch (failure) {
+      setError((failure as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <Panel title="新辅助治疗报告前后字段对比">
+    <p>仅供医生复核，不预测 pCR，不写入缓解结论。百分比可保留 &lt;、&gt;、≤、≥ 限定符。</p>
+    <form className="pt-form" onSubmit={compare} onChange={() => setResult(undefined)}>
+      <fieldset disabled={loading}>
+        <button type="button" className="button button-secondary" onClick={() => {
+          setExample(!example)
+          setResult(undefined)
+          setError('')
+          setBaseline(example ? initial : { er_status: 'positive', er_percent: '80%', her2_status: '1+', ki67_percent: '30%' })
+          setPost(example ? {} : { er_status: 'positive', er_percent: '60%', her2_status: '1+', ki67_percent: '<10%',
+            ypT: 'ypT1', ypN: 'ypN0', mp_grade: '4', rcb_grade: 'RCB-I', response_text: '示例，待复核' })
+        }}>{example ? '恢复档案基线并清空术后字段' : '填入示例对比字段'}</button>
+        {example && <p>正在使用虚构示例。</p>}
+        {Object.entries(common).map(([key, label]) => <div className="pt-form-grid" key={key}>
+          <label>基线 · {label}<input value={baseline[key] ?? ''} maxLength={key === 'neoadjuvant_regimen' ? 500 : 100}
+            onChange={e => setBaseline({ ...baseline, [key]: e.target.value })} /></label>
+          <label>术后 / 复查 · {label}<input value={post[key] ?? ''} maxLength={key === 'neoadjuvant_regimen' ? 500 : 100}
+            onChange={e => setPost({ ...post, [key]: e.target.value })} /></label>
+        </div>)}
+        <div className="pt-form-grid">{Object.entries(postOnly).map(([key, label]) =>
+          <label key={key}>{label}<input value={post[key] ?? ''} maxLength={key === 'response_text' ? 500 : 100}
+            onChange={e => setPost({ ...post, [key]: e.target.value })} /></label>)}</div>
+      </fieldset>
+      <button className="button" disabled={loading || !Object.values(post).some(value => value.trim())}>
+        {loading ? '对比中…' : '对比报告字段'}
+      </button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {result && <div style={{ overflowX: 'auto', overflowWrap: 'anywhere' }}>
+      <p>{result.disclaimer}</p>
+      <table><thead><tr><th>字段</th><th>基线</th><th>术后 / 复查</th><th>变化与说明</th></tr></thead>
+        <tbody>{result.rows.map(row => <tr key={row.field}>
+          <th>{row.label}</th><td>{row.baseline ?? '—'}</td><td>{row.post ?? '—'}</td><td>{row.change} {row.note}</td>
+        </tr>)}
+        {result.post_only.map(row => <tr key={row.field}>
+          <th>{row.label}</th><td>不适用</td><td>{row.post ?? '—'}</td><td>术后独有，仅展示</td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
+    <Link to={patientBase + 'profile'}>查看临床档案</Link>
+  </Panel>
 }
 
 function Stage3Entry() {

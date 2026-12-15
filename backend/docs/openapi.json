@@ -7411,6 +7411,300 @@
         }
       }
     },
+    "/v1/breast-pcr/status": {
+      "get": {
+        "tags": [
+          "breast pCR"
+        ],
+        "summary": "Pcr Status",
+        "operationId": "pcr_status_v1_breast_pcr_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PcrStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Request body timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business precondition or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/patients/{pid}/pcr-compare": {
+      "post": {
+        "tags": [
+          "breast pCR"
+        ],
+        "summary": "Pcr Compare",
+        "operationId": "pcr_compare_v1_patients__pid__pcr_compare_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__breast_pcr_routes__CompareIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Role denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Object not accessible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Request body timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business precondition or version conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Unsupported image type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -9913,7 +10207,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CompareIn"
+                "$ref": "#/components/schemas/app__contracts__CompareIn"
               }
             }
           }
@@ -11794,6 +12088,176 @@
         ],
         "title": "AuditOut"
       },
+      "BaselineFields": {
+        "properties": {
+          "er_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Er Status"
+          },
+          "er_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^\\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\\s*(?:100(?:\\.0+)?|[0-9]{1,2}(?:\\.[0-9]+)?)\\s*%?\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Er Percent"
+          },
+          "pr_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Status"
+          },
+          "pr_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^\\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\\s*(?:100(?:\\.0+)?|[0-9]{1,2}(?:\\.[0-9]+)?)\\s*%?\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Percent"
+          },
+          "her2_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Her2 Status"
+          },
+          "ki67_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^\\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\\s*(?:100(?:\\.0+)?|[0-9]{1,2}(?:\\.[0-9]+)?)\\s*%?\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ki67 Percent"
+          },
+          "molecular_subtype": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Molecular Subtype"
+          },
+          "ct_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ct Stage"
+          },
+          "cn_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cn Stage"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "number",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "neoadjuvant_regimen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neoadjuvant Regimen"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BaselineFields"
+      },
       "BreastProfileIn": {
         "properties": {
           "lesion_nature": {
@@ -12578,38 +13042,113 @@
         ],
         "title": "Change"
       },
-      "CompareIn": {
+      "CompareOut": {
         "properties": {
-          "baseline_image_id": {
+          "patient_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Baseline Image Id"
+            "title": "Patient Id"
           },
-          "followup_image_id": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CompareRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "post_only": {
+            "items": {
+              "$ref": "#/components/schemas/PostRow"
+            },
+            "type": "array",
+            "title": "Post Only"
+          },
+          "disclaimer": {
             "type": "string",
-            "format": "uuid",
-            "title": "Followup Image Id"
-          },
-          "lesion_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lesion Id"
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Disclaimer"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "baseline_image_id",
-          "followup_image_id"
+          "patient_id",
+          "rows",
+          "post_only",
+          "disclaimer"
         ],
-        "title": "CompareIn"
+        "title": "CompareOut"
+      },
+      "CompareRow": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Field"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "post": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "change": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Change"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1100,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "post",
+          "baseline",
+          "change",
+          "note"
+        ],
+        "title": "CompareRow"
       },
       "Comparison": {
         "properties": {
@@ -13655,7 +14194,8 @@
                   "4A",
                   "4B",
                   "4C",
-                  "5"
+                  "5",
+                  "6"
                 ]
               },
               {
@@ -14822,6 +15362,33 @@
         ],
         "title": "PatientSummary"
       },
+      "PcrStatus": {
+        "properties": {
+          "compare_ready": {
+            "type": "boolean",
+            "const": true,
+            "title": "Compare Ready",
+            "default": true
+          },
+          "tabular_baseline": {
+            "type": "string",
+            "title": "Tabular Baseline",
+            "default": "仅通过合成数据和单元测试验证"
+          },
+          "real_data": {
+            "type": "string",
+            "title": "Real Data",
+            "default": "117+333 例真实数据待授权，训练与独立外测待完成"
+          },
+          "metrics": {
+            "type": "null",
+            "title": "Metrics"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PcrStatus"
+      },
       "PlanTask": {
         "properties": {
           "title": {
@@ -14888,6 +15455,286 @@
           "username"
         ],
         "title": "PortalAccountOut"
+      },
+      "PostFields": {
+        "properties": {
+          "er_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Er Status"
+          },
+          "er_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^\\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\\s*(?:100(?:\\.0+)?|[0-9]{1,2}(?:\\.[0-9]+)?)\\s*%?\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Er Percent"
+          },
+          "pr_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Status"
+          },
+          "pr_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^\\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\\s*(?:100(?:\\.0+)?|[0-9]{1,2}(?:\\.[0-9]+)?)\\s*%?\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Percent"
+          },
+          "her2_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Her2 Status"
+          },
+          "ki67_percent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^\\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\\s*(?:100(?:\\.0+)?|[0-9]{1,2}(?:\\.[0-9]+)?)\\s*%?\\s*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ki67 Percent"
+          },
+          "molecular_subtype": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Molecular Subtype"
+          },
+          "ct_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ct Stage"
+          },
+          "cn_stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cn Stage"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "number",
+                "maximum": 3.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grade"
+          },
+          "neoadjuvant_regimen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neoadjuvant Regimen"
+          },
+          "ypT": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ypt"
+          },
+          "ypN": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ypn"
+          },
+          "mp_grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "number",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mp Grade"
+          },
+          "rcb_grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rcb Grade"
+          },
+          "response_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PostFields"
+      },
+      "PostRow": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Field"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "post": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "label",
+          "post"
+        ],
+        "title": "PostRow"
       },
       "Quality": {
         "properties": {
@@ -15025,7 +15872,8 @@
           "er": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -15036,7 +15884,8 @@
           "er_percent_raw": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -15047,7 +15896,8 @@
           "pr": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -15058,7 +15908,8 @@
           "pr_percent_raw": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -15069,7 +15920,8 @@
           "her2": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -15080,7 +15932,8 @@
           "ki67_raw": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
@@ -15091,13 +15944,106 @@
           "report_molecular_subtype": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"
               }
             ],
             "title": "Report Molecular Subtype"
+          },
+          "derived_subtype": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Derived Subtype"
+          },
+          "subtype_reason": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subtype Reason"
+          },
+          "subtype_source": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Subtype Source"
+          },
+          "pathology_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pathology Type"
+          },
+          "histologic_grade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Histologic Grade"
+          },
+          "tnm_t": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tnm T"
+          },
+          "tnm_n": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tnm N"
+          },
+          "tnm_m": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tnm M"
+          },
+          "clinical_stage": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Clinical Stage"
+          },
+          "evidence": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "propertyNames": {
+              "maxLength": 200
+            },
+            "type": "object",
+            "maxProperties": 10,
+            "title": "Evidence"
           }
         },
         "additionalProperties": false,
@@ -15109,7 +16055,17 @@
           "pr_percent_raw",
           "her2",
           "ki67_raw",
-          "report_molecular_subtype"
+          "report_molecular_subtype",
+          "derived_subtype",
+          "subtype_reason",
+          "subtype_source",
+          "pathology_type",
+          "histologic_grade",
+          "tnm_t",
+          "tnm_n",
+          "tnm_m",
+          "clinical_stage",
+          "evidence"
         ],
         "title": "ReportFields"
       },
@@ -16426,6 +17382,56 @@
           "profile"
         ],
         "title": "WorkflowPatient"
+      },
+      "app__breast_pcr_routes__CompareIn": {
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/BaselineFields"
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostFields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "baseline",
+          "post"
+        ],
+        "title": "CompareIn"
+      },
+      "app__contracts__CompareIn": {
+        "properties": {
+          "baseline_image_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Baseline Image Id"
+          },
+          "followup_image_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Followup Image Id"
+          },
+          "lesion_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesion Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "baseline_image_id",
+          "followup_image_id"
+        ],
+        "title": "CompareIn"
       }
     },
     "securitySchemes": {

@@ -79,6 +79,14 @@ RULES: list[dict[str, Any]] = [
         ),
     },
     {
+        "rule_id": "R_birads_6",
+        "direction": SUSPICIOUS,
+        "label": "BI-RADS 6 类",
+        "rationale": "请医生核对既有病理结论，模型概率不能替代病理报告。",
+        "weight": 1.0,
+        "match": lambda r: _lesion(r).get("birads") == "6",
+    },
+    {
         "rule_id": "R07_birads_4c_5",
         "direction": SUSPICIOUS,
         "label": "BI-RADS 4C/5 类",

@@ -188,3 +188,12 @@ def test_index_states(system, monkeypatch, tmp_path):
         assert "缺失" in body["note"] and state in body["note"]
         assert body["cmmd_entries"] == count and body["cmmd_available"] == bool(count)
         assert body["source"] == ("public" if count else "synthetic_fallback")
+
+
+def test_birads_six_requires_pathology_review(system):
+    client, actors = system
+    pid = _make_patient(client, actors)
+    res = _triage(client, actors, pid, {"lesion": {"birads": "6"}})
+    assert res.status_code == 200, res.text
+    assert res.json()["suggestion"] == "suspicious"
+    assert any(hit["rule_id"] == "R_birads_6" for hit in res.json()["rule_hits"])

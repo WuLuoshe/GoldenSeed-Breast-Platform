@@ -29,6 +29,7 @@ from .tasks import comparable, enqueue, image_allowed, passed, task_output, tria
 from .wsi_routes import router as wsi_router
 from .breast_triage.routes import router as triage_router
 from .breast_routes import router as breast_router
+from .breast_pcr_routes import router as pcr_router
 from .breast_workflow import router as breast_workflow_router
 from .ct_routes import router as ct_router
 from .v1_routes import router as v1_router
@@ -53,6 +54,7 @@ app.include_router(breast_router)
 app.include_router(wsi_router)
 app.include_router(triage_router)
 app.include_router(breast_workflow_router)
+app.include_router(pcr_router)
 All = Annotated[Actor, Depends(roles("screener","clinician","admin"))]
 ImageReaders = Annotated[Actor, Depends(roles("screener","clinician","admin","patient"))]
 Capture = Annotated[Actor, Depends(roles("screener","admin"))]

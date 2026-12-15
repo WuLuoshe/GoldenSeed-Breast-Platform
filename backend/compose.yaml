@@ -1,13 +1,13 @@
-name: oral-care
+name: breastcare-platform
 x-backend: &backend
-  image: oral-care-local:0.1.0
+  image: breastcare-local:0.1.0
   build: .
 x-runtime: &runtime
-  DATABASE_URL: postgresql+psycopg://oral_app:${POSTGRES_APP_PASSWORD:?Run python -m scripts.configure}@postgres:5432/oral
+  DATABASE_URL: postgresql+psycopg://breastcare_app:${POSTGRES_APP_PASSWORD:?Run python -m scripts.configure}@postgres:5432/breastcare
   BROKER_URL: redis://redis:6379/0
   STORAGE_BACKEND: minio
   MINIO_ENDPOINT: minio:9000
-  MINIO_ROOT_USER: ${MINIO_ROOT_USER:-oral-local}
+  MINIO_ROOT_USER: ${MINIO_ROOT_USER:-breastcare-local}
   MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python -m scripts.configure}
   INFERENCE_PROVIDER: ${INFERENCE_PROVIDER:-local_stub}
   OBJECT_MAP_KEY: ${OBJECT_MAP_KEY:-}
@@ -31,8 +31,8 @@ services:
     # JSONB error context and SQL statements can include private request data.
     command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     environment:
-      POSTGRES_DB: oral
-      POSTGRES_USER: oral_owner
+      POSTGRES_DB: breastcare
+      POSTGRES_USER: breastcare_owner
       POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?Run python -m scripts.configure}
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Run python -m scripts.configure}
     volumes:
@@ -40,7 +40,7 @@ services:
       - ./infra/postgres-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     networks: [backend]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U oral_owner -d oral"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U breastcare_owner -d breastcare"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -58,7 +58,7 @@ services:
     build: ./infra/minio
     command: ["server", "/data"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-oral-local}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-breastcare-local}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python -m scripts.configure}
     volumes: [objects:/data]
     networks: [backend]
@@ -68,7 +68,7 @@ services:
     command: ["python", "-m", "scripts.bootstrap"]
     environment:
       MINIO_ENDPOINT: minio:9000
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-oral-local}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-breastcare-local}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run python -m scripts.configure}
     volumes: [secrets:/secrets]
     networks: [backend]
@@ -78,7 +78,7 @@ services:
     <<: *backend
     command: ["alembic", "upgrade", "head"]
     environment:
-      MIGRATION_DATABASE_URL: postgresql+psycopg://oral_owner:${POSTGRES_OWNER_PASSWORD:?Run python -m scripts.configure}@postgres:5432/oral
+      MIGRATION_DATABASE_URL: postgresql+psycopg://breastcare_owner:${POSTGRES_OWNER_PASSWORD:?Run python -m scripts.configure}@postgres:5432/breastcare
       OBJECT_MAP_KEY: ${OBJECT_MAP_KEY:-}
       OBJECT_MAP_KEY_FILE: /secrets/object-map
     volumes: [secrets:/secrets:ro]
@@ -120,7 +120,7 @@ services:
       redis: {condition: service_healthy}
   beat:
     <<: *backend
-    command: ["celery", "-A", "app.worker:celery", "beat", "--loglevel=INFO", "--schedule=/tmp/oral-beat"]
+    command: ["celery", "-A", "app.worker:celery", "beat", "--loglevel=INFO", "--schedule=/tmp/breastcare-beat"]
     environment:
       BROKER_URL: redis://redis:6379/0
     networks: [backend]

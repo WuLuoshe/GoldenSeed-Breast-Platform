@@ -10,9 +10,45 @@ import {
 import '../../styles/highlight-pages.css'
 import { canOpenTab } from '../../layouts/workflowConfig'
 import { useWorkflow } from '../../layouts/PatientLayout'
-import { breastApi } from '../../services/breastApi'
+import { breastApi, type BreastProfile } from '../../services/breastApi'
+
+export type Report = Record<
+  'er' | 'pr' | 'her2' | 'er_percent_raw' | 'pr_percent_raw' | 'ki67_raw' |
+  'report_molecular_subtype' | 'derived_subtype' | 'subtype_reason' | 'subtype_source' |
+  'pathology_type' | 'histologic_grade' | 'tnm_t' | 'tnm_n' | 'tnm_m' | 'clinical_stage',
+  string | null
+> & { evidence: Record<string, string> }
+
+export function reportUpdates(data: Report) {
+  const updates: Record<string, string | number> = {}
+  for (const key of ['er', 'pr'] as const) {
+    const value = data[key]
+    if (value === 'positive' || value === 'negative') updates[key + '_status'] = value
+  }
+  if (data.her2 && ['0', '1+', '2+', '3+'].includes(data.her2)) updates.her2_status = data.her2
+  for (const [key, raw] of Object.entries({
+    er_percent: data.er_percent_raw, pr_percent: data.pr_percent_raw, ki67_percent: data.ki67_raw
+  })) {
+    if (!raw || !/^\d+(?:\.\d+)?\s*%$/.test(raw)) continue
+    const value = Number(raw.slice(0, -1))
+    if (value <= 100) updates[key] = value
+  }
+  const subtype = data.report_molecular_subtype || data.derived_subtype
+  if (subtype && subtype !== 'unknown') updates.molecular_subtype = subtype
+  return updates
+}
+
+export function mergeReport(profile: BreastProfile, data: Report) {
+  const { lesion_nature, management_stage, birads, er_status, er_percent, pr_status,
+    pr_percent, her2_status, ki67_percent, molecular_subtype, pcr_response,
+    recurrence_risk_score, recurrence_risk_level, clinical_summary } = profile
+  return { lesion_nature, management_stage, birads, er_status, er_percent, pr_status,
+    pr_percent, her2_status, ki67_percent, molecular_subtype, pcr_response,
+    recurrence_risk_score, recurrence_risk_level, clinical_summary, ...reportUpdates(data) }
+}
 
 type OcrFields = {
+  report: Report
   er: string
   pr: string
   her2: string
@@ -25,13 +61,36 @@ export function OcrError({ error }: { error: string }) {
 }
 
 export default function Ocr() {
+  const { patientId, session } = useWorkflow()
+  return <ReportEditor key={patientId + session.role} />
+}
+
+function ReportEditor() {
   const [file, setFile] = useState<File | null>(null)
   const [extracting, setExtracting] = useState(false)
   const [text, setText] = useState('')
   const [fields, setFields] = useState<OcrFields | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const { session } = useWorkflow()
+  const { session, patientId, profile, busy, act, updateProfile } = useWorkflow()
+  const canSave = session.role === 'clinician' || session.role === 'admin'
+  const updates = fields ? Object.entries(reportUpdates(fields.report)) : []
+
+  async function save() {
+    if (!canSave || !fields || !updates.length || busy) return
+    if (!window.confirm('本人已核对患者 ' + patientId + ' 的报告原文，确认写入以下字段？\n' +
+      updates.map(([name, value]) => name + ' = ' + value).join('\n'))) return
+    const saved = await act(async () => {
+      const latest = await breastApi<BreastProfile>('/patients/' + patientId + '/breast-profile')
+      if (latest.updated_at !== profile.updated_at) throw new Error('档案已变更，请刷新并重新核对')
+      await updateProfile(mergeReport(latest, fields.report))
+    }, '医生本人已确认，核对字段已写入临床档案')
+    if (saved) {
+      setFields(null)
+      setMessage(session.localDemo || session.access_token.startsWith('demo-fallback-')
+        ? '本人已确认，仅保存到本地模拟档案。' : '医生本人已确认，核对字段已写入临床档案。')
+    }
+  }
   if (!canOpenTab(session.role, 'ocr')) return <OcrError error="无权限解析报告" />
 
   function pick(next?: File) {
@@ -54,12 +113,13 @@ export default function Ocr() {
     setExtracting(true)
     setFields(null)
     try {
-      const data = await breastApi<Record<string, string | null>>('/workflow/report-fields', 'POST', { text })
+      const data = await breastApi<Report>('/workflow/report-fields', 'POST', { text })
       const labels: Record<string, string> = { positive: '阳性', negative: '阴性', weak: '弱阳性' }
-      function receptor(key: string) {
-        return [labels[data[key] || ''], data[key + '_percent_raw']].filter(Boolean).join(' ') || '待核对'
+      function receptor(key: 'er' | 'pr') {
+        return [labels[data[key] || ''], data[key === 'er' ? 'er_percent_raw' : 'pr_percent_raw']].filter(Boolean).join(' ') || '待核对'
       }
       setFields({
+        report: data,
         er: receptor('er'),
         pr: receptor('pr'),
         her2: data.her2 && data.her2 !== 'unknown' ? data.her2 : '待核对',
@@ -80,7 +140,12 @@ export default function Ocr() {
         { label: 'PR 受体', value: fields.pr },
         { label: 'HER2', value: fields.her2 },
         { label: 'Ki-67 增殖指数', value: fields.ki67 },
-        { label: '分子分型', value: fields.subtype }
+        { label: '报告分子分型', value: fields.subtype },
+        { label: '规则推导分型', value: fields.report.derived_subtype },
+        { label: '病理类型', value: fields.report.pathology_type },
+        { label: '组织学分级', value: fields.report.histologic_grade },
+        { label: 'TNM', value: [fields.report.tnm_t, fields.report.tnm_n, fields.report.tnm_m].filter(Boolean).join(' ') },
+        { label: '推导临床分期', value: fields.report.clinical_stage }
       ]
     : []
 
@@ -148,6 +213,7 @@ export default function Ocr() {
             )}
           </div>
 
+          <p>当前平台默认解析粘贴报告文字；图片 OCR 见独立模块 breast-report-ocr。字段名后请加冒号。</p>
           <label>病理报告文字
             <textarea rows={5} maxLength={20000} disabled={extracting} value={text}
               onChange={event => {
@@ -159,7 +225,7 @@ export default function Ocr() {
           </label>
           <button type="button" className="button button-secondary" disabled={extracting}
             onClick={() => {
-              setText('ER 阳性 90%，PR 阳性 70%，HER2 1+，Ki-67 25%，分子分型 Luminal A')
+              setText('ER：阳性 90%，PR：阳性 70%，HER2：1+，Ki-67：10%，分子分型：Luminal A')
               setFields(null)
               setError('')
               setMessage('已填入示例文本，未读取所选文件。')
@@ -205,16 +271,23 @@ export default function Ocr() {
                   <div className="ocr-field-card" key={item.label}>
                     <div>
                       <span>{item.label}</span>
-                      <strong>{item.value}</strong>
+                      <strong>{item.value && item.value !== 'unknown' ? item.value : '待核对'}</strong>
                     </div>
                     <span className="ocr-field-tag">{text.trim() ? '文字解析' : '固定示例'}</span>
                   </div>
                 ))}
               </div>
+              <p>推导依据（{fields.report.subtype_source}）{fields.report.subtype_reason}</p>
+              {Object.entries(fields.report.evidence).map(([key, quote]) =>
+                <p key={key}>原文 · <q>{quote}</q></p>)}
               <div className="ocr-result-note">
                 <CheckCircle size={17} weight="fill" />
-                <span>预览结果未写入档案，请医生核对后在临床档案中录入。</span>
+                <span>预览未写入档案。分型优先采用报告原文，缺失时采用明确的推导结果。弱阳性、未知状态、区间及带限定符的百分比须另行复核。</span>
               </div>
+              {canSave ? <>
+                <p>拟更新字段 · {updates.map(([key, value]) => key + ' = ' + value).join('，') || '无可直接写入的字段'}</p>
+                <button className="button" disabled={busy || !updates.length} onClick={save}>核对并写入临床档案</button>
+              </> : <p>当前身份仅可查看，临床档案须由医生复核。</p>}
             </>
           ) : (
             <div className="ocr-results-empty" aria-live="polite">

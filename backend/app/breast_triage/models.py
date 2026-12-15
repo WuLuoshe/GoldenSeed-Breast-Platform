@@ -15,7 +15,7 @@ Margin = Literal["circumscribed", "microlobulated", "indistinct", "spiculated", 
 Calcification = Literal[
     "none", "typical_benign", "pleomorphic", "fine_linear_branching", "unknown"
 ]
-Birads = Literal["0", "1", "2", "3", "4A", "4B", "4C", "5"]
+Birads = Literal["0", "1", "2", "3", "4A", "4B", "4C", "5", "6"]
 ReceptorStatus = Literal["positive", "negative", "unknown"]
 Her2Status = Literal["0", "1+", "2+", "3+", "positive", "negative", "equivocal", "unknown"]
 

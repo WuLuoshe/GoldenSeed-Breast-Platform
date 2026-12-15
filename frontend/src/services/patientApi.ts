@@ -10,7 +10,7 @@ export type Profile = {
   symptoms: string
   smoking: string
   drinking: string
-  betel: string
+  family_history: string
   history: string
   selfDiagnosed: boolean
   diagnosisDate: string
@@ -59,7 +59,7 @@ export type RecoveryLog = {
   created: string
   pain: number
   eating: string
-  swallowing: string
+  upper_limb: string
   notes: string
   files: Attachment[]
   task: string | null

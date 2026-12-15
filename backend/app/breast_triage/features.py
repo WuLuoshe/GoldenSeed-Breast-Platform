@@ -37,7 +37,7 @@ FEATURE_NAMES = [
     "ki67_high",
 ]
 
-BIRADS_HIGH = {"4B", "4C", "5"}
+BIRADS_HIGH = {"4B", "4C", "5", "6"}
 HER2_POSITIVE = {"3+", "positive"}
 
 

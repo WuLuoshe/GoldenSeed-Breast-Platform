@@ -1,5 +1,6 @@
 """Local demo enrolment and authenticated patient/staff workflow persistence."""
 import base64
+import re
 import os
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import insert, select, update
 from .auth import Actor, issue_token, login, principal, rate_limit_login, STAFF_PASSWORDS
 from .contracts import PatientOut, Strict, Timeline
-from .breast_rules import extract
+from .breast_rules import extract, infer_stage, infer_subtype
 from .db import aware, engine, now, one, reserve_sqlite_write, uid
 from .domain import fail, owned_patient, patient_access, record
 from .schema_v1 import patient
@@ -36,14 +37,27 @@ class ReportText(Strict):
     text: Annotated[str, Field(min_length=1, max_length=20000)]
 
 
+ReportValue = Annotated[str, Field(max_length=200)]
+
+
 class ReportFields(Strict):
-    er: str | None
-    er_percent_raw: str | None
-    pr: str | None
-    pr_percent_raw: str | None
-    her2: str | None
-    ki67_raw: str | None
-    report_molecular_subtype: str | None
+    er: ReportValue | None
+    er_percent_raw: ReportValue | None
+    pr: ReportValue | None
+    pr_percent_raw: ReportValue | None
+    her2: ReportValue | None
+    ki67_raw: ReportValue | None
+    report_molecular_subtype: ReportValue | None
+    derived_subtype: ReportValue
+    subtype_reason: ReportValue
+    subtype_source: ReportValue
+    pathology_type: ReportValue | None
+    histologic_grade: ReportValue | None
+    tnm_t: ReportValue | None
+    tnm_n: ReportValue | None
+    tnm_m: ReportValue | None
+    clinical_stage: ReportValue
+    evidence: dict[ReportValue, ReportValue] = Field(max_length=10)
 
 
 class WorkflowIdentity(Strict):
@@ -68,10 +82,26 @@ class WorkflowPatient(Strict):
 async def preview_report_fields(data: ReportText, actor: Current):
     if actor.role not in {"clinician", "admin", "screener"}:
         fail(403, "FORBIDDEN", "Staff access required")
-    fields = extract(data.text)
-    return {key: fields.get(key) for key in (
-        "er", "er_percent_raw", "pr", "pr_percent_raw", "her2", "ki67_raw", "report_molecular_subtype"
+    try:
+        fields = extract(data.text)
+    except (ValueError, OverflowError):
+        fail(422, "VALIDATION_ERROR", "Invalid report value")
+    subtype, source, reason = infer_subtype(fields)
+    evidence = {}
+    for key, label in (("er", "ER"), ("pr", "PR"), ("her2", "HER2"),
+                       ("ki67", "Ki-?67"), ("report_molecular_subtype", "分子分型"),
+                       ("histologic_grade", "组织学分级")):
+        match = re.search(rf"(?<![A-Za-z]){label}\s*[:：][^，,；;\r\n]{{1,80}}", data.text)
+        if match:
+            evidence[key] = match.group()[:200]
+    result = {key: fields.get(key) for key in (
+        "er", "er_percent_raw", "pr", "pr_percent_raw", "her2", "ki67_raw",
+        "report_molecular_subtype", "pathology_type", "histologic_grade", "tnm_t", "tnm_n", "tnm_m"
     )}
+    if any(value and len(value) > 200 for value in result.values()):
+        fail(422, "VALIDATION_ERROR", "Report field too long")
+    return dict(result, derived_subtype=subtype, subtype_source=source, subtype_reason=reason,
+                clinical_stage=infer_stage(fields)[0], evidence=evidence)
 
 
 class DemoIn(Strict):
