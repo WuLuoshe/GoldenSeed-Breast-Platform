@@ -174,3 +174,17 @@ def test_suggestion_is_recorded_in_audit(system):
     audit = client.get(f"/v1/audit?target_id={pid}", headers=actors["admin"]).json()
     actions = {row["action"] for row in audit}
     assert "breast_triage_suggestion" in actions
+
+
+def test_index_states(system, monkeypatch, tmp_path):
+    monkeypatch.setenv("DATASETS_PUBLIC_DIR", str(tmp_path))
+    client, actors = system
+    path = tmp_path / "cmmd" / "series_index.json"
+    path.parent.mkdir()
+    for raw, state, count in [("{", "损坏", None), ("null", "格式错误", None),
+                              ("[]", "空索引", 0), ("[1]", "可用", 1)]:
+        path.write_text(raw, encoding="utf-8")
+        body = client.get("/v1/breast-triage/dataset-status", headers=actors["screener"]).json()
+        assert "缺失" in body["note"] and state in body["note"]
+        assert body["cmmd_entries"] == count and body["cmmd_available"] == bool(count)
+        assert body["source"] == ("public" if count else "synthetic_fallback")

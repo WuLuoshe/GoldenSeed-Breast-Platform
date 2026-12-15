@@ -57,6 +57,11 @@ def main():
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--watch-parent", action="store_true")
     args = parser.parse_args()
+    try:
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", args.port))
+    except OSError as exc:
+        raise SystemExit(f"Backend port {args.port} unavailable: {exc}") from exc
     stopped = threading.Event()
     root = Path(os.getenv("RUNTIME_DIR","runtime"))
     if os.name != "nt":
@@ -79,12 +84,12 @@ def main():
         env.setdefault(var,file.read_text(encoding="ascii").strip())
     env.setdefault("DATABASE_URL","sqlite+aiosqlite:///"+(root/"breastcare.db").resolve().as_posix())
     subprocess.run([sys.executable,"-m","alembic","upgrade","head"],env=env,check=True,stdin=subprocess.DEVNULL)
-    worker = subprocess.Popen([sys.executable,"-m","app.worker"],env=env,stdin=subprocess.DEVNULL)
-    api = subprocess.Popen([sys.executable,"-m","uvicorn","app.main:app","--host","127.0.0.1",
-                            "--port",str(args.port),"--loop","app.event_loop:new_loop",
-                            "--no-access-log","--no-proxy-headers"],env=env,stdin=subprocess.DEVNULL)
-    model = None
+    worker = api = model = None
     try:
+        worker = subprocess.Popen([sys.executable,"-m","app.worker"],env=env,stdin=subprocess.DEVNULL)
+        api = subprocess.Popen([sys.executable,"-m","uvicorn","app.main:app","--host","127.0.0.1",
+                                "--port",str(args.port),"--loop","app.event_loop:new_loop",
+                                "--no-access-log","--no-proxy-headers"],env=env,stdin=subprocess.DEVNULL)
         model = start_genbio(env, root)
         if args.watch_parent:
             def watch_parent():
@@ -97,7 +102,9 @@ def main():
                 model = None
             if stopped.wait(.25):
                 return
-        raise SystemExit(worker.returncode or api.returncode or 1)
+        code = worker.returncode or api.returncode or 1
+        print(f"Backend stopped: worker={worker.returncode}, api={api.returncode}", file=sys.stderr)
+        raise SystemExit(code)
     except KeyboardInterrupt:
         pass
     finally:
@@ -113,4 +120,8 @@ def main():
                 p.wait()
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        print(f"Database migration failed (exit {exc.returncode})", file=sys.stderr)
+        raise SystemExit(exc.returncode) from exc

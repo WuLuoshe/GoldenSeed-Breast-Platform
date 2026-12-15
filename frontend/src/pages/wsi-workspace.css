@@ -288,3 +288,25 @@
   stroke-width: 3;
   stroke-dasharray: 7 3;
 }
+
+@media (max-width: 480px) {
+  .wsi-ai, .wsi-ai li, .wsi-sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .wsi-ai ol, .wsi-marks, .wsi-ai label, .wsi-ai select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .wsi-page .wsi-ai button, .wsi-page .wsi-marks button,
+  .wsi-ai label, .wsi-ai input[type="range"], .wsi-ai select {
+    min-height: 44px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .wsi-ai input[type="range"] { width: 0; }
+  .wsi-ai li { gap: 8px; padding-block: 12px; }
+  .wsi-marks li, .wsi-draft { flex-wrap: wrap; gap: 10px; }
+  .wsi-marks li button:first-child { flex-basis: 130px; }
+}

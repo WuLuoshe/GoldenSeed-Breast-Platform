@@ -36,7 +36,35 @@ class ReportText(Strict):
     text: Annotated[str, Field(min_length=1, max_length=20000)]
 
 
-@router.post("/workflow/report-fields")
+class ReportFields(Strict):
+    er: str | None
+    er_percent_raw: str | None
+    pr: str | None
+    pr_percent_raw: str | None
+    her2: str | None
+    ki67_raw: str | None
+    report_molecular_subtype: str | None
+
+
+class WorkflowIdentity(Strict):
+    role: str
+    patient_id: UUID | None
+    demo: bool
+
+
+class DemoSession(WorkflowIdentity):
+    access_token: str
+    patient_id: UUID
+
+
+class WorkflowPatient(Strict):
+    id: UUID
+    age: int
+    sex: str
+    profile: PatientBreastProfileOut | BreastProfileOut
+
+
+@router.post("/workflow/report-fields", response_model=ReportFields)
 async def preview_report_fields(data: ReportText, actor: Current):
     if actor.role not in {"clinician", "admin", "screener"}:
         fail(403, "FORBIDDEN", "Staff access required")
@@ -50,7 +78,7 @@ class DemoIn(Strict):
     role: Literal['patient', 'clinician', 'screener']
     scenario: Literal['benign', 'malignant'] = 'benign'
 
-@router.post('/demo-session')
+@router.post('/demo-session', response_model=DemoSession)
 async def demo_session(data: DemoIn, request: Request):
     if os.getenv('LOCAL_WORKFLOW_DEMO') != '1' or request.client.host not in {'127.0.0.1', '::1'}:
         fail(403, 'FORBIDDEN', 'Local workflow demo is disabled')
@@ -61,7 +89,8 @@ async def demo_session(data: DemoIn, request: Request):
     async with engine.begin() as conn:
         templates = json.loads((Path(__file__).resolve().parents[2] / 'docs' / 'demo-cases-breast-v1.json').read_text(encoding='utf-8'))['cases']
         template = next(item['patient'] for item in templates if item['breast_profile']['lesion_nature'] == data.scenario)
-        query = select(patient).where(patient.c.is_simulated.is_(True), patient.c.age == template['age']).order_by(patient.c.created_at)
+        query = select(patient).where(patient.c.is_simulated.is_(True), patient.c.age == template['age'],
+                                      patient.c.sex == template['sex']).order_by(patient.c.created_at, patient.c.id)
         people = (await conn.execute(query)).mappings().all()
         person = next((item for item in people if item.risk_factors == template['risk_factors']), None)
         if not person:
@@ -75,14 +104,14 @@ async def demo_session(data: DemoIn, request: Request):
             token = await login(data.role, STAFF_PASSWORDS[data.role])
     return {'access_token': token, 'role': data.role, 'patient_id': person.id, 'demo': True}
 
-@router.get('/workflow/me')
+@router.get('/workflow/me', response_model=WorkflowIdentity)
 async def me(actor: Current):
     return {'role': actor.role, 'patient_id': actor.patient_id, 'demo': os.getenv('LOCAL_WORKFLOW_DEMO') == '1'}
 
-@router.get('/workflow/patients')
+@router.get('/workflow/patients', response_model=list[WorkflowPatient])
 async def patients(actor: Current):
     async with engine.begin() as conn:
-        rows = (await conn.execute(select(patient).where(patient.c.is_simulated.is_(True), *patient_access(actor)).order_by(patient.c.created_at))).mappings().all()
+        rows = (await conn.execute(select(patient).where(patient.c.is_simulated.is_(True), *patient_access(actor)).order_by(patient.c.created_at, patient.c.id))).mappings().all()
         result = []
         for person in rows:
             profile = await profile_with_birads(conn, person.id)
@@ -203,6 +232,8 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
         fail(403, 'FORBIDDEN', 'Only authorized doctors can maintain clinical plans')
     if data.kind in {"task_complete", "appointment_cancel"} and not data.related_id:
         fail(422, "VALIDATION_ERROR", "A related event is required")
+    if data.kind == "appointment" and not data.date:
+        fail(422, "VALIDATION_ERROR", "An appointment date is required")
     if data.tasks and (data.kind != "followup_plan" or not data.request_id):
         fail(422, "VALIDATION_ERROR", "Invalid follow-up request")
     if data.kind == 'document' and not data.content:
@@ -227,6 +258,16 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
             expected = {'appointment_cancel': 'appointment', 'feedback': 'followup_plan', 'task_complete': 'feedback'}
             if data.kind in expected and related.kind != expected[data.kind]:
                 fail(409, 'NOT_READY', 'Related event type does not match')
+        if data.kind == "appointment_cancel":
+            previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
+                workflow_event.c.kind == data.kind, workflow_event.c.detail["related_id"].as_string() == related.id)
+            if previous:
+                if (data.request_id and previous.author_id == actor.id
+                        and previous.detail.get("request_id") == str(data.request_id)
+                        and previous.title == data.title.strip()
+                        and previous.detail == data.model_dump(mode="json", exclude={"kind", "title", "tasks"})):
+                    return public_event(previous)
+                fail(409, "NOT_READY", "Appointment already cancelled")
         if data.kind == "task_complete":
             previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
                 workflow_event.c.kind == "task_complete", workflow_event.c.detail["related_id"].as_string() == related.id)
@@ -240,14 +281,16 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
             fail(422, 'VALIDATION_ERROR', 'A title is required')
         if data.kind == "followup_plan":
             profile = await one(conn, breast_clinical_profile, breast_clinical_profile.c.patient_id == str(pid))
+            if not profile or profile.lesion_nature not in {"benign", "malignant"}:
+                fail(409, "NOT_READY", "Confirm the lesion nature first")
             if data.tasks:
-                if not profile or profile.lesion_nature not in {"benign", "malignant"}:
-                    fail(409, "NOT_READY", "Confirm the lesion nature first")
                 if len({task.title for task in data.tasks}) != len(data.tasks):
                     fail(422, "VALIDATION_ERROR", "Duplicate follow-up task")
                 first_id = str(uuid5(data.request_id, f"{pid}:{actor.id}:0"))
                 previous = await one(conn, workflow_event, workflow_event.c.id == first_id)
                 if previous:
+                    if previous.kind != "followup_plan":
+                        fail(409, "NOT_READY", "Follow-up plan is no longer active")
                     if previous.detail.get("request") != data.model_dump(mode="json", include={"tasks", "date", "notes"}):
                         fail(409, "NOT_READY", "Request id already used for different tasks")
                     return public_event(previous)
@@ -267,7 +310,13 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
             else:
                 await save_plan(conn, item, profile)
         else:
+            if data.kind == "appointment_cancel" and data.request_id:
+                item["detail"]["request_id"] = str(data.request_id)
             if data.kind == "feedback" and related:
+                active = await one(conn, followup_plan, followup_plan.c.id == related.id,
+                    followup_plan.c.patient_id == str(pid), followup_plan.c.status == "planned")
+                if not active:
+                    fail(409, "NOT_READY", "Follow-up plan is no longer active")
                 previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
                     workflow_event.c.kind == "feedback", workflow_event.c.detail["related_id"].as_string() == related.id)
                 if previous:
@@ -276,11 +325,13 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
                 await schedule_next(conn, related, profile)
             await conn.execute(insert(workflow_event).values(**item))
         if data.kind == 'task_complete' and related and related.detail.get('related_id'):
-            await conn.execute(update(followup_plan).where(
+            result = await conn.execute(update(followup_plan).where(
                 followup_plan.c.id == related.detail['related_id'],
                 followup_plan.c.patient_id == str(pid),
                 followup_plan.c.status == 'planned',
             ).values(status='completed', completed_at=item['created_at']))
+            if not result.rowcount:
+                fail(409, "NOT_READY", "Follow-up plan is no longer active")
         await record(conn, actor, 'breast_workflow_event', 'patient', str(pid), event_id=item['id'], event_kind=data.kind)
         return public_event(item)
 

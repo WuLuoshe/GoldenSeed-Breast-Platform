@@ -4281,7 +4281,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SlideOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Slides V1 Wsi Slides Get"
+                }
               }
             }
           },
@@ -4445,7 +4451,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/SlideInfo"
+                }
               }
             }
           },
@@ -4630,8 +4638,11 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": {
-                "schema": {}
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
               }
             }
           },
@@ -5164,7 +5175,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedMark"
+                }
               }
             }
           },
@@ -6380,7 +6393,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ReportFields"
+                }
               }
             }
           },
@@ -6524,7 +6539,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/DemoSession"
+                }
               }
             }
           },
@@ -6653,7 +6670,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowIdentity"
+                }
               }
             }
           },
@@ -6787,7 +6806,13 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowPatient"
+                  },
+                  "type": "array",
+                  "title": "Response Patients V1 Workflow Patients Get"
+                }
               }
             }
           },
@@ -12786,6 +12811,21 @@
         ],
         "title": "DatasetStatus"
       },
+      "DeletedMark": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "DeletedMark"
+      },
       "DemoIn": {
         "properties": {
           "role": {
@@ -12813,6 +12853,36 @@
           "role"
         ],
         "title": "DemoIn"
+      },
+      "DemoSession": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "patient_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Patient Id"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo"
+          },
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "patient_id",
+          "demo",
+          "access_token"
+        ],
+        "title": "DemoSession"
       },
       "DetectIn": {
         "properties": {
@@ -14950,6 +15020,99 @@
         "title": "ReceptorFeatures",
         "description": "Pathology/receptor features when already recorded; optional at pre-screening."
       },
+      "ReportFields": {
+        "properties": {
+          "er": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Er"
+          },
+          "er_percent_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Er Percent Raw"
+          },
+          "pr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr"
+          },
+          "pr_percent_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Percent Raw"
+          },
+          "her2": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Her2"
+          },
+          "ki67_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ki67 Raw"
+          },
+          "report_molecular_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Molecular Subtype"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "er",
+          "er_percent_raw",
+          "pr",
+          "pr_percent_raw",
+          "her2",
+          "ki67_raw",
+          "report_molecular_subtype"
+        ],
+        "title": "ReportFields"
+      },
       "ReportText": {
         "properties": {
           "text": {
@@ -15446,6 +15609,74 @@
           "review_status"
         ],
         "title": "ScreeningSummary"
+      },
+      "SlideInfo": {
+        "properties": {
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          },
+          "tile_size": {
+            "type": "integer",
+            "title": "Tile Size"
+          },
+          "overlap": {
+            "type": "integer",
+            "title": "Overlap"
+          },
+          "max_level": {
+            "type": "integer",
+            "title": "Max Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "tile_size",
+          "overlap",
+          "max_level"
+        ],
+        "title": "SlideInfo"
+      },
+      "SlideOut": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "CAMELYON",
+              "ACROBAT",
+              "BCNB"
+            ],
+            "title": "Dataset"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "extension": {
+            "type": "string",
+            "title": "Extension"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "dataset",
+          "id",
+          "name",
+          "extension"
+        ],
+        "title": "SlideOut"
       },
       "TaskOut": {
         "properties": {
@@ -16090,6 +16321,38 @@
         ],
         "title": "VisitOut"
       },
+      "WorkflowIdentity": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "demo": {
+            "type": "boolean",
+            "title": "Demo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "patient_id",
+          "demo"
+        ],
+        "title": "WorkflowIdentity"
+      },
       "WorkflowOut": {
         "properties": {
           "patient": {
@@ -16126,6 +16389,43 @@
           "timeline"
         ],
         "title": "WorkflowOut"
+      },
+      "WorkflowPatient": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "age": {
+            "type": "integer",
+            "title": "Age"
+          },
+          "sex": {
+            "type": "string",
+            "title": "Sex"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PatientBreastProfileOut"
+              },
+              {
+                "$ref": "#/components/schemas/BreastProfileOut"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "age",
+          "sex",
+          "profile"
+        ],
+        "title": "WorkflowPatient"
       }
     },
     "securitySchemes": {

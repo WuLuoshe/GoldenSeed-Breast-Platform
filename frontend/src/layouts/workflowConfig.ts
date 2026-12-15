@@ -75,6 +75,32 @@ export const imagingTabs = workflowTabs.filter((item) =>
   imagingTabPaths.has(item.path)
 )
 
+export function roleBase(role: string) {
+  if (role === 'patient') return '/patient/'
+  if (role === 'screener') return '/imaging/'
+  if (role === 'clinician' || role === 'admin') return '/doctor/'
+  return ''
+}
+
+const knownTabs = new Set([
+  ...workflowTabs.map((item) => item.path),
+  'patients',
+  'stage2',
+  'stage3',
+  'ocr',
+  'viewer'
+])
+
+export function canOpenTab(role: string, tab: string) {
+  const base = roleBase(role)
+  if (!base) return false
+  if (!knownTabs.has(tab)) return true
+  if (tab === 'ocr' || tab === 'viewer') return base !== '/patient/'
+  const menuTab = tab === 'stage2' ? 'treatment' : tab === 'stage3' ? 'followup' : tab
+  const tabs = base === '/doctor/' ? doctorTabs : base === '/patient/' ? workflowTabs : imagingTabs
+  return tabs.some(item => item.path === menuTab)
+}
+
 export const formatDate = (value: string) =>
   new Date(value).toLocaleString('zh-CN', { hour12: false })
 
@@ -87,15 +113,15 @@ export const sexLabels: Record<string, string> = {
 
 export function parseWorkflowPath(pathname: string) {
   const segments = pathname.split('/').filter(Boolean)
-  const index = segments.lastIndexOf('patient')
+  const index = segments[1]?.toLowerCase() === 'patient' ? 1 : -1
   const patientId =
-    index >= 1 && segments[index + 1] && segments[index + 1] !== 'login'
+    index >= 1 && segments[index + 1]
       ? segments[index + 1]
       : ''
   const tab = patientId
     ? segments[index + 2] || 'profile'
     : segments[1] || 'workspace'
-  return { patientId, tab }
+  return { patientId, tab: tab.toLowerCase() }
 }
 
 export function tabLabel(tab: string) {
@@ -103,7 +129,7 @@ export function tabLabel(tab: string) {
   if (tab === 'stage2') return '第二阶段建档'
   if (tab === 'stage3') return '第三阶段随访康复'
   if (tab === 'viewer') return '病理阅片与标注'
-  if (tab === 'ocr') return '报告智能提取'
+  if (tab === 'ocr') return '报告文字提取'
   return workflowTabs.find((item) => item.path === tab)?.label || '工作台'
 }
 

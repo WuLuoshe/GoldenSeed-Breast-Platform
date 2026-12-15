@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Link,
   Navigate,
@@ -19,6 +19,8 @@ import {
 } from '../services/breastApi'
 import type { BreastCase, BreastSession } from '../services/breastApi'
 import {
+  canOpenTab,
+  roleBase,
   parseWorkflowPath,
   patientBasePath,
   roles,
@@ -56,6 +58,11 @@ export default function WorkflowLayout({
   const patientRole = session?.role === 'patient'
   const clinician = session?.role === 'clinician' || session?.role === 'admin'
   const route = parseWorkflowPath(location.pathname)
+  const nav = useRef<HTMLElement>(null)
+  const entry = roleBase(session?.role || '')
+  const allowed = session && entry === base && canOpenTab(session.role, route.tab) &&
+    (!patientRole || !route.patientId || session.patient_id === route.patientId)
+  const localDemo = session?.localDemo || session?.access_token.startsWith('demo-fallback-')
   const [patients, setPatients] = useState<BreastCase[]>([])
   const [patientsError, setPatientsError] = useState('')
   const [lastPatientId, setLastPatientId] = useState(
@@ -84,14 +91,14 @@ export default function WorkflowLayout({
   }, [])
 
   useEffect(() => {
-    if (session?.access_token) void refreshPatients()
-  }, [session?.access_token, refreshPatients])
+    if (allowed && session?.access_token) void refreshPatients()
+  }, [allowed, session?.access_token, refreshPatients])
 
   useEffect(() => {
-    if (!route.patientId) return
+    if (!allowed || !route.patientId) return
     setLastPatientId(route.patientId)
     sessionStorage.setItem('breastcare.lastPatientId', route.patientId)
-  }, [route.patientId])
+  }, [allowed, route.patientId])
 
   useEffect(() => {
     if (lastPatientId || !patients[0]) return
@@ -104,15 +111,9 @@ export default function WorkflowLayout({
     window.scrollTo(0, 0)
   }, [route.tab])
 
-  const sessionPatientId =
-    session?.role === 'patient' ? session.patient_id || '' : ''
-  const navPatientId =
-    route.patientId ||
-    sessionPatientId ||
-    lastPatientId ||
-    session?.patient_id ||
-    patients[0]?.id ||
-    ''
+  const navPatientId = patientRole
+    ? session.patient_id || ''
+    : route.patientId || lastPatientId || session?.patient_id || patients[0]?.id || ''
 
   function logout() {
     sessionStorage.removeItem(BREAST_SESSION)
@@ -138,6 +139,11 @@ export default function WorkflowLayout({
       : 'workspace')
   }
 
+  useEffect(() => {
+    if (allowed && window.matchMedia('(max-width: 700px)').matches)
+      nav.current?.querySelector('a.active')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [allowed, location.pathname, navPatientId, activeCase?.diseaseStage])
+
   if (!session)
     return (
       <Navigate
@@ -149,6 +155,13 @@ export default function WorkflowLayout({
         replace
       />
     )
+
+  if (!allowed) return (
+    <main className="pt-content">
+      <p className="pt-error" role="alert">当前身份无权限访问此页面。</p>
+      <Link to={entry ? entry + 'workspace' : '/login'}>{entry ? '返回我的工作台' : '重新登录'}</Link>
+    </main>
+  )
 
   const outletContext: RoleOutletContext = {
     session,
@@ -178,9 +191,9 @@ export default function WorkflowLayout({
             <small>{patientRole ? '个人健康中心' : '乳腺专病协同中心'}</small>
           </div>
         </div>
-        <nav aria-label="工作台导航">
-          {navigation.filter(item => activeCase?.diseaseStage !== 'CLOSED' ||
-            (item.path !== 'treatment' && item.path !== 'followup')).map((item) => (
+        <nav ref={nav} aria-label="工作台导航">
+          {navigation.filter(item => canOpenTab(session.role, item.path) && (activeCase?.diseaseStage !== 'CLOSED' ||
+            (item.path !== 'treatment' && item.path !== 'followup'))).map((item) => (
             <NavLink
               to={tabPath(item.path)}
               key={item.path}
@@ -208,7 +221,7 @@ export default function WorkflowLayout({
             </span>
             <span className="pt-user-meta">
               <strong>{roles[session.role]}</strong>
-              <small>{patientRole ? '患者端已连接' : '工作台已安全登录'}</small>
+              <small>{localDemo ? '本地模拟演示' : patientRole ? '患者端已连接' : '工作台已安全登录'}</small>
             </span>
             <button
               className="icon-button"
@@ -220,15 +233,10 @@ export default function WorkflowLayout({
           </div>
         </header>
         <main className="pt-content" id="main-content">
-          {patientRole && (
-            <section className="pt-patient-welcome" aria-label="患者欢迎区">
-              <div>
-                <span className="pt-eyebrow">MY HEALTH JOURNEY</span>
-                <h2>您好，今天也请关注自己的健康</h2>
-                <p>按时完成随访任务，诊疗记录与康复反馈都会保存在统一档案中。</p>
-              </div>
-              <span className="pt-patient-welcome-badge">全程管理</span>
-            </section>
+          {localDemo && (
+            <div className="pt-service-note pt-local-demo" role="status">
+              本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
+            </div>
           )}
           <div className="pt-service-note">
             <ShieldCheck size={18} />

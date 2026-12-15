@@ -1,5 +1,6 @@
 """Serve tiles from the explicitly configured local research slide library."""
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -70,7 +71,26 @@ def open_slide(path):
         fail(422, "WSI_READ_ERROR", "The slide could not be read")
 
 
-@router.get("/slides")
+class SlideOut(Strict):
+    dataset: Dataset
+    id: str
+    name: str
+    extension: str
+
+
+class SlideInfo(Strict):
+    width: int
+    height: int
+    tile_size: int
+    overlap: int
+    max_level: int
+
+
+class DeletedMark(Strict):
+    id: UUID
+
+
+@router.get("/slides", response_model=list[SlideOut])
 def list_slides():
     return [
         {"dataset": dataset, "id": slide_id, "name": path.stem, "extension": path.suffix.lower()}
@@ -86,7 +106,7 @@ def find_slide(dataset, slide_id):
     fail(404, "WSI_NOT_FOUND", "Slide is unavailable")
 
 
-@router.get("/slides/{dataset}/{slide_id}")
+@router.get("/slides/{dataset}/{slide_id}", response_model=SlideInfo)
 def slide_info(dataset: Dataset, slide_id: str):
     with open_slide(find_slide(dataset, slide_id)) as (slide, pyramid):
         width, height = slide.dimensions
@@ -99,7 +119,8 @@ def slide_info(dataset: Dataset, slide_id: str):
         }
 
 
-@router.get("/slides/{dataset}/{slide_id}/tiles/{level}/{column}_{row}.jpg")
+@router.get("/slides/{dataset}/{slide_id}/tiles/{level}/{column}_{row}.jpg", response_class=Response,
+            responses={200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}})
 def slide_tile(dataset: Dataset, slide_id: str, level: int, column: int, row: int):
     with open_slide(find_slide(dataset, slide_id)) as (_, pyramid):
         if not 0 <= level < pyramid.level_count:
@@ -145,21 +166,27 @@ def mark_query(pid, slide_id):
 MARKS = "/patients/{pid}/slides/{dataset}/{slide_id}/marks"
 
 
-@router.get(MARKS, response_model=list[MarkOut])
-async def list_marks(pid: UUID, dataset: Dataset, slide_id: str, actor: Staff):
+async def check_slide_access(pid, actor, dataset, slide_id, reader):
     async with engine.connect() as conn:
         await owned_patient(conn, actor, str(pid))
-        find_slide(dataset, slide_id)
+    return await asyncio.to_thread(reader, dataset, slide_id)
+
+
+@router.get(MARKS, response_model=list[MarkOut])
+async def list_marks(pid: UUID, dataset: Dataset, slide_id: str, actor: Staff):
+    await check_slide_access(pid, actor, dataset, slide_id, find_slide)
+    async with engine.connect() as conn:
+        await owned_patient(conn, actor, str(pid))
         rows = (await conn.execute(mark_query(pid, slide_id))).mappings()
         return [mark_for_viewer(row, actor) for row in rows]
 
 
 @router.post(MARKS, response_model=MarkOut)
 async def add_mark(pid: UUID, dataset: Dataset, slide_id: str, data: Mark, actor: Staff):
+    info = await check_slide_access(pid, actor, dataset, slide_id, slide_info)
     async with engine.begin() as conn:
         await reserve_sqlite_write(conn)
         await owned_patient(conn, actor, str(pid))
-        info = slide_info(dataset, slide_id)
         if data.x + data.width > info["width"] or data.y + data.height > info["height"]:
             fail(422, "INVALID_MARK", "Mark exceeds slide dimensions")
         box = data.model_dump(mode="json")
@@ -178,12 +205,12 @@ async def add_mark(pid: UUID, dataset: Dataset, slide_id: str, data: Mark, actor
         return mark_for_viewer(saved, actor)
 
 
-@router.delete(MARKS + "/{mark_id}")
+@router.delete(MARKS + "/{mark_id}", response_model=DeletedMark)
 async def delete_mark(pid: UUID, dataset: Dataset, slide_id: str, mark_id: UUID, actor: Staff):
+    await check_slide_access(pid, actor, dataset, slide_id, find_slide)
     async with engine.begin() as conn:
         await reserve_sqlite_write(conn)
         await owned_patient(conn, actor, str(pid))
-        find_slide(dataset, slide_id)
         query = mark_query(pid, slide_id).where(workflow_event.c.id == str(mark_id))
         saved = (await conn.execute(query.with_for_update())).mappings().first()
         if not saved:

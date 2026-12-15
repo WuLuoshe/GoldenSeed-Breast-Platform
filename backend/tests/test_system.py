@@ -946,6 +946,12 @@ def test_breast_workflow_shared_feedback_and_permissions(system):
     assert client.get(f'/v1/workflow/patients/{other}', headers=patient_headers).status_code == 404
     assert client.post(f'/v1/workflow/patients/{pid}/events', headers=patient_headers,
         json={'kind':'followup_plan','title':'forged','notes':'denied','date':'2026-12-20T10:00:00Z'}).status_code == 403
+    events = f"/v1/workflow/patients/{pid}/events"
+    missing = client.post(events, headers=actors["clinician"],
+                          json={"kind": "followup_plan", "title": "exam", "date": "2027-01-01T12:00:00Z"})
+    assert missing.status_code == 409 and missing.json()["detail"]["code"] == "NOT_READY"
+    assert client.put(f"/v1/patients/{pid}/breast-profile", headers=actors["clinician"],
+                      json={"lesion_nature": "benign"}).status_code == 200
     plan = post(client, actors, f'workflow/patients/{pid}/events',
         {'kind':'followup_plan','title':'演示复查安排','notes':'人工录入','date':'2026-12-20T18:00:00+08:00'}, who='clinician')
     plans_path = f'/v1/patients/{pid}/followup-plans'
@@ -1066,7 +1072,12 @@ def test_recurring_tasks_are_independent_and_retries_are_safe(system):
     token = client.post("/v1/auth/token", json={"username": account["username"], "password": "workflow-test-pass"})
     patient = {"Authorization": "Bearer " + token.json()["access_token"]}
     feedback = {"kind": "feedback", "title": "checked", "related_id": first.json()["id"]}
-    assert client.post(events, headers=patient, json=feedback).status_code == 201
+    checkin = client.post(events, headers=patient, json=feedback)
+    assert checkin.status_code == 201
+    review = {"kind": "task_complete", "title": "review", "related_id": checkin.json()["id"]}
+    assert len(plans()) == 3
+    assert client.post(events, headers=doctor, json=review).status_code == 201
+    assert client.post(events, headers=doctor, json=review).status_code == 409
     assert client.post(events, headers=patient, json=feedback).status_code == 409
     assert len(plans()) == 3
     feb = next(e for e in plans() if e["detail"]["period"] == 1)
@@ -1099,3 +1110,77 @@ def test_field_conversion_and_report_deltas():
     results, stats = convert_rows(rows + [rows[0]])
     assert stats["kept"] == 2 and stats["duplicate"] == 1
     assert all(item["receptors"]["ki67_percent"] == 0 for item in results)
+
+
+def test_appointment_requires_date_and_single_cancellation(system):
+    client, actors = system
+    pid, _ = visit(client, actors)
+    url = f"/v1/workflow/patients/{pid}/events"
+    def send(payload):
+        return client.post(url, headers=actors["clinician"], json=payload)
+
+    appointment = {"kind": "appointment", "title": "visit"}
+    invalid = send(appointment)
+    assert invalid.status_code == 422 and invalid.json()["detail"]["code"] == "VALIDATION_ERROR"
+    saved = send(appointment | {"date": "2027-01-01T00:00:00Z"})
+    assert saved.status_code == 201
+    cancel = {"kind": "appointment_cancel", "title": "cancel",
+              "related_id": saved.json()["id"], "request_id": str(uuid4())}
+    first = send(cancel)
+    assert first.status_code == 201 and send(cancel).json()["id"] == first.json()["id"]
+    for request_id in (None, str(uuid4())):
+        duplicate = send(cancel | {"request_id": request_id})
+        assert duplicate.status_code == 409 and duplicate.json()["detail"]["code"] == "NOT_READY"
+
+
+def test_retire_only_obsolete_rule_templates(system):
+    client, actors = system
+    pid, _ = visit(client, actors)
+    doctor = actors["clinician"]
+    profile = f"/v1/patients/{pid}/breast-profile"
+    plans = f"/v1/patients/{pid}/followup-plans"
+    workflow = f"/v1/workflow/patients/{pid}"
+    def save(**data):
+        assert client.put(profile, headers=doctor, json=data).status_code == 200
+
+    save(lesion_nature="benign")
+    old = client.post(plans + "/generate", headers=doctor).json()
+    assert len(old) == 3
+    manual = client.post(workflow + "/events", headers=doctor,
+                         json={"kind": "followup_plan", "title": "manual", "date": "2027-01-01T12:00:00Z"})
+    assert manual.status_code == 201
+    save(lesion_nature="malignant", er_status="negative", pr_status="negative", her2_status="3+", ki67_percent=35)
+    assert [p["id"] for p in client.get(plans, headers=doctor).json()] == [manual.json()["id"]]
+    new = client.post(plans + "/generate", headers=doctor).json()
+    assert new and all(p["lesion_nature"] == "malignant" for p in new)
+    save(lesion_nature="excluded")
+    assert [p["id"] for p in client.get(plans, headers=doctor).json()] == [manual.json()["id"]]
+    events = client.get(workflow, headers=doctor).json()["events"]
+    assert {e["id"] for e in events if e["kind"] == "followup_cancelled"} == {p["id"] for p in old + new}
+    stale = {"kind": "feedback", "title": "late", "related_id": new[0]["id"]}
+    assert client.post(workflow + "/events", headers=doctor, json=stale).status_code == 409
+
+
+def test_seed_repairs_missing_portal_without_overwriting_profile(system):
+    from pathlib import Path
+    from scripts.seed_breast_demo import seed_case
+
+    client, actors = system
+    cases = json.loads((Path(__file__).parents[2] / "docs/demo-cases-breast-v1.json").read_bytes())["cases"]
+
+    def seed(case):
+        return seed_case(client, actors["screener"], actors["clinician"], actors["admin"], case)
+
+    first = [seed(case) for case in cases]
+    assert {row["lesion_nature"] for row in first} == {"benign", "malignant", "pending"}
+    for case, row in zip(cases, first):
+        again = seed(case)
+        assert again["patient_id"] == row["patient_id"] and again["encounter_id"] == row["encounter_id"]
+        assert again["portal_username"] is None
+    pid = first[0]["patient_id"]
+    assert client.delete(f"/v1/patients/{pid}/portal-account", headers=actors["admin"]).status_code == 204
+    assert client.put(f"/v1/patients/{pid}/breast-profile", headers=actors["clinician"],
+                      json={"lesion_nature": "excluded"}).status_code == 200
+    repaired = seed(cases[0])
+    assert repaired["patient_id"] == pid and repaired["portal_username"]
+    assert repaired["lesion_nature"] == "excluded"

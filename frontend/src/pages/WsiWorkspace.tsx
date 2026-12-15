@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Hand, Minus, Plus, RectangleDashed, SignOut } from '@phosphor-icons/react'
 import OpenSeadragon from 'openseadragon'
 import './wsi-workspace.css'
-import { breastApi, readBreastSession } from '../services/breastApi'
+import { breastApi, checkWsiResponse, readBreastSession, wsiErrorMessage } from '../services/breastApi'
 import { useWorkflow } from '../layouts/PatientLayout'
 
 type Dataset = 'CAMELYON' | 'ACROBAT' | 'BCNB'
@@ -24,7 +24,7 @@ const libraryUrl = '/v1/wsi/slides'
 
 async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { signal, headers: authHeaders() })
-  if (!response.ok) throw new Error(String(response.status))
+  await checkWsiResponse(response)
   return response.json()
 }
 
@@ -43,10 +43,11 @@ export default function WsiWorkspace({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     const controller = new AbortController()
     getJson<Slide[]>(libraryUrl, controller.signal).then(items => {
+      if (controller.signal.aborted) return
       setSlides(items)
       setStatus(items.length ? '' : '切片库为空。配置公开切片目录后，刷新切片库。')
-    }).catch(() => {
-      if (!controller.signal.aborted) setStatus('切片库连接失败。确认 Python 后端已启动，再刷新切片库。')
+    }).catch(error => {
+      if (!controller.signal.aborted) setStatus(wsiErrorMessage(error))
     })
     return () => controller.abort()
   }, [attempt])
@@ -91,6 +92,7 @@ const phaseLabels: Record<string, string> = {
 function useSlideAi(path: string, info?: SlideInfo) {
   const [available, setAvailable] = useState<boolean>()
   const [healthStatus, setHealthStatus] = useState<'ok' | 'disabled' | 'unavailable'>()
+  const [healthError, setHealthError] = useState('')
   const [healthCheck, setHealthCheck] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -101,7 +103,7 @@ function useSlideAi(path: string, info?: SlideInfo) {
   const [showHeat, setShowHeat] = useState(false)
   const [opacity, setOpacity] = useState(0.45)
   const [heat, setHeat] = useState('')
-  const [heatFailed, setHeatFailed] = useState(false)
+  const [heatError, setHeatError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -111,8 +113,10 @@ function useSlideAi(path: string, info?: SlideInfo) {
         setAvailable(data.available)
         setHealthStatus(data.status ?? (data.available ? 'ok' : 'unavailable'))
       })
-      .catch(() => {
-        if (controller.signal.aborted) return
+      .catch(error => {
+        const reason = wsiErrorMessage(error)
+        if (controller.signal.aborted || !reason) return
+        setHealthError(reason)
         setAvailable(false)
         setHealthStatus('unavailable')
       })
@@ -120,6 +124,7 @@ function useSlideAi(path: string, info?: SlideInfo) {
   }, [healthCheck])
 
   function recheck() {
+    setHealthError('')
     setAvailable(undefined)
     setHealthCheck(value => value + 1)
   }
@@ -134,7 +139,7 @@ function useSlideAi(path: string, info?: SlideInfo) {
         const response = await fetch(jobId ? path + '/' + jobId : path, {
           method: jobId ? 'GET' : 'POST', signal, headers: authHeaders()
         })
-        if (!response.ok) throw new Error()
+        await checkWsiResponse(response)
         const job: AiJob = await response.json()
         if (signal.aborted) return
         if (job.status === 'queued' || job.status === 'running') {
@@ -152,9 +157,9 @@ function useSlideAi(path: string, info?: SlideInfo) {
           setResult(data)
           setMessage('')
         }
-      } catch {
+      } catch (error) {
         if (signal.aborted) return
-        setMessage('AI 任务暂不可用，可继续人工阅片或重新运行。')
+        setMessage(wsiErrorMessage(error))
       }
       setBusy(false)
     }
@@ -169,16 +174,16 @@ function useSlideAi(path: string, info?: SlideInfo) {
     if (!result || !showHeat) return
     const controller = new AbortController()
     let objectUrl = ''
-    setHeatFailed(false)
+    setHeatError('')
     fetch(result.heatmap_url, { signal: controller.signal, headers: authHeaders() })
-      .then(response => {
-        if (!response.ok) throw new Error()
+      .then(async response => {
+        await checkWsiResponse(response)
         return response.blob()
       }).then(blob => {
         if (controller.signal.aborted) return
         objectUrl = URL.createObjectURL(blob)
         setHeat(objectUrl)
-      }).catch(() => { if (!controller.signal.aborted) setHeatFailed(true) })
+      }).catch(error => { if (!controller.signal.aborted) setHeatError(wsiErrorMessage(error)) })
     return () => {
       controller.abort()
       if (objectUrl) URL.revokeObjectURL(objectUrl)
@@ -196,8 +201,8 @@ function useSlideAi(path: string, info?: SlideInfo) {
     setAttempt(value => value + 1)
   }
 
-  return { available, healthStatus, recheck, busy, message, run, result, mode, setMode, selected, select,
-    showHeat, setShowHeat, heat, setHeat, heatFailed, opacity, setOpacity }
+  return { available, healthError, healthStatus, recheck, busy, message, run, result, mode, setMode, selected, select,
+    showHeat, setShowHeat, heat, setHeat, heatError, opacity, setOpacity }
 }
 
 type PanelProps = {
@@ -214,7 +219,7 @@ export function AiPanel({ slide, ready, locked, ai, locate, adopt }: PanelProps)
     {!supported ? <p>仅支持 CAMELYON 淋巴结 H&E .tif 切片。</p> :
       !ai.available && <p>
         {ai.available === false
-          ? (ai.healthStatus === 'disabled' ? 'AI 服务未启用，可继续人工阅片与框选。' : 'AI 服务暂不可用，可继续人工阅片与框选。')
+          ? ai.healthError || (ai.healthStatus === 'disabled' ? 'AI 服务未启用，可继续人工阅片与框选。' : 'AI 服务暂不可用，可继续人工阅片与框选。')
           : '正在检查 AI 服务…'}
         {ai.available === false && ai.healthStatus !== 'disabled' && ai.recheck && (
           <button type="button" onClick={ai.recheck}>重新检查</button>
@@ -239,7 +244,7 @@ export function AiPanel({ slide, ready, locked, ai, locate, adopt }: PanelProps)
       }}/>叠加热力图</label>
       {ai.showHeat && <label>透明度<input type="range" min="0" max="100" value={Math.round((1 - ai.opacity) * 100)}
         onChange={event => ai.setOpacity(1 - Number(event.target.value) / 100)}/></label>}
-      {ai.showHeat && ai.heatFailed && <p role="status">热力图加载失败，请关闭后重新开启。</p>}
+      {ai.showHeat && ai.heatError && <p role="alert">热力图加载失败，{ai.heatError}</p>}
       {!candidates ? <p>未提供低误报校准结果，请切换候选模式。</p> :
         !candidates.length ? <p>暂无达到阈值的疑似区域</p> :
           <ol>{candidates.map(candidate => {
@@ -315,8 +320,8 @@ function SlideViewer({ slide, patientId }: { slide: Slide, patientId: string }) 
       })
       tileSource.getTileUrl = (level, column, row) => url + '/tiles/' + level + '/' + column + '_' + row + '.jpg'
       instance.open({ tileSource })
-    }).catch(() => {
-      if (!controller.signal.aborted) setStatus('切片读取失败。检查文件格式及 OpenSlide 安装后，刷新切片库。')
+    }).catch(error => {
+      if (!controller.signal.aborted) setStatus(wsiErrorMessage(error))
     })
     return () => {
       controller.abort()

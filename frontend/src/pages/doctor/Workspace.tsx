@@ -15,6 +15,7 @@ import EventCard from '../../components/workflow/EventCard'
 import { natureLabels, stageLabels } from '../../services/breastApi'
 import { usePatientRecord } from '../../hooks/usePatientRecord'
 import {
+  canOpenTab,
   formatDate,
   patientBasePath
 } from '../../layouts/workflowConfig'
@@ -115,9 +116,9 @@ export default function Workspace() {
             title="无法读取当前患者档案"
             detail="工作台总览会独立读取当前账号对应的患者，不依赖患者详情路由。"
           />
-          <Link className="button button-secondary" to={base + 'patients'}>
-            前往患者列表
-          </Link>
+          {canOpenTab(session.role, 'patients') && (
+            <Link className="button button-secondary" to={base + 'patients'}>前往患者列表</Link>
+          )}
         </Panel>
       </>
     )
@@ -160,7 +161,8 @@ export default function Workspace() {
           </div>
         </section>
 
-        <section className="doctor-kpi-grid" aria-label="今日数据概览">
+        <h2 className="pt-eyebrow">示例统计</h2>
+        <section className="doctor-kpi-grid" aria-label="示例统计">
           {doctorKpis.map(({ label, value, note, tone, Icon }) => (
             <article className={`doctor-kpi-card is-${tone}`} key={label}>
               <div className="doctor-kpi-heading">
@@ -176,7 +178,7 @@ export default function Workspace() {
         </section>
 
         <div className="doctor-home-columns">
-          <Panel title="今日重点任务">
+          <Panel title="示例任务">
             <div className="doctor-task-list">
               {doctorTasks.map((task, index) => (
                 <article className="doctor-task-item" key={task.title}>
@@ -192,11 +194,11 @@ export default function Workspace() {
               ))}
             </div>
             <Link className="doctor-section-link" to={base + 'patients'}>
-              查看全部患者任务 <ArrowRight size={16} />
+              查看患者列表 <ArrowRight size={16} />
             </Link>
           </Panel>
 
-          <Panel title="最近操作">
+          <Panel title="当前患者近期事件">
             {recentEvents.length ? (
               <div className="doctor-activity-timeline">
                 {recentEvents.map((item) => (
@@ -309,14 +311,14 @@ export default function Workspace() {
         <Panel>
           <span>随访计划</span>
           <strong>{plans.length}</strong>
-          <Link to={patientBase + 'followup'}>查看安排</Link>
+          {patientRole && <Link to={patientBase + 'followup'}>查看安排</Link>}
         </Panel>
         <Panel>
           <span>待复评反馈</span>
           <strong>
             {feedback.filter((item) => !reviewed.has(item.id)).length}
           </strong>
-          <Link to={patientBase + 'followup'}>查看反馈</Link>
+          {patientRole && <Link to={patientBase + 'followup'}>查看反馈</Link>}
         </Panel>
       </div>
       <Panel title="最近记录">

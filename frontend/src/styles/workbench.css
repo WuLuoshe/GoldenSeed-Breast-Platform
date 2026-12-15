@@ -664,6 +664,8 @@
     padding-bottom: 12px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    padding-right: 24px;
+    mask-image: linear-gradient(to right, black calc(100% - 22px), transparent);
   }
   .bw-app .pt-sidebar nav a {
     flex-shrink: 0;
@@ -763,6 +765,14 @@
     padding: 0 var(--space-md) var(--space-md);
     flex-wrap: wrap;
   }
+}
+
+.bw-app .pt-local-demo {
+  display: flex;
+  background: #fff6df;
+  color: #704800;
+  padding: 10px 14px;
+  border-radius: 8px;
 }
 
 @media (max-width: 420px) {

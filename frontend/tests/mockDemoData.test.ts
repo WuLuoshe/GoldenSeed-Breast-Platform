@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   MOCK_MALIGNANT_PATIENT_ID,
   MOCK_PENDING_PATIENT_ID,
@@ -21,13 +21,23 @@ describe('答辩演示兜底数据', () => {
     expect(workflow.timeline.followups.length).toBeGreaterThan(0)
   })
 
-  it('未登记的患者 id 也能继续走通页面', () => {
-    const workflow = getMockWorkflow('unknown-demo-id')
-    expect(workflow.patient.id).toBe('unknown-demo-id')
-    expect(workflow.profile.patient_id).toBe('unknown-demo-id')
-    expect(workflow.events.every((item) => item.patient_id === 'unknown-demo-id')).toBe(
-      true
-    )
+  it('拒绝未登记的患者 ID', () => {
+    expect(() => getMockWorkflow('unknown-demo-id')).toThrow('模拟病例不存在')
+    expect(() => getMockWorkflow('__proto__')).toThrow('模拟病例不存在')
+  })
+
+  it('本地患者仅能访问绑定病例', () => {
+    const session = mockDemoSession({ role: 'patient' })
+    expect(session.localDemo).toBe(true)
+    vi.stubGlobal('sessionStorage', { getItem: () => JSON.stringify(session) })
+    try {
+      expect(resolveMockResponse('/workflow/patients')).toMatchObject([{ id: session.patient_id }])
+      expect(getMockWorkflow(session.patient_id!).patient.id).toBe(session.patient_id)
+      expect(() => resolveMockResponse('/workflow/patients/' + MOCK_PENDING_PATIENT_ID)).toThrow('无权')
+      expect(() => applyMockEvent(MOCK_PENDING_PATIENT_ID, {})).toThrow('无权')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('新增流程记录与档案更新可被后续读取', () => {
@@ -61,4 +71,28 @@ describe('答辩演示兜底数据', () => {
   it('无兜底数据的接口仍返回 undefined', () => {
     expect(resolveMockResponse('/unknown-endpoint')).toBeUndefined()
   })
+})
+
+it('后端断连时显式标记本地会话，后续病例操作不发送到服务器', async () => {
+  vi.stubEnv('VITE_DEMO_FALLBACK', 'true')
+  vi.resetModules()
+  const fetch = vi.fn().mockRejectedValue(new TypeError('offline'))
+  vi.stubGlobal('fetch', fetch)
+  let stored: string | null = null
+  vi.stubGlobal('sessionStorage', { getItem: () => stored })
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    const { breastApi } = await import('../src/services/breastApi')
+    const session = await breastApi('/demo-session', 'POST', { role: 'patient' })
+    expect(session).toMatchObject({ localDemo: true, role: 'patient' })
+    stored = JSON.stringify(session)
+    expect(await breastApi('/workflow/patients')).toMatchObject([{ id: MOCK_MALIGNANT_PATIENT_ID }])
+    await expect(breastApi('/workflow/patients/' + MOCK_PENDING_PATIENT_ID)).rejects.toThrow('无权')
+    expect(fetch).toHaveBeenCalledOnce()
+  } finally {
+    warn.mockRestore()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  }
 })

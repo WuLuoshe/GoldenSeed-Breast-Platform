@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Panel } from '../../components/patient/PatientUi'
 import { breastApi } from '../../services/breastApi'
 import { useWorkflow } from '../../layouts/PatientLayout'
@@ -5,6 +6,10 @@ import { useWorkflow } from '../../layouts/PatientLayout'
 export default function Appointments() {
   const { eventForm, events, eventCard, canceled, busy, act, patientId } =
     useWorkflow()
+  const cancelRequests = useRef<Record<string, string>>({})
+  function cancelRequestId(id: string) {
+    return (cancelRequests.current[id] ??= crypto.randomUUID())
+  }
   return (
     <>
       <Panel title="就诊与复查安排">
@@ -41,7 +46,8 @@ export default function Appointments() {
                           kind: 'appointment_cancel',
                           title: '取消就诊意向',
                           notes: '用户取消本次就诊意向',
-                          related_id: item.id
+                          related_id: item.id,
+                          request_id: cancelRequestId(item.id)
                         }
                       )
                     )

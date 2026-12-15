@@ -51,4 +51,8 @@ $env:WSI_DATA_DIR = 'D:\datasets-public'
 
 AI 癌灶辅助提示通过平台鉴权代理接口访问：健康检查 `GET /v1/wsi/ai/health`、提交/轮询 `/v1/wsi/patients/{pid}/slides/{dataset}/{slide_id}/ai-jobs`（轮询追加 `/{job_id}`）以及热图 `GET /v1/wsi/ai/heatmaps/{heatmap_name}`。仅工作人员账号可访问，仅接受 `CAMELYON` 的 `.tif` 切片；患者门户账号返回 403。详见 [GenBio-HE 模型接入说明](breast-genbio-he.md)。
 
-后端测试在 `backend` 目录运行 `.\.venv\Scripts\python.exe -m pytest tests/test_wsi_routes.py -q`。浏览器测试需要独立的空白演示库、Edge、Playwright 和默认示例切片。可用 `PLAYWRIGHT_MODULE_PATH` 指定已安装的 Playwright 模块。在项目根目录运行 `node frontend/e2e/wsi-workflow-checks.cjs`，测试会新增并删除一条测试标注。`tests/test_wsi_routes.py` 另有 AI 鉴权、输入校验、降级健康检查与 Mock 代理用例；前端 `frontend/tests/wsiAi.test.tsx` 覆盖 AI 面板状态与候选模式。本机 RTX 5060 GPU 已通过 `normal_108.tif` 全链路 API 推理实测（3,745 图块，267.55 秒）；阳性切片与完整浏览器交互实测待补充。
+接口错误在前端统一按 HTTP 状态和业务错误码区分：登录过期（401）、无权限（403）、切片或标注不存在（404）、参数或切片格式不支持（422）、OpenSlide 或 AI 服务不可用（503），以及网络中断和主动取消；切片库、切片信息、标注、AI 健康检查、任务与热力图均使用同一套错误提示，不再笼统提示“连接失败”或“格式不支持”。见 [breastApi.ts](../frontend/src/services/breastApi.ts) 与 [WsiWorkspace.tsx](../frontend/src/pages/WsiWorkspace.tsx)。
+
+标注列表/新增/删除的切片查找与尺寸读取已移出数据库写事务和 SQLite 写锁，并在受控线程中执行；写入前仍复核患者归属、标注范围与删除权限，避免读图或 OpenSlide 初始化阻塞写入。相关回归见 `tests/test_wsi_routes.py` 的 `test_slide_read_precedes_write_reservation`。
+
+后端测试在 `backend` 目录运行 `.\.venv\Scripts\python.exe -m pytest tests/test_wsi_routes.py -q`。浏览器测试需要独立的空白演示库、Edge、Playwright 和默认示例切片。可用 `PLAYWRIGHT_MODULE_PATH` 指定已安装的 Playwright 模块。在项目根目录运行 `node frontend/e2e/wsi-workflow-checks.cjs`，测试会新增并删除一条测试标注。`tests/test_wsi_routes.py` 覆盖标注权限与隔离、AI 鉴权、输入校验、降级健康检查、Mock 代理、OpenAPI 快照以及切片读取先于写锁；前端 `frontend/tests/wsiAi.test.tsx` 覆盖 AI 面板状态、候选模式及 WSI HTTP/业务错误码解析。前期 RTX 5060 GPU 已通过 `normal_108.tif` 全链路 API 推理实测（3,745 图块，267.55 秒）；阳性切片仍待补充。本轮前端单测与模拟接口的 390px Edge 检查已通过，但未重新执行连接真实后端的完整浏览器 E2E，也未重新运行真实模型推理。

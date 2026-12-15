@@ -193,3 +193,27 @@ def test_openapi_snapshot(wsi):
     client, actors, _ = wsi
     assert client.get("/openapi.json", headers=actors["admin"]).json() == json.loads(
         (Path(__file__).parents[1] / "docs/openapi.json").read_bytes())
+
+
+def test_slide_read_precedes_write_reservation(wsi, monkeypatch):
+    import threading
+    from app import wsi_routes as routes
+    client, actors, slides = wsi
+    order = []
+    reserve = routes.reserve_sqlite_write
+
+    def read(dataset, slide_id):
+        order.append(("read", threading.get_ident()))
+        return {"width": 400, "height": 300}
+
+    async def write(conn):
+        order.append(("write", threading.get_ident()))
+        await reserve(conn)
+
+    monkeypatch.setattr(routes, "slide_info", read)
+    monkeypatch.setattr(routes, "reserve_sqlite_write", write)
+    box = {"id": str(uuid4()), "x": 1, "y": 2, "width": 30, "height": 40}
+    url = marks(patient(client, actors), slides[0])
+    assert client.post(url, headers=actors["clinician"], json=box).status_code == 200
+    assert [step for step, _ in order] == ["read", "write"]
+    assert order[0][1] != order[1][1]

@@ -3,7 +3,7 @@ import { Empty, Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Reports() {
-  const { eventForm, uploadFile, upload, events, eventCard } = useWorkflow()
+  const { reading, busy, eventForm, uploadFile, upload, events, eventCard } = useWorkflow()
   return (
     <>
       <Panel title="检查资料与病理报告">
@@ -11,18 +11,28 @@ export default function Reports() {
         {eventForm(
           'document',
           '乳腺检查资料',
-          <label className="bw-file-picker">
-            <UploadSimple size={21} />
-            选择 PNG / JPEG / PDF，最大 512 KB
-            <input
-              aria-label="选择检查资料"
-              type="file"
-              accept="image/png,image/jpeg,application/pdf"
-              required
-              onChange={(event) => void uploadFile(event.target.files?.[0])}
-            />
+          <div>
+            <label className="bw-file-picker">
+              <UploadSimple size={21} />
+              选择 PNG / JPEG / PDF，最大 512 KB
+              <input
+                aria-label="选择检查资料"
+                type="file"
+                accept="image/png,image/jpeg,application/pdf"
+                disabled={busy}
+                onChange={(event) => {
+                  void uploadFile(event.target.files?.[0])
+                  event.target.value = ''
+                }}
+              />
+            </label>
+            {reading && <p role="status">正在读取文件…</p>}
             {upload && <small>已选 {upload.filename}</small>}
-          </label>
+            {(reading || upload) && (
+              <button type="button" className="button button-secondary" disabled={busy}
+                onClick={() => void uploadFile()}>移除文件</button>
+            )}
+          </div>
         )}
       </Panel>
       <Panel title="已归档资料">

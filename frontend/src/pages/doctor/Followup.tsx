@@ -24,6 +24,9 @@ export default function Followup() {
     return <Navigate to={patientBase + 'stage3'} replace />
   if (!patientRole && currentPatient.diseaseStage === 'STAGE_3')
     return <Navigate to={patientBase + 'stage3'} replace />
+  const cancelledPlans = new Set(
+    events.filter((item) => item.kind === 'followup_cancelled').map((item) => item.id)
+  )
   return (
     <>
       <Panel title="第三阶段 · 随访与康复">
@@ -100,23 +103,37 @@ export default function Followup() {
           .map((item) => (
             <div key={item.id}>
               {eventCard(item)}
-              <span className="pt-tag">
-                {reviewed.has(item.id) ? '医生已复评' : '待医生复评'}
-              </span>
-              {clinician && !reviewed.has(item.id) && (
-                <form className="pt-form bw-inline-review" onSubmit={eventSubmit}>
-                  <input type="hidden" name="kind" value="task_complete" />
-                  <input type="hidden" name="title" value="医生随访复评" />
-                  <input type="hidden" name="related_id" value={item.id} />
-                  <label>
-                    复评意见
-                    <textarea name="notes" required maxLength={2000} />
-                  </label>
-                  <button className="button button-secondary" disabled={busy}>
-                    保存医生复评
-                  </button>
-                </form>
-              )}
+              {(() => {
+                const isReviewed = reviewed.has(item.id)
+                const planCancelled = Boolean(
+                  item.detail.related_id && cancelledPlans.has(item.detail.related_id)
+                )
+                return (
+                  <>
+                    <span className="pt-tag">
+                      {isReviewed
+                        ? '医生已复评'
+                        : planCancelled
+                          ? '原计划已取消'
+                          : '待医生复评'}
+                    </span>
+                    {clinician && !isReviewed && !planCancelled && (
+                      <form className="pt-form bw-inline-review" onSubmit={eventSubmit}>
+                        <input type="hidden" name="kind" value="task_complete" />
+                        <input type="hidden" name="title" value="医生随访复评" />
+                        <input type="hidden" name="related_id" value={item.id} />
+                        <label>
+                          复评意见
+                          <textarea name="notes" required maxLength={2000} />
+                        </label>
+                        <button className="button button-secondary" disabled={busy}>
+                          保存医生复评
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )
+              })()}
             </div>
           ))}
         {events.filter((item) => item.kind === 'task_complete').map(eventCard)}

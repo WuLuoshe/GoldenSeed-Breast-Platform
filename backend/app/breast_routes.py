@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
-from sqlalchemy import insert, select
+from sqlalchemy import delete, insert, select, update
 
 from .auth import Actor, roles
 from .breast_guard import (
@@ -83,6 +83,31 @@ def calculate_recurrence_risk(
     score = max(0, min(100, points)) / 100
     level = "low" if points < 25 else "medium" if points < 55 else "high"
     return level, score
+
+
+def template_risk(profile):
+    if profile.lesion_nature != "malignant":
+        return "unknown"
+    return calculate_recurrence_risk(profile.er_status, profile.pr_status, profile.her2_status,
+                                     profile.ki67_percent, profile.pcr_response)[0]
+
+
+async def retire_templates(conn, pid, nature, risk):
+    # The v10 table only accepts planned/completed. Retain cancelled schedules in event history.
+    query = (select(workflow_event.c.id, workflow_event.c.detail, followup_plan.c.lesion_nature,
+                    followup_plan.c.recurrence_risk_level)
+             .join(followup_plan, workflow_event.c.id == followup_plan.c.id)
+             .where(workflow_event.c.patient_id == pid, followup_plan.c.patient_id == pid,
+                    workflow_event.c.kind == "followup_plan", followup_plan.c.status == "planned",
+                    workflow_event.c.detail["source"].as_string() == "rule_template",
+                    (followup_plan.c.lesion_nature != nature) | (followup_plan.c.recurrence_risk_level != risk))
+             .with_for_update())
+    for row in (await conn.execute(query)).mappings().all():
+        detail = row.detail | {"status": "cancelled", "cancelled_at": now().isoformat(),
+                               "lesion_nature": row.lesion_nature, "recurrence_risk_level": row.recurrence_risk_level}
+        await conn.execute(update(workflow_event).where(workflow_event.c.id == row.id)
+                           .values(kind="followup_cancelled", detail=detail))
+        await conn.execute(delete(followup_plan).where(followup_plan.c.id == row.id))
 
 
 class BreastProfileIn(Strict):
@@ -253,6 +278,7 @@ async def upsert_breast_profile(pid: UUID, data: BreastProfileIn, actor: Review)
             .on_conflict_do_update(index_elements=["patient_id"], set_=update_fields)
         )
         await conn.execute(stmt)
+        await retire_templates(conn, str(pid), data.lesion_nature, template_risk(data))
         await conn.execute(insert(workflow_event).values(
             id=uid(), patient_id=str(pid), author_id=actor.id, role=actor.role,
             kind='review', title='医生复核临床档案', created_at=values["updated_at"],
@@ -292,15 +318,11 @@ async def generate_patient_followup(pid: UUID, actor: Review):
         if nature not in ("benign", "malignant"):
             fail(409, "NOT_READY", "Confirm the lesion nature before generating a plan")
 
-        risk_level = "unknown"
-        if nature == "malignant":
-            risk_level, _ = calculate_recurrence_risk(
-                profile.er_status, profile.pr_status, profile.her2_status,
-                profile.ki67_percent, profile.pcr_response,
-            )
-            if risk_level == "unknown":
-                fail(409, "NOT_READY", "Confirm receptor and Ki-67 results or enter a follow-up plan manually")
+        risk_level = template_risk(profile)
+        if nature == "malignant" and risk_level == "unknown":
+            fail(409, "NOT_READY", "Confirm receptor and Ki-67 results or enter a follow-up plan manually")
 
+        await retire_templates(conn, patient_id, nature, risk_level)
         # A retry for the same clinical category returns the existing schedule.
         generated = (
             select(followup_plan)

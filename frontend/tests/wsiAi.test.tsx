@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { checkWsiResponse, wsiErrorMessage } from '../src/services/breastApi'
 import { AiPanel } from '../src/pages/WsiWorkspace'
 
 vi.mock('openseadragon', () => ({ default: vi.fn() }))
@@ -17,7 +18,7 @@ function render(state: Partial<Props['ai']>, dataset: Props['slide']['dataset'] 
     available: true, healthStatus: 'ok', recheck: vi.fn(), busy: false, message: '', run: vi.fn(), result: undefined,
     mode: 'low_fp', setMode: vi.fn(), selected: undefined, select: vi.fn(),
     showHeat: false, setShowHeat: vi.fn(), heat: '', setHeat: vi.fn(),
-    heatFailed: false, opacity: 0.45, setOpacity: vi.fn(), ...state
+    heatError: '', healthError: '', opacity: 0.45, setOpacity: vi.fn(), ...state
   }
   const adopt = vi.fn()
   const html = renderToStaticMarkup(<AiPanel ai={ai} slide={{ id: 'public', name: 'a', dataset, extension }}
@@ -72,5 +73,24 @@ describe('WSI AI panel', () => {
     const expanded = render({ result, mode: 'expanded', showHeat: true })
     expect(expanded.match(/采纳为人工标注/g)).toHaveLength(2)
     expect(expanded).toContain('透明度')
+  })
+})
+
+describe('WSI 请求错误', () => {
+  it.each([
+    [401, '', '登录已过期'], [403, '', '无权限'], [404, '', '切片不存在'],
+    [422, '', '参数或切片格式不支持'], [503, '', '服务暂不可用'],
+    [503, 'WSI_READER_UNAVAILABLE', 'OpenSlide'], [404, 'GENBIO_NOT_FOUND', 'AI 任务'],
+    [422, 'GENBIO_UNSUPPORTED_SLIDE', 'AI 暂不支持'], [503, 'GENBIO_UNAVAILABLE', 'AI 服务']
+  ] as const)('解析 HTTP %s 和 %s', async (status, code, label) => {
+    const response = new Response(code ? JSON.stringify({ detail: { code } }) : 'non-json', { status })
+    await expect(checkWsiResponse(response)).rejects.toThrow(label)
+  })
+
+  it('主动取消时不提示网络故障，热力图展示具体原因', () => {
+    expect(wsiErrorMessage(new DOMException('', 'AbortError'))).toBe('')
+    expect(wsiErrorMessage(new TypeError('fetch failed'))).toContain('网络连接失败')
+    expect(render({ showHeat: true, result, heatError: '无权限' })).toContain('热力图加载失败，无权限')
+    expect(render({ available: false, healthError: '登录已过期' })).toContain('登录已过期')
   })
 })

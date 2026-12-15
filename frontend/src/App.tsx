@@ -81,20 +81,23 @@ export default function App() {
           <Route index element={<Workspace />} />
           <Route path="patients" element={<PatientList />} />
           {patientRoutes()}
-          <Route path="*" element={<Workspace />} />
+          <Route path="workspace" element={<Workspace />} />
+          <Route path="*" element={<Navigate to="/doctor/workspace" replace />} />
         </Route>
         <Route path="patient" element={<PatientPortalLayout />}>
           <Route index element={<Workspace />} />
           <Route path="patients" element={<PatientList />} />
           <Route path="followup" element={<FollowupCheckin />} />
           {patientRoutes()}
-          <Route path="*" element={<Workspace />} />
+          <Route path="workspace" element={<Workspace />} />
+          <Route path="*" element={<Navigate to="/patient/workspace" replace />} />
         </Route>
         <Route path="imaging" element={<ImagingLayout />}>
           <Route index element={<Workspace />} />
           <Route path="patients" element={<PatientList />} />
           {patientRoutes()}
-          <Route path="*" element={<Workspace />} />
+          <Route path="workspace" element={<Workspace />} />
+          <Route path="*" element={<Navigate to="/imaging/workspace" replace />} />
         </Route>
         <Route path="staff" element={<Navigate to="/staff/login" replace />} />
       </Routes>

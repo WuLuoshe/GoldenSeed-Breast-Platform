@@ -328,18 +328,18 @@ const mockWorkflows: Record<string, Workflow> = {
 }
 
 export function getMockWorkflow(patientId: string): Workflow {
-  const base = mockWorkflows[patientId] || mockWorkflows[MOCK_PENDING_PATIENT_ID]
-  const data = clone(base)
-  if (!mockWorkflows[patientId]) {
-    data.patient.id = patientId
-    data.profile.patient_id = patientId
-    data.events = data.events.map((item) => ({ ...item, patient_id: patientId }))
-  }
-  return data
+  const session = currentSession()
+  if (session?.role === 'patient' && session.patient_id !== patientId)
+    throw new Error('无权访问其他患者的模拟病例')
+  if (!Object.hasOwn(mockWorkflows, patientId)) throw new Error('模拟病例不存在')
+  return clone(mockWorkflows[patientId])
 }
 
 export function getMockCases(): BreastCase[] {
-  return clone(mockCases)
+  const session = currentSession()
+  return clone(session?.role === 'patient'
+    ? mockCases.filter(item => item.id === session.patient_id)
+    : mockCases)
 }
 
 export function applyMockEvent(patientId: string, payload: unknown): WorkflowEvent {
@@ -348,7 +348,7 @@ export function applyMockEvent(patientId: string, payload: unknown): WorkflowEve
   const next: WorkflowEvent = {
     id: 'mock-event-' + Date.now().toString(36),
     patient_id: patientId,
-    role: 'clinician',
+    role: currentSession()?.role || 'clinician',
     kind: String(input.kind || 'message'),
     title: String(input.title || '演示记录'),
     created_at: new Date().toISOString(),
@@ -396,6 +396,7 @@ export function mockDemoSession(body: unknown) {
     ? input.role!
     : 'clinician'
   return {
+    localDemo: true,
     access_token: 'demo-fallback-' + role,
     role,
     patient_id:

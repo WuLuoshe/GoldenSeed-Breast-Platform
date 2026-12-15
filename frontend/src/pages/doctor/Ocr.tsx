@@ -8,6 +8,8 @@ import {
   Scan
 } from '@phosphor-icons/react'
 import '../../styles/highlight-pages.css'
+import { canOpenTab } from '../../layouts/workflowConfig'
+import { useWorkflow } from '../../layouts/PatientLayout'
 import { breastApi } from '../../services/breastApi'
 
 type OcrFields = {
@@ -18,12 +20,8 @@ type OcrFields = {
   subtype: string
 }
 
-const mockFields: OcrFields = {
-  er: '阳性 90%',
-  pr: '阳性 70%',
-  her2: '1+',
-  ki67: '25%',
-  subtype: 'Luminal A（Mock）'
+export function OcrError({ error }: { error: string }) {
+  return error ? <p role="alert" className="pt-error">{error}</p> : null
 }
 
 export default function Ocr() {
@@ -32,28 +30,27 @@ export default function Ocr() {
   const [text, setText] = useState('')
   const [fields, setFields] = useState<OcrFields | null>(null)
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const { session } = useWorkflow()
+  if (!canOpenTab(session.role, 'ocr')) return <OcrError error="无权限解析报告" />
+
   function pick(next?: File) {
-    if (!next) return
+    if (!next || extracting) return
+    setMessage('')
+    setError('')
     if (!/image\/(png|jpe?g)|application\/pdf/.test(next.type)) {
-      setMessage('请上传 PNG、JPEG 或 PDF 格式的病理报告')
+      setError('请选择 PNG、JPEG 或 PDF 格式的病理报告')
       return
     }
-    if (extracting) return
     setFile(next)
     setFields(null)
-    setExtracting(false)
-    setMessage('')
-    setText('')
   }
 
   async function extract() {
     if (extracting) return
     setMessage('')
-    if (!text.trim()) {
-      setFields(mockFields)
-      setMessage('固定示例数据，未识别所选文件，未写入档案。')
-      return
-    }
+    setError('')
+    if (!text.trim()) return
     setExtracting(true)
     setFields(null)
     try {
@@ -71,7 +68,7 @@ export default function Ocr() {
       })
       setMessage('已解析粘贴的报告文字，请核对原文。结果未写入档案。')
     } catch (error) {
-      setMessage((error as Error).message)
+      setError((error as Error).message)
     } finally {
       setExtracting(false)
     }
@@ -93,8 +90,8 @@ export default function Ocr() {
         <section className="ocr-panel ocr-upload-panel">
           <div className="ocr-panel-heading">
             <div>
-              <span className="pt-eyebrow">PATHOLOGY REPORT OCR</span>
-              <h2>上传病理报告</h2>
+              <span className="pt-eyebrow">REPORT TEXT EXTRACTION</span>
+              <h2>报告文字提取</h2>
             </div>
             <span className="ocr-heading-icon" aria-hidden="true">
               <Scan size={23} />
@@ -118,8 +115,8 @@ export default function Ocr() {
             <span className="ocr-upload-icon" aria-hidden="true">
               <FileArrowUp size={34} weight="duotone" />
             </span>
-            <strong>点击或拖拽上传病理报告图片</strong>
-            <p>PNG / JPEG / PDF 仅用于演示选取。请粘贴报告文字提取字段。</p>
+            <strong>点击或拖拽选择 PNG / JPEG / PDF</strong>
+            <p>本地文件演示（不会上传图片识别，请在下方粘贴报告文字解析）</p>
             <span className="ocr-browse-label">选择本地文件</span>
           </label>
 
@@ -154,14 +151,22 @@ export default function Ocr() {
           <label>病理报告文字
             <textarea rows={5} maxLength={20000} disabled={extracting} value={text}
               onChange={event => {
+                setError('')
                 setText(event.target.value)
                 setFields(null)
                 setMessage('')
               }} />
           </label>
+          <button type="button" className="button button-secondary" disabled={extracting}
+            onClick={() => {
+              setText('ER 阳性 90%，PR 阳性 70%，HER2 1+，Ki-67 25%，分子分型 Luminal A')
+              setFields(null)
+              setError('')
+              setMessage('已填入示例文本，未读取所选文件。')
+            }}>填入示例文本</button>
           <button
             className="button ocr-extract-button"
-            disabled={(!file && !text.trim()) || extracting}
+            disabled={!text.trim() || extracting}
             onClick={extract}
           >
             {extracting ? (
@@ -172,10 +177,11 @@ export default function Ocr() {
             ) : (
               <>
                 <Scan size={19} />
-                {text.trim() ? '提取文字字段' : '查看固定示例'}
+                提取文字字段
               </>
             )}
           </button>
+          <OcrError error={error} />
           {message && (
             <p role="status" className="pt-success pt-feedback">
               {message}

@@ -203,9 +203,9 @@ export default function Home() {
                 </span>
                 <img
                   src="/assets/login-doctor.jpg"
-                  alt="医生工作台界面占位示意"
+                  alt="医生端工作台示意图"
                 />
-                <span className="role-preview-tag">工作台截图占位</span>
+                <span className="role-preview-tag">医生端工作台</span>
               </div>
               <div className="role-card-body">
                 <span className="role-eyebrow">CLINICIAN WORKSPACE</span>
@@ -219,7 +219,7 @@ export default function Home() {
                     <CheckCircle size={17} weight="fill" /> 今日待诊与随访超时预警
                   </li>
                   <li>
-                    <CheckCircle size={17} weight="fill" /> CAMELYON / BCNB 双任务阅片
+                    <CheckCircle size={17} weight="fill" /> CAMELYON / BCNB 病理阅片与 AI 辅助
                   </li>
                   <li>
                     <CheckCircle size={17} weight="fill" /> 良恶性分流与随访计划
@@ -241,9 +241,9 @@ export default function Home() {
                 </span>
                 <img
                   src="/assets/login-patient.jpg"
-                  alt="患者端界面占位示意"
+                  alt="患者端空间示意图"
                 />
-                <span className="role-preview-tag">界面截图占位</span>
+                <span className="role-preview-tag">患者端空间</span>
               </div>
               <div className="role-card-body">
                 <span className="role-eyebrow">PATIENT PORTAL</span>
