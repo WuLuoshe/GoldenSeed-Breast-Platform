@@ -1,17 +1,24 @@
-import { Files } from '@phosphor-icons/react'
+import { Files, CalendarCheck, ChatCircleDots, FileText, Heartbeat } from '@phosphor-icons/react'
 import { readBreastSession, eventLabels } from '../../services/breastApi'
 import type { WorkflowEvent } from '../../services/breastApi'
 import { formatDate, roles } from '../../layouts/workflowConfig'
 
 export default function EventCard({
   event,
+  notification = false,
   patientId,
   onError
 }: {
+  notification?: boolean
   event: WorkflowEvent
   patientId: string
   onError?: (message: string) => void
 }) {
+  const Icon = event.kind === 'message' ? ChatCircleDots
+    : event.kind === 'followup_plan' ? CalendarCheck
+    : event.kind === 'feedback' ? Heartbeat : FileText
+  const foldReview = notification && event.kind === 'review' && event.detail.notes.length > 60
+
   async function download() {
     try {
       const session = readBreastSession()
@@ -32,7 +39,8 @@ export default function EventCard({
   }
 
   return (
-    <article className="bw-event">
+    <article className="bw-event care-event">
+      <Icon className="care-event-icon" aria-hidden="true" />
       <div className="pt-between">
         <h3>{event.title}</h3>
         <span className="pt-tag">
@@ -40,7 +48,15 @@ export default function EventCard({
         </span>
       </div>
       <time>{formatDate(event.created_at)}</time>
-      <p>{event.detail.notes}</p>
+      {foldReview ? (
+        <>
+          <p>医疗团队已更新复核记录，您可以查看完整内容。</p>
+          <details>
+            <summary>查看复核原文</summary>
+            <p>{event.detail.notes}</p>
+          </details>
+        </>
+      ) : <p>{event.detail.notes}</p>}
       {event.detail.date && <p>安排时间 {formatDate(event.detail.date)}</p>}
       {event.detail.pain !== null && event.detail.pain !== undefined && (
         <p>患者自述疼痛 {event.detail.pain}/10</p>

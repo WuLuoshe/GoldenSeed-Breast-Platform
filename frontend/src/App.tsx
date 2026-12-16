@@ -28,6 +28,7 @@ import Notifications from './pages/doctor/Notifications'
 import Account from './pages/doctor/Account'
 import './styles/auth-round2.css'
 import './styles/patient-portal.css'
+import './styles/care-workspace.css'
 
 const patientPages = [
   { path: 'profile', Component: Profile },

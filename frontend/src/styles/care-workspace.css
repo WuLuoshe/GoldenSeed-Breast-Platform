@@ -1,0 +1,279 @@
+.bw-app .pt-main {
+  background: #f1f6fc;
+}
+.bw-app .pt-sidebar nav a {
+  font-size: 15px;
+  color: #405672;
+}
+.bw-app .pt-sidebar nav a.active {
+  background: #e5efff;
+  color: #175dd2;
+  box-shadow: inset 3px 0 #2467d5;
+}
+.bw-app .pt-topbar strong {
+  font-size: 20px;
+}
+.bw-app .pt-user-meta strong {
+  font-size: 14px;
+}
+.bw-app :is(.bw-case-bar,.doctor-greeting,.pt-hero) {
+  isolation: isolate;
+  position: relative;
+  background: linear-gradient(106deg,#fff 27%,#e7f2ff 75%,#e2f6f6);
+  border-color: #d2e4fa;
+}
+.bw-app .bw-case-bar--personal:before {
+  background: #337be2;
+}
+.care-wave {
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 60%;
+  height: 100%;
+  z-index: -1;
+}
+.bw-app .bw-case-bar--personal .bw-case-avatar {
+  background: #deedff;
+  color: #215ec9;
+}
+.bw-app .bw-case-meta {
+  font-size: 15px;
+}
+.bw-app .bw-stage-tag,
+.bw-app .pt-panel-heading h2,
+.bw-app .care-event h3,
+.bw-app .care-links a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bw-app .bw-stage-tag {
+  background: #ffffffed;
+  font-size: 14px;
+  padding: 9px 15px;
+  color: #235bae;
+}
+.bw-app .workflow-step-copy strong {
+  font-size: 17px;
+}
+.bw-app .workflow-step-copy span {
+  font-size: 14px;
+}
+.bw-app .workflow-stepper {
+  padding: 22px 32px;
+}
+.bw-app .pt-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #536c8d;
+}
+.bw-app .pt-panel-heading h2 {
+  font-size: 20px;
+}
+.bw-app .pt-panel-heading h2 svg {
+  color: #2469d4;
+  width: 24px;
+  height: 24px;
+}
+.bw-app .care-event {
+  position: relative;
+  padding: 22px 24px 20px 92px;
+  background: #f4f8ff;
+  border-color: #deebfc;
+  border-left: 3px solid #3679db;
+  border-radius: 12px;
+}
+.bw-app .care-event h3 {
+  font-size: 18px;
+}
+.bw-app .care-event-icon {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  padding: 12px;
+  width: 50px;
+  height: 50px;
+  color: #2465cb;
+  background: #e0edff;
+  border-radius: 14px;
+}
+.bw-app .care-event .pt-tag {
+  background: #e0f4ef;
+  color: #107a6f;
+  border: 0;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+.bw-app .care-event time {
+  font-size: 13px;
+  color: #617797;
+}
+.bw-app .care-event summary {
+  cursor: pointer;
+  font-size: 15px;
+  color: #1f60c0;
+  font-weight: 600;
+}
+.bw-app .care-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 20px;
+}
+.bw-app .care-links a {
+  flex: 1;
+  padding: 16px 20px;
+  background: #edf5ff;
+  color: #234d87;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.bw-app .care-links a:nth-child(2) {
+  background: #e8f7f4;
+  color: #126d67;
+}
+.bw-app .care-links a:last-child {
+  background: #f0effc;
+  color: #555290;
+}
+.bw-app .doctor-greeting {
+  overflow: hidden;
+}
+.bw-app .doctor-date-card {
+  background: #fffffff2;
+}
+.bw-app .pt-hero {
+  margin: 16px 0;
+}
+.bw-app .pt-hero + .pt-stats {
+  margin-bottom: 16px;
+}
+.bw-app .care-symbol {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 138px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffffdb;
+  box-shadow: 0 0 0 14px #ffffff69,0 0 0 32px #ffffff42;
+  color: #326cc1;
+}
+.bw-app .care-symbol svg {
+  width: 64%;
+  height: 64%;
+}
+.bw-app .pt-stats>.pt-panel {
+  background: linear-gradient(125deg,#fff,#edf5ff);
+}
+.bw-app .pt-stats>.pt-panel:nth-child(2) {
+  background: linear-gradient(125deg,#fff,#e5f7f4);
+}
+.bw-app .pt-stats>.pt-panel:nth-child(3) {
+  background: linear-gradient(125deg,#fff,#f0effc);
+}
+.bw-app .pt-stats>.pt-panel>span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: #385478;
+}
+.bw-app .pt-stats>.pt-panel>span svg {
+  width: 22px;
+  height: 22px;
+  color: #346ac0;
+}
+.bw-app .care-links svg:last-child {
+  margin-left: auto;
+}
+.bw-app .care-links a:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.bw-app .care-event {
+  overflow-wrap: anywhere;
+}
+.bw-app .care-event summary {
+  margin-top: 10px;
+}
+.bw-app .care-event .pt-between {
+  flex-wrap: wrap;
+}
+.bw-app .care-event h3 {
+  min-width: 0;
+}
+.bw-app .pt-empty>svg {
+  color: #4278c5;
+  background: #eaf3ff;
+  padding: 12px;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+}
+@media (max-width: 900px) {
+  .bw-app .care-links {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bw-app .care-links a {
+    padding: 12px 14px;
+  }
+  .bw-app .care-event {
+    padding: 16px;
+  }
+  .bw-app .care-event-icon {
+    position: static;
+    float: left;
+    margin-right: 10px;
+    padding: 6px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+  .bw-app .care-event h3 {
+    font-size: 16px;
+  }
+  .bw-app .workflow-stepper {
+    padding: 16px 12px;
+  }
+  .bw-app .workflow-step-copy strong {
+    font-size: 13px;
+  }
+  .bw-app .workflow-step-copy span {
+    font-size: 12px;
+  }
+  .bw-app .bw-case-meta,
+  .bw-app .pt-sidebar nav a {
+    font-size: 14px;
+  }
+  .bw-app .pt-panel-heading h2 {
+    font-size: 17px;
+  }
+  .bw-app .care-symbol {
+    width: 78px;
+  }
+}
+@media (max-width: 700px) {
+  .bw-app .care-symbol {
+    display: none;
+  }
+  .bw-app .pt-hero {
+    grid-template-columns: 1fr;
+  }
+  .bw-app .care-wave {
+    opacity: .45;
+  }
+  .bw-app .pt-topbar strong {
+    font-size: 16px;
+  }
+  .bw-app .pt-user-meta strong {
+    font-size: 13px;
+  }
+  .bw-app .bw-stage-tag {
+    padding: 6px 10px;
+  }
+}

@@ -11,6 +11,8 @@ import {
 } from '@phosphor-icons/react'
 import '../../styles/highlight-pages.css'
 import { Empty, Panel } from '../../components/patient/PatientUi'
+import CareWave from '../../components/workflow/CareWave'
+import { Heartbeat, Microscope } from '@phosphor-icons/react'
 import EventCard from '../../components/workflow/EventCard'
 import { patientCareStage } from '../../services/patientPresentation'
 import { natureLabels, stageLabels } from '../../services/breastApi'
@@ -153,6 +155,7 @@ export default function Workspace() {
     return (
       <div className="doctor-home-overview">
         <section className="doctor-greeting">
+          <CareWave />
           <div>
             <span className="pt-eyebrow">DOCTOR WORKSPACE · DAILY OVERVIEW</span>
             <h1>{greeting}，曾医生</h1>
@@ -242,22 +245,22 @@ export default function Workspace() {
           </div>
           <div className="pt-stats">
             <Panel>
-              <span>当前管理阶段</span>
+              <span><Heartbeat aria-hidden="true" />当前管理阶段</span>
               <h3>{patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}</h3>
               <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
             </Panel>
             <Panel>
-              <span>已保存流程记录</span>
+              <span><FileText aria-hidden="true" />已保存流程记录</span>
               <strong>{events.length}</strong>
               <Link to={patientBase + 'timeline'}>查看时间线</Link>
             </Panel>
             <Panel>
-              <span>随访计划</span>
+              <span><CalendarBlank aria-hidden="true" />随访计划</span>
               <strong>{plans.length}</strong>
               <Link to={patientBase + 'followup'}>查看安排</Link>
             </Panel>
             <Panel>
-              <span>待复评反馈</span>
+              <span><ChatsCircle aria-hidden="true" />待复评反馈</span>
               <strong>
                 {feedback.filter((item) => !reviewed.has(item.id)).length}
               </strong>
@@ -282,6 +285,7 @@ export default function Workspace() {
         </span>
       </div>
       <section className="pt-hero">
+        <CareWave />
         <div>
           <span className="pt-eyebrow">BREAST TUMOR CARE</span>
           <h2>
@@ -301,26 +305,28 @@ export default function Workspace() {
             <ArrowRight size={18} />
           </Link>
         </div>
-        <img src="/assets/login-patient.jpg" alt="健康管理角色插画" />
+        <div className="care-symbol" aria-hidden="true">
+          {patientRole ? <Heartbeat weight="duotone" /> : <Microscope weight="duotone" />}
+        </div>
       </section>
       <div className="pt-stats">
         <Panel>
-          <span>当前管理阶段</span>
+          <span><Heartbeat aria-hidden="true" />当前管理阶段</span>
           <h3>{patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}</h3>
           <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
         </Panel>
         <Panel>
-          <span>已保存流程记录</span>
+          <span><FileText aria-hidden="true" />已保存流程记录</span>
           <strong>{events.length}</strong>
           <Link to={patientBase + 'timeline'}>查看时间线</Link>
         </Panel>
         <Panel>
-          <span>随访计划</span>
+          <span><CalendarBlank aria-hidden="true" />随访计划</span>
           <strong>{plans.length}</strong>
           {patientRole && <Link to={patientBase + 'followup'}>查看安排</Link>}
         </Panel>
         <Panel>
-          <span>待复评反馈</span>
+          <span><ChatsCircle aria-hidden="true" />待复评反馈</span>
           <strong>
             {feedback.filter((item) => !reviewed.has(item.id)).length}
           </strong>

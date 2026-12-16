@@ -359,6 +359,7 @@ export default function PatientLayout() {
     return (
       <EventCard
         key={item.id}
+        notification={location.pathname.endsWith('/notifications')}
         event={item}
         patientId={patientId}
         onError={setActionError}

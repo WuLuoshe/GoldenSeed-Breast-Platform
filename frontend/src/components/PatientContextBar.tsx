@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { User } from '@phosphor-icons/react'
+import CareWave from './workflow/CareWave'
+import { Heartbeat, User } from '@phosphor-icons/react'
 import { patientCareStage } from '../services/patientPresentation'
 import { natureLabels, stageLabels } from '../services/breastApi'
 import type { BreastCase, BreastProfile } from '../services/breastApi'
@@ -49,6 +50,7 @@ export default function PatientContextBar({
       className={`bw-case-bar bw-case-bar--${patientRole ? 'personal' : nature}`}
       aria-label="当前患者档案"
     >
+      <CareWave />
       <div className="bw-case-main">
         <span className="bw-case-avatar" aria-hidden="true">
           <User size={27} weight="duotone" />
@@ -74,7 +76,7 @@ export default function PatientContextBar({
           {!patientRole && <span className={`bw-status bw-status--${nature}`}>
             {natureLabels[nature]}
           </span>}
-          {stage && <span className="bw-stage-tag">{patientRole && profile ? patientCareStage(profile) : stageLabels[stage]}</span>}
+          {stage && <span className="bw-stage-tag"><Heartbeat size={18} aria-hidden="true" />{patientRole && profile ? patientCareStage(profile) : stageLabels[stage]}</span>}
         </div>
         {!patientRole && <label>
           <span>切换患者</span>
