@@ -48,6 +48,20 @@ export const workflowTabs: WorkflowTab[] = [
   { path: 'account', label: '个人中心', icon: UserCircle }
 ]
 
+const patientLabels: Record<string, string> = {
+  workspace: '我的首页', profile: '我的健康档案', screening: '症状与检查资料',
+  reports: '检查与报告', treatment: '我的治疗安排', followup: '随访与康复',
+  timeline: '我的诊疗历程', appointments: '就医安排', messages: '联系医疗团队',
+  education: '健康知识', notifications: '消息通知', account: '个人中心'
+}
+export const patientTabs = workflowTabs.map(item => ({ ...item, label: patientLabels[item.path] || item.label }))
+
+export function patientTabLabel(tab: string) {
+  if (tab === 'stage2') return patientLabels.treatment
+  if (tab === 'stage3') return patientLabels.followup
+  return patientLabels[tab] || '我的健康管理'
+}
+
 export const patientListTab: WorkflowTab = {
   path: 'patients',
   label: '患者列表',

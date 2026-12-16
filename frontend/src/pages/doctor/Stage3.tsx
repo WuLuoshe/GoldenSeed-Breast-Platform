@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Panel } from '../../components/patient/PatientUi'
@@ -9,6 +10,7 @@ import type { PatientFeedback, PlanRequest } from '../../services/followupModel'
 export default function Stage3() {
   const {
     currentPatient,
+    patientRole,
     profile,
     patientId,
     clinician,
@@ -21,6 +23,7 @@ export default function Stage3() {
   const [feedbackNotice, setFeedbackNotice] = useState('')
   const [reviewingId, setReviewingId] = useState('')
   const [reviewText, setReviewText] = useState('')
+  if (patientRole) return <Navigate to="/patient/followup" replace />
   const malignant = currentPatient.lesionType === 'MALIGNANT'
   if (currentPatient.diseaseStage === 'CLOSED')
     return <Panel title="本轮排查结束">本轮无需进入随访阶段。</Panel>

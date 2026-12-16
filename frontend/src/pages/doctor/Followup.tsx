@@ -18,6 +18,7 @@ export default function Followup() {
     currentPatient,
     patientBase
   } = useWorkflow()
+  if (patientRole) return <Navigate to="/patient/followup" replace />
   if (currentPatient.diseaseStage === 'CLOSED')
     return <Navigate to={patientBase + 'profile'} replace />
   if (currentPatient.lesionType === 'PENDING')

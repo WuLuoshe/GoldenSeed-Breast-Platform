@@ -31,7 +31,7 @@ export default function Profile() {
         </p>
       </Panel>
       {profile.patient_guidance && (
-        <Panel title={profile.patient_guidance.headline}>
+        <Panel title={session.role === 'patient' ? '医疗团队的健康建议' : profile.patient_guidance.headline}>
           <p>{profile.patient_guidance.summary}</p>
           <ul>
             {profile.patient_guidance.checklist.map((item) => (
@@ -55,7 +55,7 @@ export default function Profile() {
         busy={busy}
         onSubmit={saveProfile}
       />
-      {currentPatient.diseaseStage === 'CLOSED' ? (
+      {session.role !== 'patient' && (currentPatient.diseaseStage === 'CLOSED' ? (
         <Panel title="本轮排查结束">
           <p>本轮排查已结束，可在诊疗时间线查看复核记录。</p>
         </Panel>
@@ -68,7 +68,7 @@ export default function Profile() {
             进入第二阶段建档
           </Link>
         </Panel>
-      )}
+      ))}
       {session.role !== 'patient' && <Panel title="病理阅片与报告提取">
         <p>
           浏览公开切片并保存人工标注，或粘贴病理报告文字核对字段。

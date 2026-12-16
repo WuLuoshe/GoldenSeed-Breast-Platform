@@ -12,6 +12,7 @@ import {
 import '../../styles/highlight-pages.css'
 import { Empty, Panel } from '../../components/patient/PatientUi'
 import EventCard from '../../components/workflow/EventCard'
+import { patientCareStage } from '../../services/patientPresentation'
 import { natureLabels, stageLabels } from '../../services/breastApi'
 import { usePatientRecord } from '../../hooks/usePatientRecord'
 import {
@@ -77,6 +78,11 @@ export default function Workspace() {
   const patientBase = patientId ? patientBasePath(base, patientId) : base
   const profile = data?.profile
   const events = data?.events || []
+  // Clinical snapshots remain available in the health record and timeline.
+  // The home feed focuses on day-to-day arrangements and patient interactions.
+  const recentEvents = patientRole
+    ? events.filter(item => !(item.kind === 'review' && item.title === '医生复核临床档案'))
+    : events
   const plans = events.filter((item) => item.kind === 'followup_plan')
   const feedback = events.filter((item) => item.kind === 'feedback')
   const reviewed = new Set(
@@ -237,8 +243,8 @@ export default function Workspace() {
           <div className="pt-stats">
             <Panel>
               <span>当前管理阶段</span>
-              <h3>{stageLabels[profile.management_stage]}</h3>
-              <Link to={patientBase + 'profile'}>查看临床字段</Link>
+              <h3>{patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}</h3>
+              <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
             </Panel>
             <Panel>
               <span>已保存流程记录</span>
@@ -269,29 +275,29 @@ export default function Workspace() {
         <div>
           <span className="pt-eyebrow">CONTINUITY OF CARE</span>
           <h1>{patientRole ? '您好，关注今天的健康' : '以同一份档案，连接诊疗与随访'}</h1>
-          <p>从检查评估到良恶性分流，再到后续管理，每一步都可追溯。</p>
+          <p>{patientRole ? '一起关注近期安排，每一次记录都帮助医疗团队更了解您。' : '从检查评估到良恶性分流，再到后续管理，每一步都可追溯。'}</p>
         </div>
         <span className="pt-tag pt-tag-teal">
-          {natureLabels[profile.lesion_nature]}
+          {patientRole ? patientCareStage(profile) : natureLabels[profile.lesion_nature]}
         </span>
       </div>
       <section className="pt-hero">
         <div>
           <span className="pt-eyebrow">BREAST TUMOR CARE</span>
           <h2>
-            {profile.lesion_nature === 'malignant'
+            {patientRole ? '每一步安排，都有迹可循。' : profile.lesion_nature === 'malignant'
               ? '诊疗有序，关怀持续。'
               : '关注变化，让健康管理更从容。'}
           </h2>
           <p>
-            当前阶段 · {stageLabels[profile.management_stage]}
+            当前阶段 · {patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}
             。患者反馈与医生复评独立留存，共享统一时间线。
           </p>
           <Link
             className="button"
-            to={patientBase + (patientRole ? 'followup' : 'profile')}
+            to={patientRole ? (plans.length ? '/patient/followup' : patientBase + 'reports') : patientBase + 'profile'}
           >
-            {patientRole ? '查看随访安排' : '查看医学档案'}
+            {patientRole ? (plans.length ? '查看随访安排' : '查看检查报告') : '查看医学档案'}
             <ArrowRight size={18} />
           </Link>
         </div>
@@ -300,8 +306,8 @@ export default function Workspace() {
       <div className="pt-stats">
         <Panel>
           <span>当前管理阶段</span>
-          <h3>{stageLabels[profile.management_stage]}</h3>
-          <Link to={patientBase + 'profile'}>查看临床字段</Link>
+          <h3>{patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}</h3>
+          <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
         </Panel>
         <Panel>
           <span>已保存流程记录</span>
@@ -322,8 +328,8 @@ export default function Workspace() {
         </Panel>
       </div>
       <Panel title="最近记录">
-        {events.length ? (
-          events
+        {recentEvents.length ? (
+          recentEvents
             .slice(-3)
             .reverse()
             .map((item) => (

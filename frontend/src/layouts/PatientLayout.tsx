@@ -427,6 +427,7 @@ export default function PatientLayout() {
         profile={profile || caseItem?.profile || null}
         patients={role.patients}
         disabled={role.patientRole || busy}
+        patientRole={role.patientRole}
       />
       <WorkflowStepper currentStage={currentStage} />
       {canOpenTab(role.session.role, 'ocr') && (

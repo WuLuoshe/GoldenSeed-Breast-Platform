@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import PatientTreatment from '../patient/PatientTreatment'
 import { Link, useNavigate } from 'react-router-dom'
 import { Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
@@ -40,6 +41,8 @@ export default function Stage2() {
       'TNM 分期已保存到诊疗时间线'
     )
   }
+
+  if (patientRole) return <PatientTreatment />
 
   if (currentPatient.diseaseStage === 'CLOSED')
     return (

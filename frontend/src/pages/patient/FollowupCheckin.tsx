@@ -1,3 +1,4 @@
+import { patientCareStage } from '../../services/patientPresentation'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
@@ -121,7 +122,7 @@ export default function FollowupCheckin() {
           <h1>随访打卡与康复反馈</h1>
           <p>按医生下发的计划完成今日任务，并把近期情况同步给医生。</p>
         </div>
-        <span className="pt-tag pt-tag-teal">{diseaseStageLabels[stage]}</span>
+        <span className="pt-tag pt-tag-teal">{patientCareStage(data.profile)}</span>
       </div>
       {failure && <p role="alert" className="pt-error">{failure}</p>}
       {notice && <p role="status" className="pt-success pt-feedback">{notice}</p>}
@@ -186,7 +187,7 @@ export default function FollowupCheckin() {
               maxLength={2000}
               value={symptoms}
               onChange={(event) => setSymptoms(event.target.value)}
-              placeholder="例如：今日已完成内分泌治疗，无明显不适；或记录肿块、疼痛变化"
+              placeholder="请记录近期身体感受、复查情况，以及希望向医生咨询的问题"
             />
           </label>
           <div className="patient-feedback-hint">

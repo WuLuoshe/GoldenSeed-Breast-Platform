@@ -24,7 +24,8 @@ import {
   parseWorkflowPath,
   patientBasePath,
   roles,
-  tabLabel
+  tabLabel,
+  patientTabLabel
 } from './workflowConfig'
 import type { WorkflowTab } from './workflowConfig'
 import '../styles/breast-workflow.css'
@@ -107,9 +108,9 @@ export default function WorkflowLayout({
   }, [lastPatientId, patients])
 
   useEffect(() => {
-    document.title = tabLabel(route.tab) + ' · 乳腺智护'
+    document.title = (patientRole ? patientTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
     window.scrollTo(0, 0)
-  }, [route.tab])
+  }, [route.tab, patientRole])
 
   const navPatientId = patientRole
     ? session.patient_id || ''
@@ -128,7 +129,7 @@ export default function WorkflowLayout({
     if (tab === 'followup' && session?.role === 'patient')
       return '/patient/followup'
     if (navPatientId) {
-      if (tab === 'treatment' && activeCase?.diseaseStage === 'STAGE_2')
+      if (!patientRole && tab === 'treatment' && activeCase?.diseaseStage === 'STAGE_2')
         return patientBasePath(base, navPatientId) + 'stage2'
       if (tab === 'followup' && activeCase?.diseaseStage === 'STAGE_3')
         return patientBasePath(base, navPatientId) + 'stage3'
@@ -213,7 +214,7 @@ export default function WorkflowLayout({
         <header className="pt-topbar">
           <div>
             <span className="pt-eyebrow">BREASTCARE / CONNECTED WORKFLOW</span>
-            <strong>{tabLabel(route.tab)}</strong>
+            <strong>{patientRole ? patientTabLabel(route.tab) : tabLabel(route.tab)}</strong>
           </div>
           <div className="pt-topbar-user">
             <span className="pt-avatar pt-topbar-avatar" aria-hidden="true">

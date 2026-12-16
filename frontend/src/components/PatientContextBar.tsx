@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { User } from '@phosphor-icons/react'
+import { patientCareStage } from '../services/patientPresentation'
 import { natureLabels, stageLabels } from '../services/breastApi'
 import type { BreastCase, BreastProfile } from '../services/breastApi'
 import {
@@ -19,12 +20,14 @@ export default function PatientContextBar({
   currentPatient,
   profile,
   patients,
-  disabled = false
+  disabled = false,
+  patientRole = false
 }: {
   currentPatient: PatientSummary | BreastCase | null
   profile?: BreastProfile | null
   patients: BreastCase[]
   disabled?: boolean
+  patientRole?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -43,7 +46,7 @@ export default function PatientContextBar({
 
   return (
     <section
-      className={`bw-case-bar bw-case-bar--${nature}`}
+      className={`bw-case-bar bw-case-bar--${patientRole ? 'personal' : nature}`}
       aria-label="当前患者档案"
     >
       <div className="bw-case-main">
@@ -51,7 +54,7 @@ export default function PatientContextBar({
           <User size={27} weight="duotone" />
         </span>
         <div className="bw-case-copy">
-          <span className="pt-eyebrow">当前患者 · CURRENT PATIENT</span>
+          <span className="pt-eyebrow">{patientRole ? '我的健康档案 · MY HEALTH RECORD' : '当前患者 · CURRENT PATIENT'}</span>
           <h2>
             {currentPatient
               ? patientDisplayName(currentPatient)
@@ -68,12 +71,12 @@ export default function PatientContextBar({
       </div>
       <div className="bw-case-side">
         <div className="bw-case-statuses" aria-label="患者诊疗状态">
-          <span className={`bw-status bw-status--${nature}`}>
+          {!patientRole && <span className={`bw-status bw-status--${nature}`}>
             {natureLabels[nature]}
-          </span>
-          {stage && <span className="bw-stage-tag">{stageLabels[stage]}</span>}
+          </span>}
+          {stage && <span className="bw-stage-tag">{patientRole && profile ? patientCareStage(profile) : stageLabels[stage]}</span>}
         </div>
-        <label>
+        {!patientRole && <label>
           <span>切换患者</span>
           <select
             aria-label="切换当前患者"
@@ -90,7 +93,7 @@ export default function PatientContextBar({
               </option>
             ))}
           </select>
-        </label>
+        </label>}
       </div>
     </section>
   )
