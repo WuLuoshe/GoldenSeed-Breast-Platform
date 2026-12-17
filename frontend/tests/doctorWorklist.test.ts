@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { doctorPending, doctorAppointments } from '../src/services/doctorWorklist'
+import { doctorPending, doctorAppointments, doctorTasks, doctorSchedule } from '../src/services/doctorWorklist'
 import { canOpenTab, doctorSection, doctorTabs, patientTabs } from '../src/layouts/workflowConfig'
 import { getMockWorkflow, MOCK_BENIGN_PATIENT_ID } from '../src/services/mockDemoData'
 import type { WorkflowEvent } from '../src/services/breastApi'
@@ -39,4 +39,20 @@ it('跨患者就诊工作列表排除取消的意向，保留有效安排', () =
   const record = getMockWorkflow(MOCK_BENIGN_PATIENT_ID)
   record.events = [event('a','appointment'), event('b','appointment'), event('cancel','appointment_cancel','patient','a')]
   expect(doctorAppointments(record).map(e => e.id)).toEqual(['b'])
+})
+
+it('日历保留有效计划并排除已取消的随访和就诊', () => {
+  const record = getMockWorkflow(MOCK_BENIGN_PATIENT_ID)
+  record.events = [event('p','followup_plan'),event('x','followup_plan'),event('c','followup_cancelled','clinician','x'),
+    event('a','appointment'),event('b','appointment_cancel','patient','a')]
+  expect(doctorSchedule(record).map(e=>e.id)).toEqual(['p'])
+})
+
+it('按任务而非患者聚合，保留对应患者与处理入口', () => {
+  const record = getMockWorkflow(MOCK_BENIGN_PATIENT_ID)
+  record.profile.lesion_nature = 'pending'
+  record.events = [event('m','message'),event('f','feedback')]
+  const tasks = doctorTasks([{id:MOCK_BENIGN_PATIENT_ID,record}])
+  expect(tasks.map(t=>t.path)).toEqual(['followup','messages','screening'])
+  expect(tasks.every(t=>t.id===MOCK_BENIGN_PATIENT_ID)).toBe(true)
 })
