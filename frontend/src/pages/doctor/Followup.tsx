@@ -1,3 +1,5 @@
+import { cancelledPlanIds } from '../../services/followupModel'
+import { FeedbackAnchor } from './FeedbackAnchor'
 import { Navigate } from 'react-router-dom'
 import { Empty, Panel } from '../../components/patient/PatientUi'
 import { formatDate } from '../../layouts/workflowConfig'
@@ -25,12 +27,35 @@ export default function Followup() {
     return <Navigate to={patientBase + 'stage3'} replace />
   if (!patientRole && currentPatient.diseaseStage === 'STAGE_3')
     return <Navigate to={patientBase + 'stage3'} replace />
-  const cancelledPlans = new Set(
-    events.filter((item) => item.kind === 'followup_cancelled').map((item) => item.id)
-  )
+  const cancelledPlans = cancelledPlanIds(events)
+  const pending = feedback.filter(e=>!reviewed.has(e.id) && !cancelledPlans.has(e.detail.related_id))
+  const history = feedback.filter(e=>!pending.includes(e))
   return (
     <>
-      <Panel title="第三阶段 · 随访与康复">
+      <Panel title={'待复评反馈 · ' + pending.length}>
+        {!pending.length && <p>当前没有待复评反馈。</p>}
+        {pending.slice().reverse().map(item => (
+            <FeedbackAnchor key={item.id} id={item.id}>
+              {eventCard(item)}
+              <span className="pt-tag">待医生复评</span>
+              {clinician && (
+                <form className="pt-form bw-inline-review" onSubmit={eventSubmit}>
+                  <input type="hidden" name="kind" value="task_complete" />
+                  <input type="hidden" name="title" value="医生随访复评" />
+                  <input type="hidden" name="related_id" value={item.id} />
+                  <label>
+                    复评意见
+                    <textarea name="notes" required maxLength={2000} />
+                  </label>
+                  <button className="button button-secondary" disabled={busy}>
+                    保存医生复评
+                  </button>
+                </form>
+              )}
+            </FeedbackAnchor>
+        ))}
+      </Panel>
+      <Panel title="随访与康复">
         <p>
           医生制定计划 → 患者反馈症状和复查情况 → 医生复评 → 更新共享时间线与下次安排。
         </p>
@@ -97,48 +122,12 @@ export default function Followup() {
           </>
         )}
       </Panel>}
-      <Panel title="历史反馈与医生复评">
-        {feedback
-          .slice()
-          .reverse()
-          .map((item) => (
-            <div key={item.id}>
-              {eventCard(item)}
-              {(() => {
-                const isReviewed = reviewed.has(item.id)
-                const planCancelled = Boolean(
-                  item.detail.related_id && cancelledPlans.has(item.detail.related_id)
-                )
-                return (
-                  <>
-                    <span className="pt-tag">
-                      {isReviewed
-                        ? '医生已复评'
-                        : planCancelled
-                          ? '原计划已取消'
-                          : '待医生复评'}
-                    </span>
-                    {clinician && !isReviewed && !planCancelled && (
-                      <form className="pt-form bw-inline-review" onSubmit={eventSubmit}>
-                        <input type="hidden" name="kind" value="task_complete" />
-                        <input type="hidden" name="title" value="医生随访复评" />
-                        <input type="hidden" name="related_id" value={item.id} />
-                        <label>
-                          复评意见
-                          <textarea name="notes" required maxLength={2000} />
-                        </label>
-                        <button className="button button-secondary" disabled={busy}>
-                          保存医生复评
-                        </button>
-                      </form>
-                    )}
-                  </>
-                )
-              })()}
-            </div>
-          ))}
-        {events.filter((item) => item.kind === 'task_complete').map(eventCard)}
-      </Panel>
+      <details className="review-tools">
+        <summary>历史反馈与医生复评 · {history.length} 条反馈</summary>
+        {history.slice().reverse().map(item => <div key={item.id}>{eventCard(item)}
+          <span className="pt-tag">{reviewed.has(item.id) ? '医生已复评' : '原计划已取消'}</span></div>)}
+        {events.filter(item => item.kind === 'task_complete').map(eventCard)}
+      </details>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { patientCareStage } from '../../services/patientPresentation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
 import {
   CheckCircle,
@@ -16,7 +16,9 @@ import {
   diseaseStageOf
 } from '../../services/breastApi'
 import {
-  followupPlansFromEvents,
+  followupStatus,
+  planRequest,
+  type PlanRequest,
   patientFeedbackFromEvents
 } from '../../services/followupModel'
 
@@ -29,6 +31,11 @@ export default function FollowupCheckin() {
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
   const [syncPending, setSyncPending] = useState(false)
+  const pending = useRef<PlanRequest | null>(null)
+  const saving = useRef(false)
+  useEffect(() => {
+    if (data && window.location.hash === '#progress') document.getElementById('progress')?.scrollIntoView()
+  }, [data])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -37,6 +44,16 @@ export default function FollowupCheckin() {
     setFailure('')
     setSyncPending(false)
   }, [patientId])
+
+  useEffect(() => {
+    if (!symptoms.trim()) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [symptoms])
 
   if (!patientId)
     return (
@@ -62,37 +79,43 @@ export default function FollowupCheckin() {
       </Panel>
     )
 
-  if (error || !data)
+  if (!data)
     return (
       <Panel>
         <Empty
           title="无法读取随访档案"
           detail={error || '请稍后重试或联系医生。'}
         />
+        <button className="button" onClick={()=>void reload()}>重试</button>
       </Panel>
     )
 
   const stage = diseaseStageOf(data.profile)
   if (stage === 'CLOSED')
     return <Panel title={diseaseStageLabels.CLOSED}>本轮无需随访打卡。</Panel>
-  const tasks = followupPlansFromEvents(data.events)
+  const { plans: tasks, open, next, past } = followupStatus(data.events)
   const feedback = patientFeedbackFromEvents(data.events)
   const checkedTasks = new Set(
     data.events.filter((item) => item.kind === 'feedback').map((item) => item.detail.related_id)
   )
 
   async function save(taskId: string, notes: string) {
+    if (saving.current) return false
+    saving.current = true
     setNotice('')
     setFailure('')
     setBusy(true)
     try {
       const task = tasks.find((item) => item.id === taskId)
+      pending.current = planRequest(pending.current, patientId, { taskId, notes })
       await breastApi('/workflow/patients/' + patientId + '/events', 'POST', {
         kind: 'feedback',
+        request_id: pending.current.id,
         title: task ? task.title : '患者随访反馈',
         notes,
         ...(task ? { related_id: task.id } : {})
       })
+      pending.current = null
       if (await reload()) setNotice('反馈已保存到统一档案')
       else setSyncPending(true)
       return true
@@ -100,6 +123,7 @@ export default function FollowupCheckin() {
       setFailure('保存失败，' + (error as Error).message)
       return false
     } finally {
+      saving.current = false
       setBusy(false)
     }
   }
@@ -116,21 +140,25 @@ export default function FollowupCheckin() {
 
   return (
     <>
-      <div className="pt-welcome">
+      <div className="pt-welcome care-checkin">
         <div>
-          <span className="pt-eyebrow">STAGE 3 · PATIENT CHECK-IN</span>
-          <h1>随访打卡与康复反馈</h1>
-          <p>按医生下发的计划完成今日任务，并把近期情况同步给医生。</p>
+          <h1>{next ? '下次随访' : open.length ? '待反馈计划' : '暂无新安排'}</h1>
+          <p>{next?.scheduledAt ? new Date(next.scheduledAt).toLocaleString('zh-CN') :
+            open.length ? '暂无新的随访日期，请核对下方计划。' : '医生发布计划后，可在这里刷新查看。'}</p>
+          {!!past.length && <p>{past.length} 项已到期未反馈</p>}
+          <small>当前诊疗阶段 · {patientCareStage(data.profile)}</small>
         </div>
-        <span className="pt-tag pt-tag-teal">{patientCareStage(data.profile)}</span>
+        <button className="button button-secondary" disabled={busy || loading} onClick={() => void reload()}>{loading ? '正在刷新…' : '刷新安排'}</button>
       </div>
+      {busy && <p role="status">正在保存反馈…</p>}
+      {error && <p role="alert">刷新失败，当前为上次读取的安排。{error}</p>}
       {failure && <p role="alert" className="pt-error">{failure}</p>}
       {notice && <p role="status" className="pt-success pt-feedback">{notice}</p>}
 
       <Panel title="医生下发的随访计划">
-        {!tasks.length && <p>暂无随访计划。</p>}
+        {!tasks.length && <p>没有计划时，也可以在下方主动反馈。</p>}
         <div className="patient-checkin-list">
-          {tasks.map((task) => {
+          {[...open, ...tasks.filter(t => checkedTasks.has(t.id))].map((task) => {
             const done = checkedTasks.has(task.id)
             return (
               <article
@@ -155,8 +183,11 @@ export default function FollowupCheckin() {
                 <button
                   type="button"
                   className="patient-checkin-action"
-                  disabled={done || busy}
-                  onClick={() => void save(task.id, '患者已完成随访打卡')}
+                  disabled={done || busy || loading}
+                  onClick={() => {
+                    if (symptoms.trim() && !window.confirm('打卡不会提交下方已填写的症状。仍要单独打卡吗？')) return
+                    void save(task.id, '患者已完成随访打卡')
+                  }}
                 >
                   {done ? '已完成' : '完成打卡'}
                 </button>
@@ -182,7 +213,7 @@ export default function FollowupCheckin() {
           <label>
             近期有无不适
             <textarea
-              rows={7}
+              rows={4}
               required
               maxLength={2000}
               value={symptoms}
@@ -194,13 +225,14 @@ export default function FollowupCheckin() {
             <SealCheck size={18} weight="fill" />
             <span>反馈保存后，医生可在统一档案中查看。</span>
           </div>
-          <button className="button patient-feedback-submit" disabled={busy}>
+          <button className="button patient-feedback-submit" disabled={busy || loading}>
             <PaperPlaneTilt size={19} />
-            提交反馈
+            {busy ? '正在保存…' : '提交反馈'}
           </button>
         </form>
       </Panel>
 
+      <div id="progress" />
       <Panel title="我的打卡记录">
         {feedback.length ? (
           <div className="pt-stack">

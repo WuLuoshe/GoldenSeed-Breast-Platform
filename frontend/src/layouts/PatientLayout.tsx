@@ -369,6 +369,7 @@ export default function PatientLayout() {
     )
   }
 
+  const followupView = role.clinician && /\/(followup|stage3)\/?$/.test(location.pathname)
   const patientBase = patientBasePath(role.base, patientId)
   const currentError = actionError || error
   const currentStage = profile
@@ -440,8 +441,15 @@ export default function PatientLayout() {
           ['appointments', '就诊记录'], ['messages', '患者留言'], ['education', '患者宣教资料']
         ].map(([path, label]) => <NavLink key={path} to={patientBase + path}>{label}</NavLink>)}
       </nav>}
-      <WorkflowStepper currentStage={currentStage} />
-      {canOpenTab(role.session.role, 'ocr') && (
+      {followupView ? <details className="review-tools">
+        <summary>当前诊疗阶段与检查工具</summary>
+        <WorkflowStepper currentStage={currentStage} />
+        {canOpenTab(role.session.role, 'ocr') && <div className="pt-actions">
+          <Link to={patientBase + 'viewer'}>打开病理阅片</Link>
+          <Link to={patientBase + 'ocr'}>报告文字提取</Link>
+        </div>}
+      </details> : <WorkflowStepper currentStage={currentStage} />}
+      {!followupView && canOpenTab(role.session.role, 'ocr') && (
         <div className="pt-actions">
           <Link
             className="button button-secondary"

@@ -1,6 +1,7 @@
+import { followupStatus } from '../../services/followupModel'
 import { DoctorDesk } from './DoctorDesk'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowClockwise, ArrowRight, MagnifyingGlass, ChatsCircle, FileText, Stethoscope, Heartbeat } from '@phosphor-icons/react'
 import { Panel, Empty } from '../../components/patient/PatientUi'
 import { useRoleWorkflow } from '../../layouts/WorkflowLayout'
@@ -22,9 +23,13 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   const [failed, setFailed] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
-  useEffect(() => { setQuery(''); setFilter('all') }, [mode])
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Keep search terms out of URLs while supporting browser Back.
+  const query: string = location.state?.query ?? ''
+  const filter: string = location.state?.filter ?? 'all'
+  const searchWith = (query: string, filter: string) =>
+    navigate(location.pathname, { replace: true, state: { query, filter } })
   useEffect(() => {
     if (mode === 'account') return
     let current = true
@@ -51,6 +56,8 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     const pending = doctorPending(w)
     const match = [patientDisplayName(w.patient), id, w.patient.age, natureLabels[w.profile.lesion_nature], w.patient.attending_doctor].join(' ').toLowerCase().includes(query.trim().toLowerCase())
     const status = filter === 'all' || filter === w.profile.lesion_nature ||
+      filter === 'docs' && w.events.some(e=>e.kind==='document') ||
+      filter === 'past' && followupStatus(w.events).past.length > 0 ||
       filter === 'pending_feedback' && pending.feedback.length > 0 || filter === 'awaiting_reply' && Boolean(pending.awaitingReply)
     return match && status
   })
@@ -62,13 +69,14 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   }
   const search = (
       <div className="record-search">
-        <label><MagnifyingGlass /><input aria-label="搜索患者" type="search" placeholder="姓名、档案编号或主治医生" value={query} onChange={e => setQuery(e.target.value)} /></label>
-        <select aria-label="筛选患者" value={filter} onChange={e => setFilter(e.target.value)}>
+        <label><MagnifyingGlass /><input aria-label="搜索患者" type="search" placeholder="姓名、档案编号或主治医生" value={query} onChange={e => searchWith(e.target.value,filter)} /></label>
+        <select aria-label="筛选患者" value={filter} onChange={e => searchWith(query,e.target.value)}>
           <option value="all">全部患者</option><option value="pending">诊断待定</option><option value="benign">良性</option>
           <option value="malignant">恶性</option><option value="excluded">排除肿瘤</option>
+          <option value="past">到期未反馈</option><option value="docs">已上传资料</option>
           <option value="pending_feedback">待复评反馈</option><option value="awaiting_reply">待回复患者</option>
         </select>
-        {(query || filter !== 'all') && <button className="pt-text-button" onClick={() => { setQuery(''); setFilter('all') }}>重置</button>}
+        {(query || filter !== 'all') && <button className="pt-text-button" onClick={() => { searchWith('','all') }}>重置</button>}
       </div>
   )
   const overview = mode === 'workspace' || mode === 'account'
@@ -91,10 +99,10 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     {loading && <p role="status">正在汇总 {patients.length} 位患者的工作记录…</p>}
     {!!failed.length && <p role="alert" className="pt-error">{failed.length} 份档案读取失败，以下结果不完整。请刷新重试。失败档案 {failed.map(id => id.slice(0,8)).join('、')}</p>}
     {mode === 'workspace' && <div className="doctor-hub-kpis">
-      {[['待复评反馈', counts.feedback, Heartbeat, 'followup'], ['待回复患者', counts.reply, ChatsCircle, 'messages'],
-        ['诊断待明确', counts.pending, Stethoscope, 'screening'], ['已上传资料', counts.docs, FileText, 'patients']].map(([label, count, Icon, target]) => {
+      {[['待复评反馈', counts.feedback, Heartbeat, 'followup', 'pending_feedback'], ['待回复患者', counts.reply, ChatsCircle, 'messages', 'awaiting_reply'],
+        ['诊断待明确', counts.pending, Stethoscope, 'screening', 'pending'], ['已上传资料', counts.docs, FileText, 'patients', 'docs']].map(([label, count, Icon, target, preset]) => {
           const Symbol = Icon as typeof Heartbeat
-          return <Link key={String(label)} to={'/doctor/' + target}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{loading ? '—' : count as number}</strong></Link>
+          return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{loading ? '—' : count as number}</strong></Link>
         })}
     </div>}
     {mode !== 'workspace' ? (visible.length ? <DoctorDesk key={mode} mode={mode} rows={visible} /> :
@@ -110,7 +118,8 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
               <span className="pt-tag">{natureLabels[w.profile.lesion_nature]}</span></header>
             <p>{stageLabels[w.profile.management_stage]} · 主治医生 {w.patient.attending_doctor || '未登记'}</p>
             <nav>
-              {!!pending.feedback.length && <Link to={href(id, w.profile.management_stage === 'stage3_followup' ? 'stage3' : 'followup')}>待复评 {pending.feedback.length} 条反馈<ArrowRight /></Link>}
+              {pending.feedback.map(item => <Link key={item.id} to={href(id, w.profile.management_stage === 'stage3_followup' ? 'stage3' : 'followup') + '#feedback-' + item.id}>
+                待复评 · {new Date(item.created_at).toLocaleString('zh-CN')}<ArrowRight /></Link>)}
               {pending.awaitingReply && <Link to={href(id,'messages')}>患者留言待回复<ArrowRight /></Link>}
               {w.profile.lesion_nature === 'pending' && <Link to={href(id,'screening')}>诊断待明确<ArrowRight /></Link>}
               {!pending.feedback.length && !pending.awaitingReply && w.profile.lesion_nature !== 'pending' && <span>当前无上述待办</span>}

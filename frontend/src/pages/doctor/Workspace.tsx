@@ -1,3 +1,4 @@
+import { cancelledPlanIds, followupStatus } from '../../services/followupModel'
 import { Link } from 'react-router-dom'
 import {
   Alarm,
@@ -85,8 +86,12 @@ export default function Workspace() {
   const recentEvents = patientRole
     ? events.filter(item => !(item.kind === 'review' && item.title === '医生复核临床档案'))
     : events
-  const plans = events.filter((item) => item.kind === 'followup_plan')
-  const feedback = events.filter((item) => item.kind === 'feedback')
+  const { plans, next, open, past } = followupStatus(events)
+  const latestMessage = events.filter(e => e.kind === 'message').sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))[0]
+  const canFollow = profile?.management_stage !== 'closed' && profile?.lesion_nature !== 'excluded'
+  const showTasks = canFollow && open.length > 0
+  const cancelled = cancelledPlanIds(events)
+  const feedback = events.filter(item => item.kind === 'feedback' && !cancelled.has(item.detail.related_id))
   const reviewed = new Set(
     events
       .filter((item) => item.kind === 'task_complete')
@@ -253,7 +258,7 @@ export default function Workspace() {
               <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
             </Panel>
             <Panel>
-              <span><FileText aria-hidden="true" />已保存流程记录</span>
+              <span><FileText aria-hidden="true" />{patientRole ? '历史记录' : '已保存流程记录'}</span>
               <strong>{events.length}</strong>
               <Link to={patientBase + 'timeline'}>查看时间线</Link>
             </Panel>
@@ -284,16 +289,22 @@ export default function Workspace() {
             {patientRole ? patientCareStage(profile) : natureLabels[profile.lesion_nature]}
           </span>
           {!patientRole && <p>当前患者 · {data.patient.name || patientId.slice(0, 8)}</p>}
-          <h1>{patientRole ? (plans.length ? '我的随访安排' : '我的检查与报告') : '病理阅片与报告核对'}</h1>
+          <h1>{patientRole ? (showTasks ? '我的随访安排' : '我的检查与报告') : '病理阅片与报告核对'}</h1>
+          {patientRole && canFollow && <p className="care-next">
+            {next?.scheduledAt ? '下次随访 · ' + formatDate(next.scheduledAt) : open.length ? '暂无新的随访日期' : '暂无新随访安排'}
+            {past.length > 0 && ' · ' + past.length + ' 项已到期未反馈'}
+            {open.length > past.length && !next && ' · 有待定时间的计划'}
+            {!!feedback.length && <Link to="/patient/followup#progress">查看反馈进度 →</Link>}
+          </p>}
           <div className="pt-actions">
             {!patientRole && <Link className="button" to={patientBase + 'viewer'}><Microscope /> 打开阅片</Link>}
             <Link className={patientRole ? 'button' : 'button button-secondary'}
-              to={patientRole ? (plans.length ? '/patient/followup' : patientBase + 'reports') : patientBase + 'profile'}>
-              {patientRole ? (plans.length ? '查看随访安排' : '查看检查报告') : '查看医学档案'}
+              to={patientRole ? (showTasks ? '/patient/followup' : patientBase + 'reports') : patientBase + 'profile'}>
+              {patientRole ? (showTasks ? '查看随访安排' : '查看检查报告') : '查看医学档案'}
               <ArrowRight size={18} />
             </Link>
             <Link className="button button-secondary" to={patientBase + (patientRole ? 'messages' : 'ocr')}>
-              {patientRole ? '联系医疗团队' : '提取报告文字'}
+              {patientRole ? (latestMessage?.role === 'clinician' ? '查看医生回复' : '联系医疗团队') : '提取报告文字'}
             </Link>
           </div>
         </div>
@@ -308,21 +319,21 @@ export default function Workspace() {
           <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
         </Panel>
         <Panel>
-          <span><FileText aria-hidden="true" />已保存流程记录</span>
+          <span><FileText aria-hidden="true" />{patientRole ? '历史记录' : '已保存流程记录'}</span>
           <strong>{events.length}</strong>
           <Link to={patientBase + 'timeline'}>查看时间线</Link>
         </Panel>
         <Panel>
           <span><CalendarBlank aria-hidden="true" />随访计划</span>
           <strong>{plans.length}</strong>
-          {patientRole && <Link to={patientBase + 'followup'}>查看安排</Link>}
+          {patientRole && <Link to="/patient/followup">查看安排</Link>}
         </Panel>
         <Panel>
           <span><ChatsCircle aria-hidden="true" />待复评反馈</span>
           <strong>
             {feedback.filter((item) => !reviewed.has(item.id)).length}
           </strong>
-          {patientRole && <Link to={patientBase + 'followup'}>查看反馈</Link>}
+          {patientRole && <Link to="/patient/followup#progress">查看反馈</Link>}
         </Panel>
       </div>
       <Panel title="最近记录">

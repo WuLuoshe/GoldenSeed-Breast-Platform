@@ -1,3 +1,4 @@
+import { followupStatus } from '../../services/followupModel'
 import { Link } from 'react-router-dom'
 import { CalendarCheck, ChatsCircle, FileText, Heartbeat, CaretRight } from '@phosphor-icons/react'
 import { Panel } from '../../components/patient/PatientUi'
@@ -7,17 +8,13 @@ import { formatDate } from '../../layouts/workflowConfig'
 export default function PatientTreatment() {
   const { events, eventCard, profile, patientBase } = useWorkflow()
   const records = events.filter(item => item.kind === 'treatment').reverse()
-  const plans = events.filter(item => item.kind === 'followup_plan')
-  const answered = new Set(events.filter(item => item.kind === 'feedback').map(item => item.detail.related_id))
-  const next = plans.filter(item => !answered.has(item.id) && item.detail.date && Date.parse(item.detail.date) >= Date.now())
-    .sort((a,b) => Date.parse(a.detail.date!) - Date.parse(b.detail.date!))[0]
-
+  const { plans, next } = followupStatus(events)
   return (
     <Panel title="我的治疗与复查安排" icon={<CalendarCheck />}>
       <div className="visit-strip">
         <div className="visit-art" aria-hidden="true"><CalendarCheck weight="duotone" /></div>
         <div>
-          <strong>{next?.detail.date ? formatDate(next.detail.date) : '暂无后续随访日期'}</strong>
+          <strong>{next?.scheduledAt ? formatDate(next.scheduledAt) : '暂无后续随访日期'}</strong>
           <span>{next ? next.title : '医生下达随访计划后显示'}</span>
         </div>
         <Link to="/patient/followup">随访计划 · {plans.length} <CaretRight /></Link>

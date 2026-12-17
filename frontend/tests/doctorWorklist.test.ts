@@ -1,3 +1,4 @@
+import { followupStatus } from '../src/services/followupModel'
 import { expect, it } from 'vitest'
 import { doctorPending, doctorAppointments, doctorTasks, doctorSchedule } from '../src/services/doctorWorklist'
 import { canOpenTab, doctorSection, doctorTabs, patientTabs } from '../src/layouts/workflowConfig'
@@ -55,4 +56,15 @@ it('按任务而非患者聚合，保留对应患者与处理入口', () => {
   const tasks = doctorTasks([{id:MOCK_BENIGN_PATIENT_ID,record}])
   expect(tasks.map(t=>t.path)).toEqual(['followup','messages','screening'])
   expect(tasks.every(t=>t.id===MOCK_BENIGN_PATIENT_ID)).toBe(true)
+})
+
+it('首页只将未反馈的有效计划作为安排，区分到期和未来时间', () => {
+  const plans = ['past','done','cancel','next','later'].map((id,i)=>({
+    ...event(id,'followup_plan'), detail:{notes:id,date:'2026-12-1'+i+'T10:00:00Z'}
+  }))
+  const state = followupStatus([...plans,event('f','feedback','patient','done'),event('c','followup_cancelled','clinician','cancel')],Date.parse('2026-12-11T11:00:00Z'))
+  expect(state.next?.id).toBe('next')
+  expect(state.past.map(e=>e.id)).toEqual(['past'])
+  expect(state.open.map(e=>e.id)).toEqual(['past','next','later'])
+  expect(followupStatus([plans[1],event('f','feedback','patient','done')]).open).toHaveLength(0)
 })

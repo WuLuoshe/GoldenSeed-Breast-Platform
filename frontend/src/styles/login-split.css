@@ -210,3 +210,14 @@
   .login-role-heading h2 { font-size: 20px; }
   .login-demo-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+@media(max-width:700px) {
+  .login-split { padding-top:54px }
+  .login-split-card { padding:16px;gap:14px }
+  .login-split-head :is(.login-split-eyebrow,h1,p),.login-role-heading p,.login-role-tabs small { display:none }
+  .login-role-tabs { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
+  .login-role-tabs button { min-height:48px;padding:8px;gap:5px;justify-content:center }
+  .login-role-tabs button strong { font-size:14px }
+  .login-role-panel,.login-form { gap:12px }
+  .login-form input { font-size:16px;scroll-margin:72px }
+}

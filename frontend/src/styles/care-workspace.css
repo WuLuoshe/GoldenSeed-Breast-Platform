@@ -277,3 +277,38 @@
     padding: 6px 10px;
   }
 }
+
+.care-next { color:#234f78;line-height:1.65;overflow-wrap:anywhere }
+.care-next a { display:block;color:#1854a8;font-weight:600 }
+.review-tools { margin:14px 0;padding:12px 16px;background:#eef5fd;border-radius:12px }
+.review-tools summary { cursor:pointer;color:#204d82;font-weight:600 }
+.review-selected { scroll-margin-top:110px;padding:16px;border:2px solid #3972bd;border-radius:14px;background:#f4f9ff }
+.review-selected>strong { display:block;margin-bottom:12px;color:#194d89 }
+#progress { scroll-margin-top:110px }
+.care-more { display:none }
+@media(max-width:700px){
+  .pt-app--patient .pt-sidebar nav[aria-label] { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:4px;overflow:visible }
+  .pt-app--patient .pt-sidebar nav[aria-label] a,.pt-app--patient .pt-sidebar nav .care-more {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    white-space:normal;text-align:center;width:100%;min-width:0;min-height:52px;padding:5px 2px;font-size:14px;line-height:1.4
+  }
+  .pt-app--patient .pt-sidebar nav .care-more { order:1;background:#e7effc;color:#194d89;border:none;border-radius:8px }
+  .pt-app--patient .pt-sidebar nav[data-expanded=false] a[data-quick=false],
+  .pt-app--patient .pt-sidebar nav[data-expanded=false] .pt-nav-label { display:none }
+  .pt-app--patient .pt-sidebar nav[data-expanded=false] a::after { content:attr(data-short) }
+  .pt-app--patient .pt-sidebar nav[data-expanded=true] { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .pt-app--patient .pt-sidebar nav[data-expanded=true] .care-more { order:-1 }
+  .pt-app--patient .pt-sidebar:has(nav[data-expanded=true]) { position:static;max-height:none }
+  .pt-app--patient .patient-feedback-form :is(select,textarea) { max-width:100%;min-width:0;font-size:16px;scroll-margin:80px }
+}
+
+.pt-app--patient .care-checkin { padding:18px;background:linear-gradient(115deg,#edf5ff,#e4f6f1);border-radius:16px;margin-bottom:16px;gap:14px }
+.pt-app--patient .care-checkin small { display:block;margin-top:6px;color:#425f78;font-size:14px }
+.pt-app--patient .patient-feedback-form label { display:grid;gap:8px;min-width:0;font-weight:500 }
+.pt-app--patient .patient-feedback-form :is(select,textarea) { box-sizing:border-box;width:100%;min-width:0;min-height:46px;border:1px solid #bdcfe4;border-radius:10px;padding:10px 12px;background:#f8fbff;color:#233f63 }
+.pt-app--patient .patient-feedback-form textarea { min-height:120px }
+.pt-app--patient .pt-stats a { display:inline-flex;align-items:center;min-height:40px;font-size:14px }
+.pt-app--patient .patient-checkin-meta { overflow-wrap:anywhere }
+.pt-app--patient .care-checkin p { font-size:16px;color:#294e73 }
+.pt-app--patient .patient-checkin-card .patient-checkin-meta { font-size:14px;line-height:1.65 }
+.pt-app--patient .patient-checkin-card .patient-checkin-action { min-height:44px;font-size:15px }

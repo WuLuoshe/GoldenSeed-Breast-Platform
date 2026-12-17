@@ -17,6 +17,8 @@ export default function Profile() {
   const riskLabels: Record<string, string> = {
     family_history_breast_cancer: '乳腺癌家族史',
     prior_benign_biopsy: '既往良性活检',
+    skin_dimpling_or_retraction: '皮肤凹陷或回缩',
+    axillary_lymph_node_enlarged: '腋窝淋巴结肿大',
     hormone_therapy: '激素治疗史',
     palpable_mobile_lump: '自述可触及活动肿块'
   }
@@ -26,7 +28,7 @@ export default function Profile() {
         <p>
           {Object.entries(currentPatient.risk_factors)
             .filter(([, value]) => value)
-            .map(([key]) => riskLabels[key] || '已登记风险因素')
+            .map(([key]) => riskLabels[key] || '其他登记项（' + key + '）')
             .join('、') || '未登记阳性风险因素'}
         </p>
       </Panel>

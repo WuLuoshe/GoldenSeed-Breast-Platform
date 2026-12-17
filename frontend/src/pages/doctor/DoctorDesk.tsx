@@ -31,10 +31,11 @@ function Directory({ rows }: Props) {
     <h2><Users/>患者名册 · {rows.length} 人<select aria-label="名册排序" value={sort} onChange={e=>setSort(e.target.value)}>
       <option value="default">默认顺序</option><option value="name">按姓名</option><option value="age">年龄从大到小</option>
     </select></h2>
-    <div className="dd-directory dd-head"><span>患者 / 编号</span><span>诊断与阶段</span><span>主治医生</span><span>档案工具</span></div>
+    <div className="dd-directory dd-head"><span>患者 / 编号</span><span>诊断与阶段</span><span>主治 / 待办</span><span>档案工具</span></div>
     {ordered.map(r => <div className="dd-directory" key={r.id}>
       <Identity row={r}/><div>{natureLabels[r.record.profile.lesion_nature]}<small>{stageLabels[r.record.profile.management_stage]}</small></div>
-      <span>{r.record.patient.attending_doctor || '未登记'}</span>
+      <div>{r.record.patient.attending_doctor || '未登记'}<small>待办 {doctorTasks([r]).length} 项</small>
+        {r.record.profile.updated_at && <small>档案更新 {formatDate(r.record.profile.updated_at)}</small>}</div>
       <nav>{[['profile','临床档案'],['reports','检查资料'],['timeline','诊疗时间线'],['education','宣教资料参考']].map(([path,label]) =>
         <Link key={path} to={url(r.id,path)}>{label}</Link>)}</nav>
     </div>)}
@@ -98,7 +99,7 @@ function Followup({ rows }: Props) {
     </section>
     <section className="dd-sheet"><h2><Heartbeat/>待复评 · {feedback.length}</h2>
       {feedback.map(({r,event})=><article className="dd-note" key={event.id}><Identity row={r}/><small>{formatDate(event.created_at)}</small>
-        <p>{event.detail.notes}</p><Link to={follow(r)}>处理反馈 →</Link></article>)}
+        <p>{event.detail.notes}</p><Link to={follow(r) + '#feedback-' + event.id}>处理反馈 →</Link></article>)}
       {!feedback.length && <p>当前没有待复评反馈</p>}
       <h3>最近复评</h3>
       {rows.flatMap(r=>events(r,'task_complete').map(event=>({r,event}))).sort((a,b)=>newest(a.event,b.event)).slice(0,5).map(({r,event})=>
@@ -191,7 +192,7 @@ function Inbox({ rows }: Props) {
       {visible.map(t=><div className="dd-line" key={t.id+(t.event?.id || t.type)}>
         <div><b>{t.type}</b> · {name(people.get(t.id)!)}<small>{t.event ? formatDate(t.event.created_at) : '诊断待明确'}</small>
           {t.event && <p>{t.event.detail.notes}</p>}</div>
-        <Link to={url(t.id,t.path)}>去处理 →</Link>
+        <Link to={url(t.id,t.path) + (t.event?.kind === 'feedback' ? '#feedback-' + t.event.id : '')}>去处理 →</Link>
       </div>)}
       {!visible.length && <p>当前筛选范围内暂无待办</p>}
     </section>

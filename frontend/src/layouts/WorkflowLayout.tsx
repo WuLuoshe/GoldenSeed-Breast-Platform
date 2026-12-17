@@ -61,6 +61,8 @@ export default function WorkflowLayout({
   const patientRole = session?.role === 'patient'
   const clinician = session?.role === 'clinician' || session?.role === 'admin'
   const route = parseWorkflowPath(location.pathname)
+  const [expanded, setExpanded] = useState(false)
+  useEffect(() => setExpanded(false), [location.pathname])
   const nav = useRef<HTMLElement>(null)
   const entry = roleBase(session?.role || '')
   const allowed = session && entry === base && canOpenTab(session.role, route.tab) &&
@@ -195,7 +197,8 @@ export default function WorkflowLayout({
             <small>{patientRole ? '个人健康中心' : '乳腺专病协同中心'}</small>
           </div>
         </div>
-        <nav ref={nav} aria-label="工作台导航">
+        <nav ref={nav} aria-label="工作台导航" data-expanded={expanded}>
+          {patientRole && <button type="button" className="care-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded ? '收起' : '全部'}</button>}
           {navigation.filter(item => canOpenTab(session.role, item.path) && (clinician || activeCase?.diseaseStage !== 'CLOSED' ||
             (item.path !== 'treatment' && item.path !== 'followup'))).map((item) => (
             <NavLink
@@ -204,6 +207,8 @@ export default function WorkflowLayout({
               key={item.path}
               aria-label={item.label}
               title={item.label}
+              data-quick={['workspace','reports','followup','notifications'].includes(item.path)}
+              data-short={({workspace:'首页', reports:'报告', followup:'随访', notifications:'消息'} as Record<string,string>)[item.path]}
             >
               <item.icon size={20} />
               <span className="pt-nav-label">{item.label}</span>
@@ -217,7 +222,7 @@ export default function WorkflowLayout({
       <div className="pt-main">
         <header className="pt-topbar">
           <div>
-            <span className="demo-label"><ShieldCheck size={16} /> 仿真演示 · AI 结果仅供辅助</span>
+            <span className="demo-label"><ShieldCheck size={16} /> 演示环境 · 病例为虚构样例，AI 仅供辅助</span>
             <strong>{patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)}</strong>
           </div>
           <div className="pt-topbar-user">
