@@ -359,6 +359,7 @@ export default function PatientLayout() {
     return (
       <EventCard
         key={item.id}
+        compact={/\/(timeline|treatment|stage2)\/?$/.test(location.pathname) && role.patientRole}
         notification={location.pathname.endsWith('/notifications')}
         event={item}
         patientId={patientId}

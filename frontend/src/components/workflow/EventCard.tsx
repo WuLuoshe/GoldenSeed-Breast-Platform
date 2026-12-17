@@ -6,10 +6,12 @@ import { formatDate, roles } from '../../layouts/workflowConfig'
 export default function EventCard({
   event,
   notification = false,
+  compact = false,
   patientId,
   onError
 }: {
   notification?: boolean
+  compact?: boolean
   event: WorkflowEvent
   patientId: string
   onError?: (message: string) => void
@@ -48,7 +50,12 @@ export default function EventCard({
         </span>
       </div>
       <time>{formatDate(event.created_at)}</time>
-      {foldReview ? (
+      {compact && event.detail.notes.length > 60 ? (
+        <details>
+          <summary>查看完整记录</summary>
+          <p>{event.detail.notes}</p>
+        </details>
+      ) : foldReview ? (
         <>
           <p>医疗团队已更新复核记录，您可以查看完整内容。</p>
           <details>
