@@ -8,6 +8,7 @@ import PatientLayout from './layouts/PatientLayout'
 import Home from './pages/Home'
 import { CareDetail, Credits, DetailPage, NotFound } from './pages/Details'
 import BreastLogin from './pages/BreastLogin'
+import DoctorHub from './pages/doctor/DoctorHub'
 import Workspace from './pages/doctor/Workspace'
 import PatientList from './pages/doctor/PatientList'
 import Profile from './pages/doctor/Profile'
@@ -80,10 +81,11 @@ export default function App() {
         <Route path="patient/login" element={<BreastLogin />} />
         <Route path="patient/register" element={<BreastLogin />} />
         <Route path="doctor" element={<DoctorLayout />}>
-          <Route index element={<Workspace />} />
-          <Route path="patients" element={<PatientList />} />
+          <Route index element={<DoctorHub mode="workspace" />} />
+          {(['workspace', 'patients', 'screening', 'treatment', 'followup', 'appointments', 'messages', 'notifications', 'account'] as const).map(mode => (
+            <Route key={mode} path={mode} element={<DoctorHub mode={mode} />} />
+          ))}
           {patientRoutes()}
-          <Route path="workspace" element={<Workspace />} />
           <Route path="*" element={<Navigate to="/doctor/workspace" replace />} />
         </Route>
         <Route path="patient" element={<PatientPortalLayout />}>

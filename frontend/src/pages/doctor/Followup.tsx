@@ -67,7 +67,7 @@ export default function Followup() {
           )}
         </Panel>
       )}
-      <Panel title="患者症状反馈与复查记录">
+      {!clinician && <Panel title="患者症状反馈与复查记录">
         {eventForm(
           'feedback',
           '患者随访反馈',
@@ -96,7 +96,7 @@ export default function Followup() {
             </label>
           </>
         )}
-      </Panel>
+      </Panel>}
       <Panel title="历史反馈与医生复评">
         {feedback
           .slice()

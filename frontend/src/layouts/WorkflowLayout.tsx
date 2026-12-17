@@ -25,7 +25,9 @@ import {
   patientBasePath,
   roles,
   tabLabel,
-  patientTabLabel
+  patientTabLabel,
+  doctorSection,
+  doctorTabLabel
 } from './workflowConfig'
 import type { WorkflowTab } from './workflowConfig'
 import '../styles/breast-workflow.css'
@@ -108,9 +110,9 @@ export default function WorkflowLayout({
   }, [lastPatientId, patients])
 
   useEffect(() => {
-    document.title = (patientRole ? patientTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
+    document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
     window.scrollTo(0, 0)
-  }, [route.tab, patientRole])
+  }, [route.tab, patientRole, clinician])
 
   const navPatientId = patientRole
     ? session.patient_id || ''
@@ -125,6 +127,7 @@ export default function WorkflowLayout({
   const activeCase = patients.find((item) => item.id === navPatientId)
 
   function tabPath(tab: string) {
+    if (clinician) return base + tab
     if (tab === 'workspace' || tab === 'patients') return base + tab
     if (tab === 'followup' && session?.role === 'patient')
       return '/patient/followup'
@@ -193,10 +196,11 @@ export default function WorkflowLayout({
           </div>
         </div>
         <nav ref={nav} aria-label="工作台导航">
-          {navigation.filter(item => canOpenTab(session.role, item.path) && (activeCase?.diseaseStage !== 'CLOSED' ||
+          {navigation.filter(item => canOpenTab(session.role, item.path) && (clinician || activeCase?.diseaseStage !== 'CLOSED' ||
             (item.path !== 'treatment' && item.path !== 'followup'))).map((item) => (
             <NavLink
               to={tabPath(item.path)}
+              className={clinician ? (doctorSection(route.tab) === item.path ? 'active' : '') : undefined}
               key={item.path}
               aria-label={item.label}
               title={item.label}
@@ -214,7 +218,7 @@ export default function WorkflowLayout({
         <header className="pt-topbar">
           <div>
             <span className="demo-label"><ShieldCheck size={16} /> 仿真演示 · AI 结果仅供辅助</span>
-            <strong>{patientRole ? patientTabLabel(route.tab) : tabLabel(route.tab)}</strong>
+            <strong>{patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)}</strong>
           </div>
           <div className="pt-topbar-user">
             <span className="pt-avatar pt-topbar-avatar" aria-hidden="true">

@@ -81,7 +81,7 @@ const topics = [
 ]
 
 export default function Education() {
-  const { favorite, setFavorite } = useWorkflow()
+  const { favorite, setFavorite, clinician } = useWorkflow()
   const [savedOnly, setSavedOnly] = useState(false)
   const [error, setError] = useState('')
   const reader = useRef<HTMLDialogElement>(null)
@@ -107,7 +107,7 @@ export default function Education() {
   return (
     <section className="reading">
       <header>
-        <h2>就诊与随访指南</h2>
+        <h2>{clinician ? '患者宣教资料参考' : '就诊与随访指南'}</h2>
         <div className="reading-filter">
           <button aria-pressed={!savedOnly} onClick={() => setSavedOnly(false)}>全部 {topics.length}</button>
           <button aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>收藏 {saved.length}</button>

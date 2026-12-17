@@ -7,6 +7,7 @@ import type {
 } from 'react'
 import {
   Link,
+  NavLink,
   useLocation,
   useNavigate,
   useParams,
@@ -431,6 +432,14 @@ export default function PatientLayout() {
         disabled={role.patientRole || busy}
         patientRole={role.patientRole}
       />
+      {role.clinician && <nav className="doctor-patient-tabs" aria-label="当前患者功能">
+        <Link to="/doctor/patients">‹ 患者管理</Link>
+        {[
+          ['profile', '临床档案'], ['screening', '诊断评估'], ['reports', '检查资料'],
+          ['timeline', '诊疗时间线'], ['treatment', '治疗记录'], ['followup', '随访计划'],
+          ['appointments', '就诊记录'], ['messages', '患者留言'], ['education', '患者宣教资料']
+        ].map(([path, label]) => <NavLink key={path} to={patientBase + path}>{label}</NavLink>)}
+      </nav>}
       <WorkflowStepper currentStage={currentStage} />
       {canOpenTab(role.session.role, 'ocr') && (
         <div className="pt-actions">

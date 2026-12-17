@@ -1,8 +1,9 @@
+import TriageDecisionCard from '../../components/workflow/TriageDecisionCard'
 import { Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Screening() {
-  const { eventForm, patientRole } = useWorkflow()
+  const { eventForm, patientRole, clinician } = useWorkflow()
   return (
     <>
       <Panel title="第一阶段 · 检查与诊断评估">
@@ -24,6 +25,7 @@ export default function Screening() {
           </label>
         )}
       </Panel>
+      {clinician && <TriageDecisionCard />}
       {!patientRole && <Panel title="AI 与数据支持边界">
         <div className="bw-capabilities">
           <div>
