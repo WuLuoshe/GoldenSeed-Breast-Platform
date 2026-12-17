@@ -4,7 +4,7 @@
 .bw-app :is(.care-start,.doctor-greeting) .pt-actions { margin:14px 0 0 }
 .bw-app .doctor-activity-item summary { cursor:pointer; color:#235da9; margin:8px 0 }
 .bw-app .reading { background:white; border:1px solid #dae5f3; border-radius:16px; padding:24px }
-.reading header,.reading-filter,.reading summary { display:flex; align-items:center }
+.reading header,.reading-filter,.reading .lesson-open { display:flex; align-items:center }
 .reading header { justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px }
 .bw-app .reading h2 { font-size:21px; margin:0 }
 .reading-filter { padding:4px; background:#f0f4fa; border-radius:12px }
@@ -12,33 +12,49 @@
 .reading-filter button { padding:8px 16px; font-weight:600; font-size:14px }
 .reading-filter button[aria-pressed=true] { background:white; color:#185fc9; box-shadow:0 2px 6px #254e821a }
 .reading-grid { display:grid; grid-template-columns: minmax(216px,30%) 1fr; gap:28px; align-items:start }
-.bw-app .reading aside { position:relative; isolation:isolate; overflow:hidden; padding:32px 26px; min-height:370px; border-radius:14px; background:linear-gradient(145deg,#e8f3ff,#e3f6f4); color:#245cb4 }
-.reading aside:after { content:""; z-index:-1; position:absolute; width:420px; height:260px; bottom:-156px; left:-50px; transform:rotate(-18deg); border-radius:50%; box-shadow:0 0 0 20px #55b7bd22,0 0 0 46px #4289d81a,0 0 0 74px #ffffff80; background:#438cdc20 }
-.bw-app .reading h3 { font-size:21px; margin:24px 0 8px; color:#193e6d }
+.bw-app .reading .guide-cover { position:relative; isolation:isolate; overflow:hidden; padding:32px 26px; min-height:370px; border-radius:14px; background:linear-gradient(145deg,#e8f3ff,#e3f6f4); color:#245cb4 }
+.reading .guide-cover:after { content:""; z-index:-1; position:absolute; width:420px; height:260px; bottom:-156px; left:-50px; transform:rotate(-18deg); border-radius:50%; box-shadow:0 0 0 20px #55b7bd22,0 0 0 46px #4289d81a,0 0 0 74px #ffffff80; background:#438cdc20 }
+.bw-app .reading .guide-cover strong { font-size:21px; margin:24px 0 8px; color:#193e6d }
 .bw-app .reading p { font-size:15px; line-height:1.8; color:#455f7a; margin:6px 0 }
 .reading article { position:relative; border-bottom:1px solid #e3ebf5 }
 .reading article:last-child { border:0 }
-.reading summary { cursor:pointer; padding:16px 58px 16px 4px; gap:16px; font-size:17px; font-weight:600; color:#1b3657 }
-.reading summary::-webkit-details-marker { display:none }
-.reading summary svg { flex:none }
-.reading summary svg:first-child { border-radius:12px; padding:9px; color:#2267bc; background:#e9f2ff }
+.reading .lesson-open { cursor:pointer; padding:16px 58px 16px 4px; gap:16px; font-size:17px; font-weight:600; color:#1b3657 }
+.reading .lesson-open svg { flex:none }
+.reading .lesson-open svg:first-child { border-radius:12px; padding:9px; color:#2267bc; background:#e9f2ff }
 .reading article:nth-child(2n) summary svg:first-child { color:#0b807d; background:#e1f5f1 }
 .reading article:nth-child(3n) summary svg:first-child { color:#6558a6; background:#efedfc }
-.reading summary svg:last-child { margin-left:auto; color:#56708c }
-.reading details[open] summary svg:last-child { transform:rotate(180deg) }
-.reading summary:hover,.reading details[open] summary { color:#165fc9 }
-.reading details div { padding:0 20px 16px 62px; overflow-wrap:anywhere }
-.reading article button { position:absolute; right:0; top:15px; width:44px; height:44px; display:grid; place-items:center }
-.reading article button:hover,.reading article button[aria-pressed=true] { color:#1664c6; background:#eaf4ff }
+.reading .lesson-open svg:last-child { margin-left:auto; color:#56708c }
+.reading article button[aria-pressed] { position:absolute; right:0; top:15px; width:44px; height:44px; display:grid; place-items:center }
+.reading article button[aria-pressed]:hover,.reading article button[aria-pressed][aria-pressed=true] { color:#1664c6; background:#eaf4ff }
 .reading small { display:block; margin-top:18px; color:#576e89 }
 @media(max-width:980px){
   .reading-grid { grid-template-columns:1fr; gap:10px }
-  .bw-app .reading aside { min-height:0; padding:16px }
-  .reading aside svg { float:left; width:40px; height:40px; margin-right:12px }
-  .bw-app .reading h3 { font-size:17px; margin:6px 0 }
-  .reading aside:after { display:none }
+  .bw-app .reading .guide-cover { min-height:0; padding:16px }
+  .reading .guide-cover svg { float:left; width:40px; height:40px; margin-right:12px }
+  .bw-app .reading .guide-cover strong { font-size:17px; margin:6px 0 }
+  .reading .guide-cover:after { display:none }
   .bw-app .reading { padding:16px }
-  .reading summary { gap:8px; font-size:15px; padding-right:45px }
-  .reading details div { padding-left:4px }
+  .reading .lesson-open { gap:8px; font-size:15px; padding-right:45px }
   .bw-app .demo-label { font-size:11px }
+}
+.bw-app .reading .guide-cover { text-align:left; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start }
+.reading .guide-cover span { color:#245398; font-size:15px }
+.reading .guide-cover:hover { box-shadow:inset 0 0 0 2px #82acec }
+.reading .lesson-open { width:calc(100% - 44px); text-align:left; padding-right:10px; min-height:74px }
+.reading .lesson-open:hover { background:#f3f8ff; color:#165fc9 }
+.reading .lesson-reader { position:fixed; inset:0; margin:auto; width:min(640px,94vw); max-height:88dvh; overflow:auto; overscroll-behavior:contain; padding:0; border:0; border-radius:20px; color:#193856; background:white; box-shadow:0 18px 64px #112a4b30 }
+.lesson-reader::backdrop { background:#112c4b66 }
+body:has(.lesson-reader[open]) { overflow:hidden }
+.reading .lesson-reader header { position:sticky; top:0; flex-wrap:nowrap; margin:0; background:#f0f7ff; padding:14px 20px; border-bottom:1px solid #dbe6f5 }
+.reading .lesson-reader header button { flex:none; display:grid; place-items:center; width:44px; height:44px; background:white; color:#205486 }
+.lesson-body { padding:16px clamp(18px,4vw,32px) 26px }
+.bw-app .lesson-body h3 { margin:20px 0 4px; font-size:17px; color:#185595 }
+.bw-app .lesson-body p { font-size:16px; color:#344f68; line-height:1.8 }
+.lesson-example { background:#ebf8f5; color:#146f65; margin:22px 0; padding:16px; border-radius:12px }
+.lesson-body a { font-size:14px; color:#215fab; text-decoration:underline }
+.reading .lesson-back { display:block; margin-top:22px; padding:12px; width:100%; background:#1e5cc3; color:white }
+@media(max-width:700px){
+  .bw-app .reading .guide-cover { display:grid; grid-template-columns:auto 1fr; align-items:center }
+  .reading .guide-cover svg { grid-row:1 / 3 }
+  .bw-app .lesson-reader h2 { font-size:18px }
 }
