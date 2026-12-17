@@ -157,9 +157,12 @@ export default function Workspace() {
         <section className="doctor-greeting">
           <CareWave />
           <div>
-            <span className="pt-eyebrow">DOCTOR WORKSPACE · DAILY OVERVIEW</span>
+
             <h1>{greeting}，曾医生</h1>
-            <p>这里是今天的诊疗概览，建议优先处理高风险随访与待复核报告。</p>
+            <div className="pt-actions">
+              <Link className="button" to={base + 'patients'}>查看患者列表 <ArrowRight /></Link>
+              <Link className="button button-secondary" to={patientBase + 'profile'}>当前患者档案</Link>
+            </div>
           </div>
           <div className="doctor-date-card">
             <CalendarBlank size={23} />
@@ -168,22 +171,6 @@ export default function Workspace() {
               <strong>{today}</strong>
             </div>
           </div>
-        </section>
-
-        <h2 className="pt-eyebrow">示例统计</h2>
-        <section className="doctor-kpi-grid" aria-label="示例统计">
-          {doctorKpis.map(({ label, value, note, tone, Icon }) => (
-            <article className={`doctor-kpi-card is-${tone}`} key={label}>
-              <div className="doctor-kpi-heading">
-                <span>{label}</span>
-                <span className="doctor-kpi-icon" aria-hidden="true">
-                  <Icon size={23} weight="duotone" />
-                </span>
-              </div>
-              <strong>{value}</strong>
-              <p>{note}</p>
-            </article>
-          ))}
         </section>
 
         <div className="doctor-home-columns">
@@ -215,7 +202,7 @@ export default function Workspace() {
                     <span className="doctor-activity-dot" aria-hidden="true" />
                     <div>
                       <h3>{item.title}</h3>
-                      <p>{item.detail.notes || '已更新患者统一档案'}</p>
+                      <details><summary>查看记录</summary><p>{item.detail.notes || '已更新患者统一档案'}</p></details>
                       <time>{formatDate(item.created_at)}</time>
                     </div>
                   </article>
@@ -233,10 +220,26 @@ export default function Workspace() {
           </Panel>
         </div>
 
+        <h2 className="pt-eyebrow">示例统计</h2>
+        <section className="doctor-kpi-grid" aria-label="示例统计">
+          {doctorKpis.map(({ label, value, note, tone, Icon }) => (
+            <article className={`doctor-kpi-card is-${tone}`} key={label}>
+              <div className="doctor-kpi-heading">
+                <span>{label}</span>
+                <span className="doctor-kpi-icon" aria-hidden="true">
+                  <Icon size={23} weight="duotone" />
+                </span>
+              </div>
+              <strong>{value}</strong>
+              <p>{note}</p>
+            </article>
+          ))}
+        </section>
+
         <section className="doctor-patient-snapshot">
           <div className="doctor-snapshot-heading">
             <div>
-              <span className="pt-eyebrow">CURRENT PATIENT SNAPSHOT</span>
+
               <h2>当前患者档案快照</h2>
             </div>
             <Link className="button button-secondary" to={patientBase + 'profile'}>
@@ -274,36 +277,25 @@ export default function Workspace() {
 
   return (
     <>
-      <div className="pt-welcome">
-        <div>
-          <span className="pt-eyebrow">CONTINUITY OF CARE</span>
-          <h1>{patientRole ? '您好，关注今天的健康' : '以同一份档案，连接诊疗与随访'}</h1>
-          <p>{patientRole ? '一起关注近期安排，每一次记录都帮助医疗团队更了解您。' : '从检查评估到良恶性分流，再到后续管理，每一步都可追溯。'}</p>
-        </div>
-        <span className="pt-tag pt-tag-teal">
-          {patientRole ? patientCareStage(profile) : natureLabels[profile.lesion_nature]}
-        </span>
-      </div>
-      <section className="pt-hero">
+      <section className="pt-hero care-start">
         <CareWave />
         <div>
-          <span className="pt-eyebrow">BREAST TUMOR CARE</span>
-          <h2>
-            {patientRole ? '每一步安排，都有迹可循。' : profile.lesion_nature === 'malignant'
-              ? '诊疗有序，关怀持续。'
-              : '关注变化，让健康管理更从容。'}
-          </h2>
-          <p>
-            当前阶段 · {patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}
-            。患者反馈与医生复评独立留存，共享统一时间线。
-          </p>
-          <Link
-            className="button"
-            to={patientRole ? (plans.length ? '/patient/followup' : patientBase + 'reports') : patientBase + 'profile'}
-          >
-            {patientRole ? (plans.length ? '查看随访安排' : '查看检查报告') : '查看医学档案'}
-            <ArrowRight size={18} />
-          </Link>
+          <span className="pt-tag pt-tag-teal">
+            {patientRole ? patientCareStage(profile) : natureLabels[profile.lesion_nature]}
+          </span>
+          {!patientRole && <p>当前患者 · {data.patient.name || patientId.slice(0, 8)}</p>}
+          <h1>{patientRole ? (plans.length ? '我的随访安排' : '我的检查与报告') : '病理阅片与报告核对'}</h1>
+          <div className="pt-actions">
+            {!patientRole && <Link className="button" to={patientBase + 'viewer'}><Microscope /> 打开阅片</Link>}
+            <Link className={patientRole ? 'button' : 'button button-secondary'}
+              to={patientRole ? (plans.length ? '/patient/followup' : patientBase + 'reports') : patientBase + 'profile'}>
+              {patientRole ? (plans.length ? '查看随访安排' : '查看检查报告') : '查看医学档案'}
+              <ArrowRight size={18} />
+            </Link>
+            <Link className="button button-secondary" to={patientBase + (patientRole ? 'messages' : 'ocr')}>
+              {patientRole ? '联系医疗团队' : '提取报告文字'}
+            </Link>
+          </div>
         </div>
         <div className="care-symbol" aria-hidden="true">
           {patientRole ? <Heartbeat weight="duotone" /> : <Microscope weight="duotone" />}

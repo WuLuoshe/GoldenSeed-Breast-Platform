@@ -213,7 +213,7 @@ export default function WorkflowLayout({
       <div className="pt-main">
         <header className="pt-topbar">
           <div>
-            <span className="pt-eyebrow">BREASTCARE / CONNECTED WORKFLOW</span>
+            <span className="demo-label"><ShieldCheck size={16} /> 仿真演示 · AI 结果仅供辅助</span>
             <strong>{patientRole ? patientTabLabel(route.tab) : tabLabel(route.tab)}</strong>
           </div>
           <div className="pt-topbar-user">
@@ -239,10 +239,7 @@ export default function WorkflowLayout({
               本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
             </div>
           )}
-          <div className="pt-service-note">
-            <ShieldCheck size={18} />
-            软件闭环演示 · 仿真病例与人工录入，AI 指标由对应模型独立验证
-          </div>
+
           {patientsError && (
             <p role="alert" className="pt-error">
               {patientsError}
@@ -252,7 +249,7 @@ export default function WorkflowLayout({
         </main>
         <footer className="pt-footer">
           乳腺智护 · 乳腺肿瘤全程管理平台
-          <span>检查评估 / 诊疗管理 / 随访康复</span>
+          <span>仿真病例与人工录入 · AI 指标由对应模型独立验证</span>
         </footer>
       </div>
     </div>

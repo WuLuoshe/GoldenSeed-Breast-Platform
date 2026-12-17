@@ -1,0 +1,44 @@
+.bw-app .demo-label { display:flex; align-items:center; gap:6px; color:#526b87; font-size:12px; margin-bottom:3px }
+.bw-app .care-start { margin-top:0 }
+.bw-app .care-start h1 { margin:16px 0 22px; font-size:clamp(22px,2vw,30px) }
+.bw-app :is(.care-start,.doctor-greeting) .pt-actions { margin:14px 0 0 }
+.bw-app .doctor-activity-item summary { cursor:pointer; color:#235da9; margin:8px 0 }
+.bw-app .reading { background:white; border:1px solid #dae5f3; border-radius:16px; padding:24px }
+.reading header,.reading-filter,.reading summary { display:flex; align-items:center }
+.reading header { justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px }
+.bw-app .reading h2 { font-size:21px; margin:0 }
+.reading-filter { padding:4px; background:#f0f4fa; border-radius:12px }
+.reading button { background:transparent; border:none; cursor:pointer; color:#57708d; border-radius:9px }
+.reading-filter button { padding:8px 16px; font-weight:600; font-size:14px }
+.reading-filter button[aria-pressed=true] { background:white; color:#185fc9; box-shadow:0 2px 6px #254e821a }
+.reading-grid { display:grid; grid-template-columns: minmax(216px,30%) 1fr; gap:28px; align-items:start }
+.bw-app .reading aside { position:relative; isolation:isolate; overflow:hidden; padding:32px 26px; min-height:370px; border-radius:14px; background:linear-gradient(145deg,#e8f3ff,#e3f6f4); color:#245cb4 }
+.reading aside:after { content:""; z-index:-1; position:absolute; width:420px; height:260px; bottom:-156px; left:-50px; transform:rotate(-18deg); border-radius:50%; box-shadow:0 0 0 20px #55b7bd22,0 0 0 46px #4289d81a,0 0 0 74px #ffffff80; background:#438cdc20 }
+.bw-app .reading h3 { font-size:21px; margin:24px 0 8px; color:#193e6d }
+.bw-app .reading p { font-size:15px; line-height:1.8; color:#455f7a; margin:6px 0 }
+.reading article { position:relative; border-bottom:1px solid #e3ebf5 }
+.reading article:last-child { border:0 }
+.reading summary { cursor:pointer; padding:16px 58px 16px 4px; gap:16px; font-size:17px; font-weight:600; color:#1b3657 }
+.reading summary::-webkit-details-marker { display:none }
+.reading summary svg { flex:none }
+.reading summary svg:first-child { border-radius:12px; padding:9px; color:#2267bc; background:#e9f2ff }
+.reading article:nth-child(2n) summary svg:first-child { color:#0b807d; background:#e1f5f1 }
+.reading article:nth-child(3n) summary svg:first-child { color:#6558a6; background:#efedfc }
+.reading summary svg:last-child { margin-left:auto; color:#56708c }
+.reading details[open] summary svg:last-child { transform:rotate(180deg) }
+.reading summary:hover,.reading details[open] summary { color:#165fc9 }
+.reading details div { padding:0 20px 16px 62px; overflow-wrap:anywhere }
+.reading article button { position:absolute; right:0; top:15px; width:44px; height:44px; display:grid; place-items:center }
+.reading article button:hover,.reading article button[aria-pressed=true] { color:#1664c6; background:#eaf4ff }
+.reading small { display:block; margin-top:18px; color:#576e89 }
+@media(max-width:980px){
+  .reading-grid { grid-template-columns:1fr; gap:10px }
+  .bw-app .reading aside { min-height:0; padding:16px }
+  .reading aside svg { float:left; width:40px; height:40px; margin-right:12px }
+  .bw-app .reading h3 { font-size:17px; margin:6px 0 }
+  .reading aside:after { display:none }
+  .bw-app .reading { padding:16px }
+  .reading summary { gap:8px; font-size:15px; padding-right:45px }
+  .reading details div { padding-left:4px }
+  .bw-app .demo-label { font-size:11px }
+}
