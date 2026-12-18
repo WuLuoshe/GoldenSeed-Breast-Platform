@@ -314,6 +314,3 @@
 .pt-app--patient .patient-checkin-card .patient-checkin-action { min-height:44px;font-size:15px }
 
 .directory-swipe-hint { margin:0 0 12px;color:#536b85;font-size:13px;line-height:1.6 }
-@media (hover:hover) and (pointer:fine) {
-  .directory-swipe-hint { display:none }
-}

@@ -57,13 +57,19 @@ export function useDirectorySwipe(enabled: boolean, items: Directory[], current:
   const location = useLocation()
   const signature = JSON.stringify(items)
   const lastSwitch = useRef(0)
+  const lastWheel = useRef(0)
   useEffect(() => {
     const main = ref.current
     if (!enabled || !main) return
     const directories = JSON.parse(signature) as Directory[]
     let gesture: { x:number; y:number; time:number; top:boolean; bottom:boolean; scrolled:boolean; id:number } | undefined
     let lastScroll = 0
-    const scroll = () => { lastScroll = performance.now(); if (gesture) gesture.scrolled = true }
+    let burst: { direction:number; total:number; eligible:boolean; time:number } | undefined
+    const scroll = () => {
+      lastScroll = performance.now()
+      if (gesture) gesture.scrolled = true
+      if (burst) burst.eligible = false
+    }
     const cancel = () => { gesture = undefined }
     const start = (e: TouchEvent) => {
       cancel()
@@ -87,16 +93,44 @@ export function useDirectorySwipe(enabled: boolean, items: Directory[], current:
       const href = adjacentDirectory(directories, current, direction)
       if (href) { lastSwitch.current = performance.now(); navigate(href) }
     }
+    const wheel = (e: WheelEvent) => {
+      const now = performance.now()
+      const fresh = now - lastWheel.current > 320
+      lastWheel.current = now
+      const target = e.target instanceof Element ? e.target : null
+      const direction = Math.sign(e.deltaY)
+      const edges = pageEdges(main)
+      const safe = Boolean(target && !target.closest(INTERACTIVE) && !nestedScroller(target, main) &&
+        !document.querySelector(MODAL) && !editing(main) && !e.ctrlKey && !e.shiftKey &&
+        Math.abs(e.deltaY) > Math.abs(e.deltaX) * 1.8 && now - lastSwitch.current > 850)
+      // A burst that scrolled the page stays ineligible until the wheel stops.
+      // Trackpad momentum after navigation also requires a fresh gesture.
+      if (fresh) burst = {
+        direction, total:0, time:now,
+        eligible:safe && now-lastScroll > 220 && (direction > 0 ? edges.bottom : edges.top)
+      }
+      if (!burst || !safe || direction !== burst.direction) { if (burst) burst.eligible = false; return }
+      if (!burst.eligible || now-burst.time > 800) return
+      burst.total += Math.abs(e.deltaY) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? main.clientHeight : 1)
+      if (burst.total < 120 || !(direction > 0 ? edges.bottom : edges.top)) return
+      burst.eligible = false
+      const href = adjacentDirectory(directories, current, direction)
+      if (href) { lastSwitch.current = now; navigate(href) }
+    }
     main.addEventListener('touchstart', start, { passive:true })
     main.addEventListener('touchmove', move, { passive:true })
     main.addEventListener('touchend', end, { passive:true })
     main.addEventListener('touchcancel', cancel, { passive:true })
+    // Inspect edges before the wheel's native default scroll is applied.
+    // Do not preventDefault, so ordinary page/list scrolling remains native.
+    main.addEventListener('wheel', wheel, { passive:false })
     document.addEventListener('scroll', scroll, true)
     return () => {
       main.removeEventListener('touchstart', start)
       main.removeEventListener('touchmove', move)
       main.removeEventListener('touchend', end)
       main.removeEventListener('touchcancel', cancel)
+      main.removeEventListener('wheel', wheel)
       document.removeEventListener('scroll', scroll, true)
     }
   }, [enabled, signature, current, location.pathname, navigate])

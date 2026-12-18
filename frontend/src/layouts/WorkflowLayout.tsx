@@ -251,7 +251,7 @@ export default function WorkflowLayout({
           </div>
         </header>
         <main ref={contentRef} className="pt-content" id="main-content">
-          {swipeEnabled && <p className="directory-swipe-hint">页面顶部下滑可看上一项，底部上滑可看下一项</p>}
+          {swipeEnabled && <p className="directory-swipe-hint">滚到顶部或底部，停一下再继续滚动或滑动，可切换上一项或下一项</p>}
           {localDemo && (
             <div className="pt-service-note pt-local-demo" role="status">
               本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
