@@ -10,6 +10,7 @@ import {
 } from 'react-router-dom'
 import { ShieldCheck, SignOut, UserCircle } from '@phosphor-icons/react'
 import Brand from '../components/Brand'
+import { useDirectorySwipe } from '../hooks/useDirectorySwipe'
 import {
   breastApi,
   BREAST_SESSION,
@@ -145,6 +146,14 @@ export default function WorkflowLayout({
       : 'workspace')
   }
 
+  const visibleNavigation = navigation.filter(item => canOpenTab(session?.role || '', item.path) &&
+    (clinician || activeCase?.diseaseStage !== 'CLOSED' || (item.path !== 'treatment' && item.path !== 'followup')))
+  const directories = visibleNavigation.map(item => ({ path:item.path, href:tabPath(item.path) }))
+  const currentDirectory = directories.find(item => item.href.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''))?.path ||
+    (location.pathname.replace(/\/$/, '') === base.replace(/\/$/, '') ? 'workspace' : '')
+  const swipeEnabled = Boolean(allowed && (patientRole || clinician) && currentDirectory)
+  const contentRef = useDirectorySwipe(swipeEnabled, directories, currentDirectory)
+
   useEffect(() => {
     if (allowed && window.matchMedia('(max-width: 700px)').matches)
       nav.current?.querySelector('a.active')?.scrollIntoView({ inline: 'center', block: 'nearest' })
@@ -199,8 +208,7 @@ export default function WorkflowLayout({
         </div>
         <nav ref={nav} aria-label="工作台导航" data-expanded={expanded}>
           {patientRole && <button type="button" className="care-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded ? '收起' : '全部'}</button>}
-          {navigation.filter(item => canOpenTab(session.role, item.path) && (clinician || activeCase?.diseaseStage !== 'CLOSED' ||
-            (item.path !== 'treatment' && item.path !== 'followup'))).map((item) => (
+          {visibleNavigation.map((item) => (
             <NavLink
               to={tabPath(item.path)}
               className={clinician ? (doctorSection(route.tab) === item.path ? 'active' : '') : undefined}
@@ -242,7 +250,8 @@ export default function WorkflowLayout({
             </button>
           </div>
         </header>
-        <main className="pt-content" id="main-content">
+        <main ref={contentRef} className="pt-content" id="main-content">
+          {swipeEnabled && <p className="directory-swipe-hint">页面顶部下滑可看上一项，底部上滑可看下一项</p>}
           {localDemo && (
             <div className="pt-service-note pt-local-demo" role="status">
               本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
