@@ -1,3 +1,4 @@
+import { useDirectoryActivation } from '../../hooks/useDirectoryActivation'
 import { followupStatus } from '../../services/followupModel'
 import { DoctorDesk } from './DoctorDesk'
 import { useEffect, useState } from 'react'
@@ -5,9 +6,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowClockwise, ArrowRight, MagnifyingGlass, ChatsCircle, FileText, Stethoscope, Heartbeat } from '@phosphor-icons/react'
 import { Panel, Empty } from '../../components/patient/PatientUi'
 import { useRoleWorkflow } from '../../layouts/WorkflowLayout'
-import { breastApi, natureLabels, stageLabels } from '../../services/breastApi'
-import type { Workflow } from '../../services/breastApi'
-import { doctorPending } from '../../services/doctorWorklist'
+import { natureLabels, stageLabels } from '../../services/breastApi'
+import { doctorPending, loadDoctorRecord } from '../../services/doctorWorklist'
 import type { DoctorRecord } from '../../services/doctorWorklist'
 import { doctorTabs, patientDisplayName, roles } from '../../layouts/workflowConfig'
 import '../../styles/doctor-hub.css'
@@ -23,6 +23,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   const [failed, setFailed] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [revision, setRevision] = useState(0)
+  useDirectoryActivation(() => setRevision(n=>n+1))
   const location = useLocation()
   const navigate = useNavigate()
   // Keep search terms out of URLs while supporting browser Back.
@@ -41,7 +42,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
       // Bound requests and discard old results after navigation or account changes.
       for (let offset = 0; offset < patients.length; offset += 4) {
         const batch = patients.slice(offset, offset + 4)
-        const responses = await Promise.allSettled(batch.map(p => breastApi<Workflow>('/workflow/patients/' + p.id)))
+        const responses = await Promise.allSettled(batch.map(p => loadDoctorRecord(p.id)))
         if (!current) return
         responses.forEach((response, i) => response.status === 'fulfilled'
           ? good.push({ id: batch[i].id, record: response.value }) : bad.push(batch[i].id))

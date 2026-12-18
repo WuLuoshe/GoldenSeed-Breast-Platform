@@ -1,3 +1,4 @@
+import { breastApi, readBreastSession } from './breastApi'
 import { cancelledPlanIds } from './followupModel'
 import type { Workflow, WorkflowEvent } from './breastApi'
 
@@ -28,4 +29,17 @@ export function doctorTasks(rows: DoctorRecord[]) {
       ...(record.profile.lesion_nature === 'pending' ? [{ id, type: '诊断评估', path: 'screening', event: undefined }] : [])
     ]
   })
+}
+
+// Several retained directory views may request the same authorized record in
+// one render. Share only concurrent reads, scoped to the current access token.
+const inFlight = new Map<string, Promise<Workflow>>()
+export function loadDoctorRecord(id: string) {
+  const key = (readBreastSession()?.access_token || '') + ':' + id
+  let request = inFlight.get(key)
+  if (!request) {
+    request = breastApi<Workflow>('/workflow/patients/' + id).finally(()=>inFlight.delete(key))
+    inFlight.set(key, request)
+  }
+  return request
 }

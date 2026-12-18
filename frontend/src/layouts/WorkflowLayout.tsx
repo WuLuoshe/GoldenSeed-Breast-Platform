@@ -10,7 +10,7 @@ import {
 } from 'react-router-dom'
 import { ShieldCheck, SignOut, UserCircle } from '@phosphor-icons/react'
 import Brand from '../components/Brand'
-import { useDirectorySwipe } from '../hooks/useDirectorySwipe'
+import ContinuousWorkspace from '../components/ContinuousWorkspace'
 import {
   breastApi,
   BREAST_SESSION,
@@ -51,10 +51,12 @@ export function useRoleWorkflow() {
 
 export default function WorkflowLayout({
   base,
-  navigation
+  navigation,
+  continuous = false
 }: {
   base: string
   navigation: WorkflowTab[]
+  continuous?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -114,7 +116,7 @@ export default function WorkflowLayout({
 
   useEffect(() => {
     document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
-    window.scrollTo(0, 0)
+    if (!patientRole && !clinician) window.scrollTo(0, 0)
   }, [route.tab, patientRole, clinician])
 
   const navPatientId = patientRole
@@ -151,13 +153,15 @@ export default function WorkflowLayout({
   const directories = visibleNavigation.map(item => ({ path:item.path, href:tabPath(item.path) }))
   const currentDirectory = directories.find(item => item.href.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''))?.path ||
     (location.pathname.replace(/\/$/, '') === base.replace(/\/$/, '') ? 'workspace' : '')
-  const swipeEnabled = Boolean(allowed && (patientRole || clinician) && currentDirectory)
-  const contentRef = useDirectorySwipe(swipeEnabled, directories, currentDirectory)
+  const swipeEnabled = Boolean(continuous && allowed && (patientRole || clinician) && currentDirectory)
+
+
 
   useEffect(() => {
-    if (allowed && window.matchMedia('(max-width: 700px)').matches)
-      nav.current?.querySelector('a.active')?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  }, [allowed, location.pathname, navPatientId, activeCase?.diseaseStage])
+    const active = nav.current?.querySelector<HTMLElement>('a.active')
+    if (active && nav.current && window.matchMedia('(max-width:700px)').matches)
+      nav.current.scrollTo({left:active.offsetLeft-nav.current.offsetWidth/2+active.offsetWidth/2,behavior:'smooth'})
+  },[location.pathname])
 
   if (!session)
     return (
@@ -250,8 +254,8 @@ export default function WorkflowLayout({
             </button>
           </div>
         </header>
-        <main ref={contentRef} className="pt-content" id="main-content">
-          {swipeEnabled && <p className="directory-swipe-hint">滚到顶部或底部，停一下再继续滚动或滑动，可切换上一项或下一项</p>}
+        <main className="pt-content" id="main-content">
+
           {localDemo && (
             <div className="pt-service-note pt-local-demo" role="status">
               本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
@@ -263,7 +267,8 @@ export default function WorkflowLayout({
               {patientsError}
             </p>
           )}
-          <Outlet context={outletContext} />
+           {swipeEnabled ? <ContinuousWorkspace paused={expanded} context={outletContext} items={visibleNavigation.map(item=>({...item,href:tabPath(item.path)}))}/> :
+            <Outlet context={outletContext} />}
         </main>
         <footer className="pt-footer">
           乳腺智护 · 乳腺肿瘤全程管理平台
