@@ -312,3 +312,35 @@
 .pt-app--patient .care-checkin p { font-size:16px;color:#294e73 }
 .pt-app--patient .patient-checkin-card .patient-checkin-meta { font-size:14px;line-height:1.65 }
 .pt-app--patient .patient-checkin-card .patient-checkin-action { min-height:44px;font-size:15px }
+
+/* Only the pointed-to item grows. Transforms preserve the menu's layout. */
+@media (min-width:701px) and (hover:hover) and (pointer:fine) {
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"] > a {
+    position:relative;
+    transform:scale(1);
+    transform-origin:center;
+    transition:transform 240ms cubic-bezier(.2,.8,.2,1),color 180ms ease,background-color 180ms ease,border-color 180ms ease;
+  }
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"] > a > svg {
+    flex-shrink:0;
+    transform:scale(1);
+    transform-origin:center;
+    transition:transform 240ms cubic-bezier(.2,.8,.2,1);
+  }
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"] > a:hover,
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"]:not(:has(> a:hover)) > a:focus-visible {
+    transform:scale(1.04);
+    z-index:1;
+  }
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"] > a:hover > svg,
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"]:not(:has(> a:hover)) > a:focus-visible > svg {
+    transform:scale(1.12);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"] > a,
+  .bw-app .pt-sidebar nav[aria-label="工作台导航"] > a > svg {
+    transition:none;
+    transform:none !important;
+  }
+}
