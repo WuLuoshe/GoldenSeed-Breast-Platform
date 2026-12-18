@@ -35,7 +35,10 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     if (mode === 'account') return
     let current = true
     setLoading(true)
-    setRecords([])
+    // Retained sections must keep their height during background refresh.
+    // Clearing rows here makes the next section jump under the viewport and
+    // can oscillate the active route as each section refreshes on activation.
+    setRecords(previous => previous.filter(row => patients.some(patient => patient.id === row.id)))
     setFailed([])
     void (async () => {
       const good: DoctorRecord[] = [], bad: string[] = []
@@ -85,7 +88,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     {overview ? <div><h1>{title}</h1><p>{descriptions[mode]}</p></div> : search}
     {mode !== 'account' && <button className="button button-secondary" disabled={loading} onClick={async () => {
       if (await refreshPatients()) setRevision(n => n + 1)
-    }}><ArrowClockwise />刷新工作列表</button>}</div>
+    }}><ArrowClockwise />{loading ? '正在刷新…' : '刷新工作列表'}</button>}</div>
 
   if (mode === 'account') return <>{greeting}<Panel title="登录与工作设置">
     <dl className="pt-details"><div><dt>当前身份</dt><dd>{roles[session.role]}</dd></div>
@@ -97,7 +100,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   </Panel></>
 
   return <>{greeting}
-    {loading && <p role="status">正在汇总 {patients.length} 位患者的工作记录…</p>}
+    {loading && !records.length && <p role="status">正在汇总 {patients.length} 位患者的工作记录…</p>}
     {!!failed.length && <p role="alert" className="pt-error">{failed.length} 份档案读取失败，以下结果不完整。请刷新重试。失败档案 {failed.map(id => id.slice(0,8)).join('、')}</p>}
     {mode === 'workspace' && <div className="doctor-hub-kpis">
       {[['待复评反馈', counts.feedback, Heartbeat, 'followup', 'pending_feedback'], ['待回复患者', counts.reply, ChatsCircle, 'messages', 'awaiting_reply'],

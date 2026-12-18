@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { DirectoryActivity } from '../hooks/useDirectoryActivation'
 import { WorkspaceFrame } from '../layouts/workspaceRoutes'
 import type { RoleOutletContext } from '../layouts/WorkflowLayout'
@@ -10,18 +10,30 @@ type Item = WorkflowTab & { href:string }
 export default function ContinuousWorkspace({items, context, paused}: {items:Item[]; context:RoleOutletContext; paused:boolean}) {
   const location = useLocation()
   const navigate = useNavigate()
+  const navigationType = useNavigationType()
   const host = useRef<HTMLDivElement>(null)
   const selected = items.find(i=>i.href===location.pathname) || items[0]
   const states = useRef(new Map<string,unknown>())
   if (selected) states.current.set(selected.path,location.state)
-  const automatic = useRef('')
+  const mounted = useRef(false)
+  const previousPath = useRef('')
+  const currentPath = useRef(location.pathname)
+  currentPath.current = location.pathname
   const navigating = useRef(false)
   const signature = items.map(i=>i.href).join('|')
   const itemsRef = useRef(items)
   itemsRef.current = items
 
   useLayoutEffect(()=>{
-    if (automatic.current === location.pathname) { automatic.current=''; return }
+    const initial = !mounted.current
+    mounted.current = true
+    const samePage = previousPath.current === location.pathname
+    previousPath.current = location.pathname
+    // Search/filter state updates are not menu jumps.
+    if (!initial && samePage) return
+    // A scroll-driven URL update must never cause a positioning scroll.
+    // Unlike a single mutable target, this marker survives rapid crossings.
+    if (!initial && navigationType === 'REPLACE' && location.state?.continuousScroll) return
     const target = itemsRef.current.find(i=>i.href===location.pathname) || itemsRef.current[0]
     if (!target) return
     if (location.hash) return
@@ -33,8 +45,11 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
     align()
     const frame = requestAnimationFrame(align)
     const timer = window.setTimeout(()=>{align();navigating.current=false},180)
-    return ()=>{cancelAnimationFrame(frame);clearTimeout(timer);navigating.current=false}
-  },[location.pathname,location.hash,signature])
+    const stop = () => {cancelAnimationFrame(frame);clearTimeout(timer);navigating.current=false}
+    const events = ['wheel','touchstart','pointerdown','keydown'] as const
+    events.forEach(type=>window.addEventListener(type,stop,{passive:true,once:true}))
+    return ()=>{stop();events.forEach(type=>window.removeEventListener(type,stop))}
+  },[location.pathname,location.hash,signature,navigationType])
 
   useEffect(()=>{
     let frame=0
@@ -45,11 +60,12 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
         const sections=Array.from(host.current?.querySelectorAll<HTMLElement>('[data-directory]') || [])
         const active=sections.filter(el=>el.getBoundingClientRect().top<=180).at(-1) || sections[0]
         const target=itemsRef.current.find(i=>i.path===active?.dataset.directory)
-        if (target && target.href!==location.pathname) {
-          automatic.current=target.href
+        if (target && target.href!==currentPath.current) {
+          currentPath.current=target.href
           // Scrolling updates the current history entry. Explicit menu clicks
           // remain normal navigations, so Back still returns to the last visit.
-          navigate(target.href,{replace:true,state:states.current.get(target.path) ?? null})
+          const saved = states.current.get(target.path)
+          navigate(target.href,{replace:true,state:{...(saved && typeof saved === 'object' ? saved : {}),continuousScroll:true}})
         }
       })
     }
