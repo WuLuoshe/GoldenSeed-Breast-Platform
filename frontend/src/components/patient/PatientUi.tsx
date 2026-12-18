@@ -13,11 +13,13 @@ import type { Attachment } from '../../services/patientApi'
 
 export function Panel({
   title,
+  icon,
   children,
   className = '',
   action
 }: {
   title?: string
+  icon?: ReactNode
   children: ReactNode
   className?: string
   action?: ReactNode
@@ -26,7 +28,7 @@ export function Panel({
     <section className={'pt-panel ' + className}>
       {title && (
         <div className="pt-panel-heading">
-          <h2>{title}</h2>
+          <h2>{icon}{title}</h2>
           {action}
         </div>
       )}

@@ -206,36 +206,20 @@ export default function BreastLogin() {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'patient',
-                            scenario: 'benign'
-                          })
-                        )
-                      }
-                    >
-                      良性路径患者演示
-                    </button>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'patient',
-                            scenario: 'malignant'
-                          })
-                        )
-                      }
-                    >
-                      恶性路径患者演示
-                    </button>
-                  </>
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void enter(() =>
+                        breastApi('/demo-session', 'POST', {
+                          role: 'patient',
+                          scenario: 'malignant'
+                        })
+                      )
+                    }
+                  >
+                    患者工作台演示
+                  </button>
                 )}
               </div>
             </div>

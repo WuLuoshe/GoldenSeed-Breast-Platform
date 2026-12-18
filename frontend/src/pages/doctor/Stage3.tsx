@@ -1,3 +1,5 @@
+import { FeedbackAnchor } from './FeedbackAnchor'
+import { Navigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Panel } from '../../components/patient/PatientUi'
@@ -9,6 +11,7 @@ import type { PatientFeedback, PlanRequest } from '../../services/followupModel'
 export default function Stage3() {
   const {
     currentPatient,
+    patientRole,
     profile,
     patientId,
     clinician,
@@ -21,6 +24,7 @@ export default function Stage3() {
   const [feedbackNotice, setFeedbackNotice] = useState('')
   const [reviewingId, setReviewingId] = useState('')
   const [reviewText, setReviewText] = useState('')
+  if (patientRole) return <Navigate to="/patient/followup" replace />
   const malignant = currentPatient.lesionType === 'MALIGNANT'
   if (currentPatient.diseaseStage === 'CLOSED')
     return <Panel title="本轮排查结束">本轮无需进入随访阶段。</Panel>
@@ -125,8 +129,7 @@ export default function Stage3() {
     <>
       <div className="pt-welcome">
         <div>
-          <span className="pt-eyebrow">STAGE 3 · FOLLOW-UP & RECOVERY</span>
-          <h1>第三阶段随访与康复</h1>
+          <h1>随访与康复</h1>
           <p>
             当前路径：{malignant ? '恶性随访' : '良性定期观察'} · 医生制定计划，患者打卡反馈。
           </p>
@@ -136,6 +139,87 @@ export default function Stage3() {
         </span>
       </div>
 
+      <Panel title="患者反馈记录">
+        <div className="pt-actions" style={{ marginBottom: 12 }}>
+          <button
+            className="button button-secondary"
+            onClick={() => void refreshFeedbacks()}
+            disabled={busy}
+          >
+            刷新反馈
+          </button>
+          {feedbackNotice && (
+            <span role="status" className="pt-success pt-feedback">
+              {feedbackNotice}
+            </span>
+          )}
+        </div>
+        {currentPatient.patientFeedback.length ? (
+          <div className="pt-stack">
+            {currentPatient.patientFeedback.slice().sort((a,b)=>Number(!!a.review)-Number(!!b.review)).map((feedback) => (
+              <FeedbackAnchor key={feedback.id} id={feedback.id}>
+                <div className="pt-between">
+                  <h3>{feedback.task}</h3>
+                  <span className="pt-tag">
+                    {new Date(feedback.createdAt).toLocaleString('zh-CN')}
+                  </span>
+                </div>
+                <p>{feedback.symptoms}</p>
+                {feedback.review ? (
+                  <details className="review-tools">
+                    <summary>医生已复评 {feedback.reviewedAt && new Date(feedback.reviewedAt).toLocaleString('zh-CN')}</summary>
+                    <p>{feedback.review}</p>
+                  </details>
+                ) : clinician ? (
+                  reviewingId === feedback.id ? (
+                    <form
+                      className="pt-form"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        void submitReview(feedback)
+                      }}
+                    >
+                      <label>
+                        复评结论
+                        <textarea
+                          value={reviewText}
+                          onChange={(event) =>
+                            setReviewText(event.target.value)
+                          }
+                          placeholder="记录复评结论与下一步安排"
+                        />
+                      </label>
+                      <div className="pt-actions">
+                        <button type="submit" className="button" disabled={busy}>
+                          保存复评
+                        </button>
+                        <button
+                          type="button"
+                          className="button button-secondary"
+                          onClick={() => setReviewingId('')}
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button
+                      className="button button-secondary"
+                      onClick={() => startReview(feedback)}
+                    >
+                      医生复评
+                    </button>
+                  )
+                ) : (
+                  <p>等待医生复评。</p>
+                )}
+              </FeedbackAnchor>
+            ))}
+          </div>
+        ) : (
+          <p>暂无患者反馈。患者端提交打卡后会显示在这里。</p>
+        )}
+      </Panel>
       {malignant ? (
         <div
           style={{
@@ -238,92 +322,7 @@ export default function Stage3() {
         )}
       </Panel>
 
-      <Panel title="患者反馈记录">
-        <div className="pt-actions" style={{ marginBottom: 12 }}>
-          <button
-            className="button button-secondary"
-            onClick={() => void refreshFeedbacks()}
-            disabled={busy}
-          >
-            刷新反馈
-          </button>
-          {feedbackNotice && (
-            <span role="status" className="pt-success pt-feedback">
-              {feedbackNotice}
-            </span>
-          )}
-        </div>
-        {currentPatient.patientFeedback.length ? (
-          <div className="pt-stack">
-            {currentPatient.patientFeedback.map((feedback) => (
-              <article className="bw-event" key={feedback.id}>
-                <div className="pt-between">
-                  <h3>{feedback.task}</h3>
-                  <span className="pt-tag">
-                    {new Date(feedback.createdAt).toLocaleString('zh-CN')}
-                  </span>
-                </div>
-                <p>{feedback.symptoms}</p>
-                {feedback.review ? (
-                  <p>
-                    <strong>医生复评：</strong>
-                    {feedback.review}
-                    {feedback.reviewedAt
-                      ? `（${new Date(feedback.reviewedAt).toLocaleString(
-                          'zh-CN'
-                        )}）`
-                      : ''}
-                  </p>
-                ) : clinician ? (
-                  reviewingId === feedback.id ? (
-                    <form
-                      className="pt-form"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        void submitReview(feedback)
-                      }}
-                    >
-                      <label>
-                        复评结论
-                        <textarea
-                          value={reviewText}
-                          onChange={(event) =>
-                            setReviewText(event.target.value)
-                          }
-                          placeholder="记录复评结论与下一步安排"
-                        />
-                      </label>
-                      <div className="pt-actions">
-                        <button type="submit" className="button" disabled={busy}>
-                          保存复评
-                        </button>
-                        <button
-                          type="button"
-                          className="button button-secondary"
-                          onClick={() => setReviewingId('')}
-                        >
-                          取消
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <button
-                      className="button button-secondary"
-                      onClick={() => startReview(feedback)}
-                    >
-                      医生复评
-                    </button>
-                  )
-                ) : (
-                  <p>等待医生复评。</p>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p>暂无患者反馈。患者端提交打卡后会显示在这里。</p>
-        )}
-      </Panel>
+
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { useDirectoryActivation } from './useDirectoryActivation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { breastApi } from '../services/breastApi'
 import type { BreastProfile, Workflow } from '../services/breastApi'
@@ -48,6 +49,8 @@ export function usePatientRecord(patientId?: string) {
       version.current++
     }
   }, [patientId, reload])
+
+  useDirectoryActivation(() => { void reload() })
 
   function applyProfile(profile: BreastProfile) {
     setData(previous => previous?.patient.id === profile.patient_id

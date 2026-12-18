@@ -41,8 +41,8 @@ export default function WorkflowStepper({
                 )}
               </div>
               <div className="workflow-step-copy">
-                <strong>{title}</strong>
-                <span>{description}</span>
+                <strong>{description}</strong>
+                <span>{title}{status === 'current' ? ' · 当前阶段' : status === 'complete' ? ' · 已完成' : ''}</span>
               </div>
             </li>
           )

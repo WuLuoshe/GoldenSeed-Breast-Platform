@@ -48,6 +48,20 @@ export const workflowTabs: WorkflowTab[] = [
   { path: 'account', label: '个人中心', icon: UserCircle }
 ]
 
+const patientLabels: Record<string, string> = {
+  workspace: '我的首页', profile: '我的健康档案', screening: '症状与检查资料',
+  reports: '检查与报告', treatment: '我的治疗安排', followup: '随访与康复',
+  timeline: '我的诊疗历程', appointments: '就医安排', messages: '联系医疗团队',
+  education: '健康知识', notifications: '消息通知', account: '个人中心'
+}
+export const patientTabs = workflowTabs.map(item => ({ ...item, label: patientLabels[item.path] || item.label }))
+
+export function patientTabLabel(tab: string) {
+  if (tab === 'stage2') return patientLabels.treatment
+  if (tab === 'stage3') return patientLabels.followup
+  return patientLabels[tab] || '我的健康管理'
+}
+
 export const patientListTab: WorkflowTab = {
   path: 'patients',
   label: '患者列表',
@@ -55,10 +69,28 @@ export const patientListTab: WorkflowTab = {
 }
 
 export const doctorTabs: WorkflowTab[] = [
-  workflowTabs[0],
-  patientListTab,
-  ...workflowTabs.slice(1)
+  { path: 'workspace', label: '工作概览', icon: House },
+  { path: 'patients', label: '患者管理', icon: Users },
+  { path: 'screening', label: '检查与诊断评估', icon: Stethoscope },
+  { path: 'treatment', label: '治疗管理', icon: Heartbeat },
+  { path: 'followup', label: '随访管理', icon: CalendarCheck },
+  { path: 'appointments', label: '就诊安排', icon: CalendarCheck },
+  { path: 'messages', label: '患者沟通', icon: ChatCircleDots },
+  { path: 'notifications', label: '消息与待办', icon: Bell },
+  { path: 'account', label: '个人设置', icon: UserCircle }
 ]
+
+export function doctorSection(tab: string) {
+  if (['profile', 'reports', 'timeline', 'education'].includes(tab)) return 'patients'
+  if (['viewer', 'ocr'].includes(tab)) return 'screening'
+  if (tab === 'stage2') return 'treatment'
+  if (tab === 'stage3') return 'followup'
+  return tab
+}
+
+export function doctorTabLabel(tab: string) {
+  return doctorTabs.find(item => item.path === doctorSection(tab))?.label || tabLabel(tab)
+}
 
 const imagingTabPaths = new Set([
   'workspace',
@@ -97,7 +129,8 @@ export function canOpenTab(role: string, tab: string) {
   if (!knownTabs.has(tab)) return true
   if (tab === 'ocr' || tab === 'viewer') return base !== '/patient/'
   const menuTab = tab === 'stage2' ? 'treatment' : tab === 'stage3' ? 'followup' : tab
-  const tabs = base === '/doctor/' ? doctorTabs : base === '/patient/' ? workflowTabs : imagingTabs
+  if (base === '/doctor/') return true // Preserve all existing authorized patient-detail tools.
+  const tabs = base === '/patient/' ? workflowTabs : imagingTabs
   return tabs.some(item => item.path === menuTab)
 }
 
