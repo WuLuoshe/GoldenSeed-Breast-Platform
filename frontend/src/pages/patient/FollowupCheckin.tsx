@@ -1,3 +1,4 @@
+import PatientArt from '../../components/patient/PatientArt'
 import { patientCareStage } from '../../services/patientPresentation'
 import { useEffect, useState, useRef } from 'react'
 import type { FormEvent } from 'react'
@@ -141,6 +142,7 @@ export default function FollowupCheckin() {
   return (
     <>
       <div className="pt-welcome care-checkin">
+        <PatientArt topic="followup" />
         <div>
           <h1>{next ? '下次随访' : open.length ? '待反馈计划' : '暂无新安排'}</h1>
           <p>{next?.scheduledAt ? new Date(next.scheduledAt).toLocaleString('zh-CN') :

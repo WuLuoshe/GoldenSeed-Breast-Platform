@@ -1,4 +1,4 @@
-.marker-board,.marker-charts,.marker-fields,.marker-fields div,.record-search,.record-search label,.visit-strip,.visit-strip a,.visit-heading {
+.marker-board,.marker-charts,.marker-fields,.marker-fields div,.record-search,.record-search label {
   display:flex; align-items:center; gap:16px;
 }
 .marker-board { gap:28px; align-items:stretch }
@@ -39,17 +39,7 @@
 .bw-app .record-rail li:nth-child(even) .care-event { background:#f0faf8; border-color:#d9efeb }
 .bw-app .record-rail li:nth-child(even) .care-event-icon { color:#04786d; background:#d8f1ed }
 .bw-app .record-rail .care-event h3 { font-size:16px }
-.record-rail .care-event p,.visit-notes p { white-space:pre-wrap; overflow-wrap:anywhere }
-.visit-strip { padding:20px; border-radius:14px; background:linear-gradient(105deg,#edf5ff,#eaf8f6); color:#184883 }
-.visit-art svg { display:block; width:54px; height:54px; color:#3976c6 }
-.visit-strip strong,.visit-strip span { display:block }
-.visit-strip strong { font-size:18px }
-.visit-strip span { margin-top:5px; color:#466082; font-size:14px; overflow-wrap:anywhere }
-.visit-strip a { margin-left:auto; background:white; border-radius:10px; padding:12px 15px; color:#165da6; font-weight:600; white-space:nowrap }
-.visit-notes { margin:18px 0; padding-bottom:18px; border-bottom:1px solid #e5edf7 }
-.visit-notes summary { cursor:pointer; color:#1b5db0; font-weight:500 }
-.visit-heading { gap:8px; font-size:17px }
-.visit-heading svg { color:#178878 }
+.record-rail .care-event p { white-space:pre-wrap; overflow-wrap:anywhere }
 @media(max-width:1120px) {
   .marker-board { flex-direction:column; gap:10px }
   .marker-charts { flex:auto }
@@ -59,12 +49,7 @@
   .marker-charts figure { min-width:0; padding:14px 3px }
   .marker-charts figcaption,.marker-charts figcaption span { font-size:12px }
   .marker-ring { font-size:14px }
-  .visit-strip,.record-search { flex-wrap:wrap; gap:10px }
-  .visit-strip { padding:14px }
-  .visit-strip a { width:100%; justify-content:space-between }
-  .visit-strip div:nth-child(2) { flex:1; min-width:0 }
-  .visit-art svg { width:38px; height:38px }
-  .visit-strip strong { font-size:15px }
+  .record-search { flex-wrap:wrap; gap:10px }
   .record-search label { flex-basis:100%; order:3 }
   .record-search select { flex:1 }
   .record-rail li { padding-left:17px }

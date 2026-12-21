@@ -1,3 +1,5 @@
+import StaffIllustration from '../../components/workflow/StaffIllustration'
+import PatientArt from '../../components/patient/PatientArt'
 import { cancelledPlanIds, followupStatus } from '../../services/followupModel'
 import { Link } from 'react-router-dom'
 import {
@@ -309,7 +311,7 @@ export default function Workspace() {
           </div>
         </div>
         <div className="care-symbol" aria-hidden="true">
-          {patientRole ? <Heartbeat weight="duotone" /> : <Microscope weight="duotone" />}
+          {patientRole ? <PatientArt topic="workspace" /> : <StaffIllustration slides symbol={Microscope} />}
         </div>
       </section>
       <div className="pt-stats">

@@ -1,3 +1,5 @@
+import StaffIllustration from '../components/workflow/StaffIllustration'
+import '../styles/staff-workspaces.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Link,
@@ -195,6 +197,7 @@ export default function WorkflowLayout({
 
   return (
     <div
+      data-workspace={patientRole ? undefined : clinician ? 'doctor' : 'imaging'}
       className={`pt-app bw-app ${
         patientRole ? 'pt-app--patient' : 'pt-app--clinical'
       }`}
@@ -237,6 +240,9 @@ export default function WorkflowLayout({
             <span className="demo-label"><ShieldCheck size={16} /> 演示环境 · 病例为虚构样例，AI 仅供辅助</span>
             <strong>{patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)}</strong>
           </div>
+          {!patientRole && !clinician && route.tab !== 'workspace' && (
+            <StaffIllustration slides symbol={navigation.find(item => item.path === route.tab)?.icon ?? ShieldCheck} />
+          )}
           <div className="pt-topbar-user">
             <span className="pt-avatar pt-topbar-avatar" aria-hidden="true">
               <UserCircle size={21} />

@@ -1,3 +1,4 @@
+import PatientArt from './patient/PatientArt'
 import { useLocation, useNavigate } from 'react-router-dom'
 import CareWave from './workflow/CareWave'
 import { Heartbeat, User } from '@phosphor-icons/react'
@@ -32,6 +33,7 @@ export default function PatientContextBar({
 }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const topic = location.pathname.split('/').filter(Boolean).at(-1) || ''
   const currentId = currentPatient?.id || ''
   const nature = profile?.lesion_nature || 'pending'
   const stage = profile?.management_stage
@@ -51,6 +53,7 @@ export default function PatientContextBar({
       aria-label="当前患者档案"
     >
       <CareWave />
+      {patientRole && ['profile', 'screening', 'reports', 'timeline', 'appointments', 'messages', 'education', 'notifications', 'account'].includes(topic) && <PatientArt topic={topic} />}
       <div className="bw-case-main">
         <span className="bw-case-avatar" aria-hidden="true">
           <User size={27} weight="duotone" />

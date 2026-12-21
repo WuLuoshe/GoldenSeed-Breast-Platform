@@ -1,0 +1,82 @@
+/* Keep the patient and stage visible without repeating the full profile banner. */
+[data-directory="treatment"]:has(.treatment-plan) {
+  .bw-case-bar.bw-case-bar--personal { padding:14px 20px; min-height:0; background:#fff; }
+  .bw-case-main .pt-eyebrow { display:none }
+  .bw-case-avatar { width:42px; height:42px }
+  .workflow-stepper { padding:16px 22px }
+  .workflow-step { display:flex; align-items:center; gap:14px }
+  .workflow-step-head { display:contents }
+  .workflow-step-line { order:1; flex:1; margin:0 8px; height:2px }
+  .workflow-step-copy { margin:0 }
+}
+.treatment-plan {
+  display:grid; gap:18px; color:#163555; overflow-wrap:anywhere;
+  h3, summary, a { display:flex; align-items:center; gap:10px; font-weight:600 }
+  h3 { font-size:18px; margin:0 }
+  svg { flex:none }
+  a, summary { cursor:pointer; transition:box-shadow .2s,background-color .2s; text-decoration:none }
+  a:hover { box-shadow:0 5px 15px #1234671a }
+  a:hover svg:last-child { transform:translateX(3px) }
+  svg:last-child { transition:transform .2s }
+}
+.plan-next {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:18px;
+  background:linear-gradient(110deg,#eff6ff 0%,#cfe6ff 51%,#a6e1df);
+  color:#173970; border:1px solid #c4dff2; padding:24px clamp(20px,3vw,40px); box-shadow:0 7px 19px #19509817;
+  > div { max-width:65% }
+  h3 { font-size:16px; color:#22569a }
+  strong { display:block; font-size:clamp(23px,2.1vw,32px); margin:7px 0; line-height:1.35 }
+  .plan-description { margin:0 0 18px; color:#375679; font-size:15px }
+  a { width:fit-content; background:#3167c5; color:white; padding:11px 16px; border-radius:10px; font-size:15px }
+  small { display:block; margin-top:10px }
+}
+.plan-art { filter:drop-shadow(0 5px 7px #25599427); position:absolute; z-index:-1; height:100%; width:42%; top:0; right:3% }
+.plan-body {
+  display:grid; grid-template-columns:minmax(0,2fr) minmax(240px,1fr); gap:18px; align-items:start;
+  nav { display:grid; gap:14px }
+  nav a { padding:22px 18px; background:#e4efff; color:#215493; border-radius:15px; border:1px solid #cddff7 }
+  nav a + a { background:#def4f1; border-color:#c1e9e4; color:#146963 }
+  nav svg:first-child { background:#ffffffbd; padding:9px; width:44px; height:44px; border-radius:13px }
+  nav svg:last-child, summary svg:last-child { margin-left:auto }
+}
+.plan-records {
+  background:white; padding:20px 24px; border-radius:16px; border:1px solid #dbe6f3;
+  h3 svg { color:#2276ca; font-size:24px }
+  h3 span { font-size:14px; color:#325f99; background:#edf4ff; padding:2px 9px; border-radius:10px }
+  details { border-top:1px solid #e3ebf5; padding-top:14px }
+  summary { color:#225baa; font-size:15px; list-style:none }
+  summary::-webkit-details-marker { display:none }
+  details[open] summary svg:last-child { transform:rotate(180deg) }
+  details p { white-space:pre-wrap; line-height:1.85; margin:12px 0 0 }
+}
+.plan-empty {
+  display:flex; align-items:center; gap:14px; margin:20px 0;
+  svg { font-size:42px; color:#6894c3 }
+  p { margin:4px 0 0; font-size:14px; color:#55708f }
+}
+@media(max-width:850px) {
+  .plan-body { grid-template-columns:1fr }
+  .plan-body nav { grid-template-columns:1fr 1fr; gap:10px }
+  .plan-body nav a { padding:14px 10px; gap:6px; font-size:14px }
+  .plan-body nav svg:first-child { width:28px; height:28px; padding:4px }
+  .plan-art { right:-4% }
+}
+@media(max-width:700px) {
+  [data-directory="treatment"]:has(.treatment-plan) {
+    .workflow-stepper { padding:12px }
+    .workflow-step { flex-direction:column; gap:6px; text-align:center }
+    .workflow-step-copy span, .workflow-step-line { display:none }
+    .workflow-step-copy strong { font-size:14px }
+  }
+  .plan-next { padding:18px }
+  .plan-next > div { max-width:100% }
+  .plan-next strong { font-size:20px; max-width:70% }
+  .plan-next .plan-description { max-width:67%; font-size:14px }
+  .plan-art { width:50%; right:-5% }
+  .plan-records { padding:16px }
+  .plan-records h3 { font-size:16px }
+  .plan-body nav svg:last-child { display:none }
+}
+@media(prefers-reduced-motion:reduce) {
+  .treatment-plan a:hover svg:last-child { transform:none }
+}

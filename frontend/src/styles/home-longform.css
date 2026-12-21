@@ -207,6 +207,23 @@
   background: var(--primary-light);
   box-shadow: var(--shadow-sm);
 }
+
+.journey-art {
+  position: relative;
+  aspect-ratio: 2.45;
+  overflow: hidden;
+}
+.journey-art img {
+  position: absolute;
+  width: 100%;
+  height: 202%;
+  object-fit: cover;
+  object-position: 48% center;
+}
+.journey-art--diagnosis img { top: 0; height: 100%; }
+/* Show only the lower panorama of the paired artwork. */
+.journey-art--rehabilitation { aspect-ratio: 2.95; }
+.journey-art--rehabilitation img { bottom: 0; object-position: 49% center; }
 .journey-media .care-art { background: var(--primary-light); }
 .journey-media .care-art svg {
   width: 100%;
@@ -451,50 +468,40 @@
   border-bottom: 1px solid var(--border);
   background: var(--primary-light);
 }
-.role-preview-bar {
+.role-preview .role-art {
   position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding-inline: 12px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-card) 90%, transparent);
-  backdrop-filter: blur(6px);
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 15% 0%, #f2faff, transparent 64%),
+    linear-gradient(125deg, #b4dbed, #c4dcfc 58%, #91b9eb);
 }
-.role-preview-bar i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--border-strong);
-}
-.role-preview-bar em {
-  margin-left: auto;
-  color: var(--text-subtle);
-  font-size: 10px;
-  font-style: normal;
-  letter-spacing: .06em;
-}
-.role-preview img {
-  width: 100%;
-  height: 100%;
-  padding: 46px var(--space-lg) var(--space-md);
-  object-fit: contain;
-  opacity: .92;
-}
-.role-preview-tag {
+.role-art img {
   position: absolute;
-  right: 12px;
-  bottom: 10px;
-  padding: 3px 9px;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
-  color: var(--text-muted);
-  font-size: 11px;
-  backdrop-filter: blur(4px);
+  height: auto;
+  box-shadow: 0 12px 38px #16396830, 0 2px 6px #294a7417;
 }
+.role-desktop img {
+  width: 86%;
+  left: 7%;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 2.5% / 4%;
+  border: 3px solid #ffffffeb;
+}
+.role-preview .role-phones {
+  background:
+    radial-gradient(ellipse at 90% 5%, #fff4f8, transparent 68%),
+    linear-gradient(125deg, #b4d4f2, #c9dcf9 45%, #e0c5de);
+}
+.role-phones img {
+  width: 34%;
+  border: clamp(3px, .4vw, 6px) solid #f8fbff;
+  border-radius: 12% / 6%;
+  outline: 1px solid #94adc888;
+}
+.role-phones img:first-child { top: 10%; left: 13%; }
+.role-phones img:last-child { top: 23%; right: 13%; }
 .role-card-body {
   display: flex;
   flex: 1;
@@ -665,13 +672,6 @@
   .home-hero-lead { font-size: 16px; }
   .home-act-head h2,
   .about-copy h2 { font-size: 32px; }
-  .journey-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xl);
-    padding-block: var(--space-xl);
-  }
-  .journey-row.is-reverse .journey-media { order: 0; }
-  .journey-copy p { max-width: none; }
   .anatomy-block {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-xl);
@@ -694,7 +694,14 @@
   .home-act-head { margin-bottom: var(--space-xl); }
   .home-act-head h2,
   .about-copy h2 { font-size: 28px; }
-  .journey-row { padding-block: var(--space-lg); }
+  .journey-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: 32px;
+  }
+  .journey-row.is-reverse .journey-media { order: 0; }
+  .journey-copy p { max-width: none; }
+  .journey-art--diagnosis { aspect-ratio: 2.6; }
   .journey-copy h3 { font-size: 24px; }
   .journey-copy p { font-size: 15px; }
   .journey-tags { margin-block: var(--space-md); }

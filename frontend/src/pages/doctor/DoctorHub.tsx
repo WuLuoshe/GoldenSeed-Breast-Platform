@@ -11,6 +11,37 @@ import { doctorPending, loadDoctorRecord } from '../../services/doctorWorklist'
 import type { DoctorRecord } from '../../services/doctorWorklist'
 import { doctorTabs, patientDisplayName, roles } from '../../layouts/workflowConfig'
 import '../../styles/doctor-hub.css'
+import '../../styles/doctor-overview.css'
+
+function StageChart({ rows, loading }: { rows: DoctorRecord[]; loading: boolean }) {
+  const palette = ['#4176dc', '#179c98', '#8572cd', '#cf853c', '#7691ac']
+  const totals = new Map<string, number>()
+  for (const { record } of rows) {
+    const stage = record.profile.management_stage
+    totals.set(stage, (totals.get(stage) ?? 0) + 1)
+  }
+  const groups = [...Object.keys(stageLabels), ...[...totals.keys()].filter(key => !Object.hasOwn(stageLabels, key))]
+    .map((key, index) => ({
+      key, label: stageLabels[key] ?? '其他阶段', count: totals.get(key) ?? 0,
+      color: palette[index] ?? '#688196'
+    })).filter(group => group.count)
+  let end = 0
+  const slices = groups.map(({ count, color }) => {
+    const start = end
+    end += count / rows.length * 360
+    return color + ' ' + start + 'deg ' + end + 'deg'
+  })
+  return <div className="desk-stages">
+    <div className="desk-ring" style={{background: !loading && slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#d9e6f7'}}>
+      <div><strong>{loading ? '—' : rows.length}</strong>已载入患者</div>
+    </div>
+    <div>
+      <h3>诊疗阶段分布</h3>
+      {loading ? '正在汇总…' : !rows.length ? '暂无可用记录' : groups.map(group =>
+        <div className="desk-legend" key={group.key}><i style={{background: group.color}} />{group.label}<b>{group.count} 位</b></div>)}
+    </div>
+  </div>
+}
 
 type Mode = 'workspace' | 'patients' | 'screening' | 'treatment' | 'followup' | 'appointments' | 'messages' | 'notifications' | 'account'
 const descriptions: Partial<Record<Mode, string>> = {
@@ -84,11 +115,12 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
       </div>
   )
   const overview = mode === 'workspace' || mode === 'account'
+  const refreshButton = <button className="button button-secondary" disabled={loading} onClick={async () => {
+      if (await refreshPatients()) setRevision(n => n + 1)
+    }}><ArrowClockwise />{loading ? '正在刷新…' : '刷新工作列表'}</button>
   const greeting = <div className={overview ? 'doctor-hub-heading' : 'dd-tools'}>
     {overview ? <div><h1>{title}</h1><p>{descriptions[mode]}</p></div> : search}
-    {mode !== 'account' && <button className="button button-secondary" disabled={loading} onClick={async () => {
-      if (await refreshPatients()) setRevision(n => n + 1)
-    }}><ArrowClockwise />{loading ? '正在刷新…' : '刷新工作列表'}</button>}</div>
+    {mode !== 'account' && refreshButton}</div>
 
   if (mode === 'account') return <>{greeting}<Panel title="登录与工作设置">
     <dl className="pt-details"><div><dt>当前身份</dt><dd>{roles[session.role]}</dd></div>
@@ -99,7 +131,18 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     <p className="pt-caption">密码与身份由现有认证服务管理，个人设置不提供修改医生诊断权限的操作。</p>
   </Panel></>
 
-  return <>{greeting}
+  return <>{mode === 'workspace' ? (
+      <section className="desk-overview">
+        <div><h2>诊疗工作概览</h2>
+          <div className="desk-links">
+            <Link className="button" to="/doctor/patients">患者管理 <ArrowRight /></Link>
+            <Link className="button button-secondary" to="/doctor/notifications">消息与待办</Link>
+            {refreshButton}
+          </div>
+        </div>
+        <StageChart rows={records} loading={loading} />
+      </section>
+    ) : greeting}
     {loading && !records.length && <p role="status">正在汇总 {patients.length} 位患者的工作记录…</p>}
     {!!failed.length && <p role="alert" className="pt-error">{failed.length} 份档案读取失败，以下结果不完整。请刷新重试。失败档案 {failed.map(id => id.slice(0,8)).join('、')}</p>}
     {mode === 'workspace' && <div className="doctor-hub-kpis">

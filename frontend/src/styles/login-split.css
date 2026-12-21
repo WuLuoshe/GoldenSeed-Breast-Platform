@@ -8,13 +8,21 @@
   gap: var(--space-lg);
   min-height: 100vh;
   padding: calc(var(--space-2xl) + var(--space-xl)) var(--space-lg) var(--space-xl);
+  --text-muted: #486482;
   background:
-    radial-gradient(
-      50% 45% at 50% 0%,
-      var(--primary-light) 0%,
-      transparent 70%
-    ),
-    var(--bg-page);
+    radial-gradient(ellipse 72% 54% at 53% 105%, #f3f9ff, transparent),
+    radial-gradient(ellipse 65% 78% at 100% 16%, #b5d8f2, transparent),
+    radial-gradient(ellipse 64% 78% at 0% 80%, #bedcf4, transparent),
+    linear-gradient(125deg, #d6eafa, #eef6fd 46%, #cce7f5);
+}
+.login-split::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 78% 72% at 2% 1%, transparent 66%, #ffffff63 66.2%, transparent 66.5%, #ffffff47 69%, transparent 75%),
+    radial-gradient(ellipse 84% 78% at 103% 102%, transparent 69%, #ffffff78 69.2%, transparent 69.5%, #ffffff52 73%, transparent 79%);
 }
 .login-split-back {
   position: absolute;
@@ -25,12 +33,13 @@
 }
 .login-split-back:hover { color: var(--primary); }
 .login-split-card {
+  position: relative;
   width: min(920px, 100%);
   padding: var(--space-2xl);
-  border: 1px solid var(--border);
+  border: 1px solid #ffffffed;
   border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
+  background: linear-gradient(155deg, #ffffffdc, #f2f8ffea 60%, #e9f5fbe6);
+  box-shadow: 0 20px 55px #265b921c, 0 2px 8px #265b920a;
 }
 .login-split-head {
   display: grid;
@@ -64,7 +73,7 @@
   margin: var(--space-xl) 0;
   padding: var(--space-xs);
   border-radius: var(--radius-md);
-  background: var(--bg-subtle);
+  background: linear-gradient(110deg, #d8e9fe, #d9eff9);
 }
 .login-role-tabs button {
   display: flex;
@@ -82,7 +91,7 @@
     box-shadow .2s ease,
     color .2s ease;
 }
-.login-role-tabs button:hover { color: var(--primary); }
+.login-role-tabs button:hover { color: var(--primary); background: #ffffff91; }
 .login-role-tabs button.is-active {
   border-color: var(--primary-soft);
   background: var(--bg-card);
@@ -173,15 +182,16 @@
   min-height: 160px;
   place-content: center;
   padding: var(--space-xl);
-  border: 1px dashed var(--border-strong);
+  border: 1px dashed #a9c8e7;
   border-radius: var(--radius-md);
-  background: var(--bg-page);
+  background: linear-gradient(105deg, #eaf3ff, #e6f3fb);
   color: var(--text-muted);
   text-align: center;
 }
 .login-role-empty svg { color: var(--primary); }
 .login-role-empty p { font-size: 14px; }
 .login-split-foot {
+  position: relative;
   color: var(--text-muted);
   font-size: 12px;
   text-align: center;
@@ -220,4 +230,23 @@
   .login-role-tabs button strong { font-size:14px }
   .login-role-panel,.login-form { gap:12px }
   .login-form input { font-size:16px;scroll-margin:72px }
+}
+.login-ripple-wrap { position:relative;isolation:isolate;margin:12px 5px; }
+.login-form .login-ripple-button { position:relative;width:100%;min-height:52px;border-radius:999px;background:#235dbb;box-shadow:0 7px 18px #235dbb26; }
+.login-ripple-label { position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px; }
+.login-ripple-surface { position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none; }
+.login-click-wave { position:absolute;border-radius:50%;background:radial-gradient(circle,#ffffff55 0%,#d6f6ff70 45%,#ffffffa0 58%,transparent 66%);pointer-events:none; }
+.login-orbit { position:absolute;inset:0;border:1px solid #528bd87a;border-radius:999px;z-index:-1;pointer-events:none;opacity:0; }
+@media(prefers-reduced-motion:no-preference) {
+  .login-orbit { animation:login-water-ring 3.4s ease-out infinite; }
+  .login-orbit-late { animation-delay:1.7s; }
+  .login-ripple-wrap[data-busy=true] .login-orbit { animation:none;opacity:0; }
+}
+@keyframes login-water-ring {
+  0% { transform:scale(.98,.95);opacity:0; }
+  15% { opacity:.55; }
+  100% { transform:scale(1.035,1.65);opacity:0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .login-orbit,.login-click-wave { display:none; }
 }
