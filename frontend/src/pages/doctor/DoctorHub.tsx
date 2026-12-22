@@ -1,0 +1,151 @@
+import { followupStatus } from '../../services/followupModel'
+import { DoctorDesk } from './DoctorDesk'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowClockwise, ArrowRight, MagnifyingGlass, ChatsCircle, FileText, Stethoscope, Heartbeat } from '@phosphor-icons/react'
+import { Panel, Empty } from '../../components/patient/PatientUi'
+import { useRoleWorkflow } from '../../layouts/WorkflowLayout'
+import { natureLabels, stageLabels } from '../../services/breastApi'
+import { doctorPending, hasDocuments } from '../../services/doctorWorklist'
+import type { DoctorRecord } from '../../services/doctorWorklist'
+import { doctorTabs, patientDisplayName, roles } from '../../layouts/workflowConfig'
+import '../../styles/doctor-hub.css'
+import '../../styles/doctor-overview.css'
+
+function StageChart({ rows, loading }: { rows: DoctorRecord[]; loading: boolean }) {
+  const palette = ['#4176dc', '#179c98', '#8572cd', '#cf853c', '#7691ac']
+  const totals = new Map<string, number>()
+  for (const { record } of rows) {
+    const stage = record.profile.management_stage
+    totals.set(stage, (totals.get(stage) ?? 0) + 1)
+  }
+  const groups = [...Object.keys(stageLabels), ...[...totals.keys()].filter(key => !Object.hasOwn(stageLabels, key))]
+    .map((key, index) => ({
+      key, label: stageLabels[key] ?? '其他阶段', count: totals.get(key) ?? 0,
+      color: palette[index] ?? '#688196'
+    })).filter(group => group.count)
+  let end = 0
+  const slices = groups.map(({ count, color }) => {
+    const start = end
+    end += count / rows.length * 360
+    return color + ' ' + start + 'deg ' + end + 'deg'
+  })
+  return <div className="desk-stages">
+    <div className="desk-ring" style={{background: !loading && slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#d9e6f7'}}>
+      <div><strong>{loading ? '—' : rows.length}</strong>已载入患者</div>
+    </div>
+    <div>
+      <h3>诊疗阶段分布</h3>
+      {loading ? '正在汇总…' : !rows.length ? '暂无可用记录' : groups.map(group =>
+        <div className="desk-legend" key={group.key}><i style={{background: group.color}} />{group.label}<b>{group.count} 位</b></div>)}
+    </div>
+  </div>
+}
+
+type Mode = 'workspace' | 'patients' | 'screening' | 'treatment' | 'followup' | 'appointments' | 'messages' | 'notifications' | 'account'
+const descriptions: Partial<Record<Mode, string>> = {
+  workspace: '从患者反馈、留言与检查资料开始今天的工作。',
+  account: '管理当前登录会话与个人工作入口。'
+}
+export default function DoctorHub({ mode }: { mode: Mode }) {
+  const { patients, refreshPatients, logout, session, doctorRecords } = useRoleWorkflow()
+  const { records, failed, loading } = doctorRecords
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Keep search terms out of URLs while supporting browser Back.
+  const query: string = location.state?.query ?? ''
+  const filter: string = location.state?.filter ?? 'all'
+  const searchWith = (query: string, filter: string) =>
+    navigate(location.pathname, { replace: true, state: { query, filter } })
+  const title = doctorTabs.find(t => t.path === mode)?.label || '医生工作台'
+  const href = (id: string, page: string) => `/doctor/patient/${id}/${page}`
+  const visible = records.filter(({ id, record: w }) => {
+    const pending = doctorPending(w)
+    const match = [patientDisplayName(w.patient), id, w.patient.age, natureLabels[w.profile.lesion_nature], w.patient.attending_doctor].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+    const status = filter === 'all' || filter === w.profile.lesion_nature ||
+      filter === 'docs' && hasDocuments(w) ||
+      filter === 'past' && followupStatus(w.events).past.length > 0 ||
+      filter === 'pending_feedback' && pending.feedback.length > 0 || filter === 'awaiting_reply' && Boolean(pending.awaitingReply)
+    return match && status
+  })
+  const counts = {
+    feedback: records.reduce((n, r) => n + doctorPending(r.record).feedback.length, 0),
+    reply: records.filter(r => doctorPending(r.record).awaitingReply).length,
+    pending: records.filter(r => r.record.profile.lesion_nature === 'pending').length,
+    docs: records.filter(row => hasDocuments(row.record)).length
+  }
+  const search = (
+      <div className="record-search">
+        <label><MagnifyingGlass /><input aria-label="搜索患者" type="search" placeholder="姓名、档案编号或主治医生" value={query} onChange={e => searchWith(e.target.value,filter)} /></label>
+        <select aria-label="筛选患者" value={filter} onChange={e => searchWith(query,e.target.value)}>
+          <option value="all">全部患者</option><option value="pending">诊断待定</option><option value="benign">良性</option>
+          <option value="malignant">恶性</option><option value="excluded">排除肿瘤</option>
+          <option value="past">到期未反馈</option><option value="docs">已上传资料</option>
+          <option value="pending_feedback">待复评反馈</option><option value="awaiting_reply">待回复患者</option>
+        </select>
+        {(query || filter !== 'all') && <button className="pt-text-button" onClick={() => { searchWith('','all') }}>重置</button>}
+      </div>
+  )
+  const overview = mode === 'workspace' || mode === 'account'
+  const refreshButton = <button className="button button-secondary" disabled={loading} onClick={async () => {
+      await refreshPatients()
+    }}><ArrowClockwise />{loading ? '正在刷新…' : '刷新工作列表'}</button>
+  const greeting = <div className={overview ? 'doctor-hub-heading' : 'dd-tools'}>
+    {overview ? <div><h1>{title}</h1><p>{descriptions[mode]}</p></div> : search}
+    {mode !== 'account' && refreshButton}</div>
+
+  if (mode === 'account') return <>{greeting}<Panel title="登录与工作设置">
+    <dl className="pt-details"><div><dt>当前身份</dt><dd>{roles[session.role]}</dd></div>
+      <div><dt>工作范围</dt><dd>当前账号有权访问的患者档案</dd></div>
+      <div><dt>会话状态</dt><dd>{session.localDemo ? '本地模拟演示' : '已登录'}</dd></div></dl>
+    <div className="pt-actions"><Link className="button button-secondary" to="/doctor/patients">患者管理</Link>
+      <button className="button" onClick={logout}>退出当前账号</button></div>
+    <p className="pt-caption">密码与身份由现有认证服务管理，个人设置不提供修改医生诊断权限的操作。</p>
+  </Panel></>
+
+  return <>{mode === 'workspace' ? (
+      <section className="desk-overview">
+        <div><h2>诊疗工作概览</h2>
+          <div className="desk-links">
+            <Link className="button" to="/doctor/patients">患者管理 <ArrowRight /></Link>
+            <Link className="button button-secondary" to="/doctor/notifications">消息与待办</Link>
+            {refreshButton}
+          </div>
+        </div>
+        <StageChart rows={records} loading={loading} />
+      </section>
+    ) : greeting}
+    {loading && !records.length && <p role="status">正在汇总 {patients.length} 位患者的工作记录…</p>}
+    {!!failed.length && <p role="alert" className="pt-error">{failed.length} 份档案读取失败，以下结果不完整。请刷新重试。失败档案 {failed.map(id => id.slice(0,8)).join('、')}</p>}
+    {mode === 'workspace' && <div className="doctor-hub-kpis">
+      {[['待复评反馈', counts.feedback, Heartbeat, 'followup', 'pending_feedback'], ['待回复患者', counts.reply, ChatsCircle, 'messages', 'awaiting_reply'],
+        ['诊断待明确', counts.pending, Stethoscope, 'screening', 'pending'], ['已上传资料的患者', counts.docs, FileText, 'patients', 'docs']].map(([label, count, Icon, target, preset]) => {
+          const Symbol = Icon as typeof Heartbeat
+          return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{loading ? '—' : count as number}</strong></Link>
+        })}
+    </div>}
+    {mode !== 'workspace' ? (visible.length ? <DoctorDesk key={mode} mode={mode} rows={visible} /> :
+      !loading && <Empty title="暂无匹配患者" detail="请调整筛选条件或刷新工作列表。" />) :
+    <Panel title="患者工作列表" action={<span>{visible.length} 位患者</span>}>
+      {search}
+      <div className="doctor-hub-list">
+        {visible.map(({ id, record: w }) => {
+          const pending = doctorPending(w)
+          return <article className="doctor-hub-patient" key={id}>
+            <header><div><Link to={href(id, 'profile')}><strong>{patientDisplayName(w.patient)}</strong></Link>
+              <span>{w.patient.age} 岁 · {w.patient.sex === 'female' ? '女' : w.patient.sex === 'male' ? '男' : '性别未说明'} · {id.slice(0,8)}</span></div>
+              <span className="pt-tag">{natureLabels[w.profile.lesion_nature]}</span></header>
+            <p>{stageLabels[w.profile.management_stage]} · 主治医生 {w.patient.attending_doctor || '未登记'}</p>
+            <nav>
+              {pending.feedback.map(item => <Link key={item.id} to={href(id, w.profile.management_stage === 'stage3_followup' ? 'stage3' : 'followup') + '#feedback-' + item.id}>
+                待复评 · {new Date(item.created_at).toLocaleString('zh-CN')}<ArrowRight /></Link>)}
+              {pending.awaitingReply && <Link to={href(id,'messages')}>患者留言待回复<ArrowRight /></Link>}
+              {w.profile.lesion_nature === 'pending' && <Link to={href(id,'screening')}>诊断待明确<ArrowRight /></Link>}
+              {!pending.feedback.length && !pending.awaitingReply && w.profile.lesion_nature !== 'pending' && <span>当前无上述待办</span>}
+              </nav>
+          </article>
+        })}
+      </div>
+      {!loading && !visible.length && <Empty title="暂无匹配患者" detail="可以调整搜索或筛选条件，或刷新患者列表。" />}
+    </Panel>}
+  </>
+}

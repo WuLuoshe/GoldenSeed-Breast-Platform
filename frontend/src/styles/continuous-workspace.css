@@ -1,0 +1,14 @@
+.continuous-workspace { overflow-anchor:auto }
+.continuous-section { padding:0 0 24px;scroll-margin-top:112px }
+.continuous-section:last-child { min-height:calc(100svh - 135px) }
+.continuous-heading { display:flex;align-items:center;gap:10px;padding:20px 0 16px;border-top:1px solid #cddded;margin-top:12px }
+.continuous-heading span { display:grid;place-items:center;background:#e5effc;color:#38689f;min-width:34px;height:30px;border-radius:8px;font-size:13px }
+.continuous-heading h2 { color:#21466e;font-size:19px }
+.continuous-section .doctor-hub-heading > div { display:none }
+.continuous-section .doctor-hub-heading { justify-content:flex-end; margin:0 0 16px; padding:0; background:none; border:0 }
+.continuous-section .doctor-hub-heading:not(:has(button)) { display:none }
+.continuous-section .dd-tools { margin-bottom:16px }
+@media(max-width:700px) {
+  .continuous-section:last-child { min-height:calc(100svh - 180px) }
+  .continuous-heading { padding-top:16px }
+}

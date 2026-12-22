@@ -1,10 +1,10 @@
 import { useRef } from 'react'
-import { Panel } from '../../components/patient/PatientUi'
+import { Empty, Panel } from '../../components/patient/PatientUi'
 import { breastApi } from '../../services/breastApi'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Appointments() {
-  const { eventForm, events, eventCard, canceled, busy, act, patientId } =
+  const { eventForm, events, patientRole, eventCard, canceled, busy, act, patientId, clinician } =
     useWorkflow()
   const cancelRequests = useRef<Record<string, string>>({})
   function cancelRequestId(id: string) {
@@ -16,14 +16,17 @@ export default function Appointments() {
         <p>本页记录就诊意向与安排，尚未连接医院挂号或支付服务。</p>
         {eventForm(
           'appointment',
-          '乳腺专科就诊意向',
+          clinician ? '医生登记就诊安排' : '乳腺专科就诊意向',
           <label>
             意向时间
             <input type="datetime-local" name="date" required />
           </label>
         )}
       </Panel>
-      <Panel title="我的就诊记录">
+      <Panel title={clinician ? "当前患者就诊记录" : "我的就诊记录"}>
+        {patientRole && !events.some(item => item.kind === 'appointment') && (
+          <Empty title="暂无就诊记录" detail="提交就诊意向后，您可以在这里查看记录。" />
+        )}
         {events
           .filter((item) => item.kind === 'appointment')
           .slice()

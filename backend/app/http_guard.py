@@ -57,7 +57,9 @@ class HTTPGuard:
         raw_upload = (scope["method"] == "POST" and len(parts) == 4
                       and parts[:2] == ["v1", "encounters"])
         limit, size_code = JSON_MAX_BYTES, "BODY_TOO_LARGE"
-        if raw_upload and parts[-1] == "images":
+        if scope["method"] == "POST" and parts == ["v1", "kb", "documents", "file"]:
+            limit, size_code = 3 * 1024 * 1024, "KB_FILE_TOO_LARGE"
+        elif raw_upload and parts[-1] == "images":
             limit, size_code = cfg.MAX_BYTES, "IMAGE_TOO_LARGE"
         elif raw_upload and parts[-1] == "ct-studies":
             limit, size_code = cfg.MAX_CT_BYTES, "IMAGE_TOO_LARGE"

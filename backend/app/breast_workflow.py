@@ -10,7 +10,7 @@ from uuid import UUID, uuid5
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import insert, select, update
-from .auth import Actor, issue_token, login, principal, rate_limit_login, STAFF_PASSWORDS
+from .auth import Actor, issue_token, login, principal, rate_limit_login, roles, STAFF_PASSWORDS
 from .contracts import PatientOut, Strict, Timeline
 from .breast_rules import extract, infer_stage, infer_subtype
 from .db import aware, engine, now, one, reserve_sqlite_write, uid
@@ -66,9 +66,19 @@ class WorkflowIdentity(Strict):
     demo: bool
 
 
+class WorkflowCapabilities(Strict):
+    local_demo: bool
+    admin_demo: bool
+
+
 class DemoSession(WorkflowIdentity):
     access_token: str
     patient_id: UUID
+
+
+class AdminDemoSession(WorkflowIdentity):
+    access_token: str
+    patient_id: UUID | None = None
 
 
 class WorkflowPatient(Strict):
@@ -108,6 +118,40 @@ class DemoIn(Strict):
     role: Literal['patient', 'clinician', 'screener']
     scenario: Literal['benign', 'malignant'] = 'benign'
 
+
+class AdminDemoIn(Strict):
+    role: Literal['patient', 'clinician', 'screener']
+    scenario: Literal['benign', 'malignant'] = 'benign'
+    patient_id: UUID | None = None
+
+
+Admin = Annotated[Actor, Depends(roles('admin'))]
+
+
+def _demo_cases_path() -> Path:
+    for parent_index in (2, 1):
+        candidate = Path(__file__).resolve().parents[parent_index] / 'docs' / 'demo-cases-breast-v1.json'
+        if candidate.is_file():
+            return candidate
+    fail(409, 'NOT_READY', 'Demo case template file is missing')
+
+
+async def _find_demo_patient(conn, scenario: Literal['benign', 'malignant']):
+    templates = json.loads(_demo_cases_path().read_text(encoding='utf-8'))['cases']
+    template = next(item['patient'] for item in templates if item['breast_profile']['lesion_nature'] == scenario)
+    query = select(patient).where(patient.c.is_simulated.is_(True), patient.c.age == template['age'],
+                                  patient.c.sex == template['sex']).order_by(patient.c.created_at, patient.c.id)
+    people = (await conn.execute(query)).mappings().all()
+    return next((item for item in people if item.risk_factors == template['risk_factors']), None)
+
+
+@router.get('/workflow/capabilities', response_model=WorkflowCapabilities)
+async def workflow_capabilities(request: Request):
+    host = request.client.host if request.client else ''
+    local_demo = os.getenv('LOCAL_WORKFLOW_DEMO') == '1' and host in {'127.0.0.1', '::1'}
+    return {'local_demo': local_demo, 'admin_demo': True}
+
+
 @router.post('/demo-session', response_model=DemoSession)
 async def demo_session(data: DemoIn, request: Request):
     if os.getenv('LOCAL_WORKFLOW_DEMO') != '1' or request.client.host not in {'127.0.0.1', '::1'}:
@@ -117,12 +161,7 @@ async def demo_session(data: DemoIn, request: Request):
         fail(403, 'FORBIDDEN', 'Origin is not permitted')
     await rate_limit_login(request.client.host)
     async with engine.begin() as conn:
-        templates = json.loads((Path(__file__).resolve().parents[2] / 'docs' / 'demo-cases-breast-v1.json').read_text(encoding='utf-8'))['cases']
-        template = next(item['patient'] for item in templates if item['breast_profile']['lesion_nature'] == data.scenario)
-        query = select(patient).where(patient.c.is_simulated.is_(True), patient.c.age == template['age'],
-                                      patient.c.sex == template['sex']).order_by(patient.c.created_at, patient.c.id)
-        people = (await conn.execute(query)).mappings().all()
-        person = next((item for item in people if item.risk_factors == template['risk_factors']), None)
+        person = await _find_demo_patient(conn, data.scenario)
         if not person:
             fail(409, 'NOT_READY', 'Run the breast demo seed command first')
         if data.role == 'patient':
@@ -133,6 +172,31 @@ async def demo_session(data: DemoIn, request: Request):
         else:
             token = await login(data.role, STAFF_PASSWORDS[data.role])
     return {'access_token': token, 'role': data.role, 'patient_id': person.id, 'demo': True}
+
+
+@router.post('/admin/demo-impersonate', response_model=AdminDemoSession)
+async def admin_demo_impersonate(data: AdminDemoIn, actor: Admin):
+    async with engine.begin() as conn:
+        person_id = None
+        if data.role == 'patient':
+            if data.patient_id:
+                person = await owned_patient(conn, actor, str(data.patient_id))
+            else:
+                person = await _find_demo_patient(conn, data.scenario)
+            if not person:
+                fail(409, 'NOT_READY', 'Run the breast demo seed command first')
+            existing = await one(conn, portal_account, portal_account.c.patient_id == person.id)
+            if not existing:
+                fail(409, 'NOT_READY', 'Create the patient portal account first')
+            token = issue_token(existing.username, {})
+            person_id = person.id
+        else:
+            person = await _find_demo_patient(conn, data.scenario)
+            person_id = person.id if person else None
+            token = await login(data.role, STAFF_PASSWORDS[data.role])
+        await record(conn, actor, 'admin_demo_impersonate', 'actor', str(person_id or actor.id),
+                     target_role=data.role, scenario=data.scenario)
+    return {'access_token': token, 'role': data.role, 'patient_id': person_id, 'demo': True}
 
 @router.get('/workflow/me', response_model=WorkflowIdentity)
 async def me(actor: Current):
