@@ -1,3 +1,4 @@
+import { PlanDetail } from '../../components/RecordStats'
 import { FeedbackAnchor } from './FeedbackAnchor'
 import { Navigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
@@ -10,7 +11,7 @@ import type { PatientFeedback, PlanRequest } from '../../services/followupModel'
 
 export default function Stage3() {
   const {
-    currentPatient,
+    events, currentPatient,
     patientRole,
     profile,
     patientId,
@@ -139,6 +140,7 @@ export default function Stage3() {
         </span>
       </div>
 
+      {clinician && <div className="rs-box"><PlanDetail events={events}/></div>}
       <Panel title="患者反馈记录">
         <div className="pt-actions" style={{ marginBottom: 12 }}>
           <button

@@ -120,13 +120,21 @@
   z-index: 20;
   min-height: 76px;
   padding: var(--space-md) var(--space-lg);
-  background: rgb(255 255 255 / 95%);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #a7c9ee;
+  background: #d2e7ff;
+  box-shadow: inset 0 1px 0 #ffffffdf, inset 0 -1px 0 #ffffff99, 0 5px 18px #295e9c20;
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: radial-gradient(ellipse 28% 155% at 65% 108%, #7aaef45c, transparent),
+      linear-gradient(114deg, #e5f5ffc9, #b8dcff80 44%, #d2e7ffaa 80%, #f3faffad);
+    -webkit-backdrop-filter: blur(16px) saturate(155%);
+    backdrop-filter: blur(16px) saturate(155%);
+  }
+  .demo-label, .pt-topbar-avatar { background: #ffffff8a; }
+  .demo-label { text-wrap: balance; }
+  .demo-label, .pt-user-meta small, .icon-button { color: #365576; }
 }
 .bw-app .pt-topbar strong {
-  color: var(--text-main);
+  color: #18385e;
   font-size: 18px;
   font-weight: 600;
 }

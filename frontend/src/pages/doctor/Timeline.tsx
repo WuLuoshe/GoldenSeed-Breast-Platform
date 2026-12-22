@@ -1,3 +1,7 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+import { Segments } from '../../components/RecordStats'
+import { timelineStats } from '../../services/workspaceStats'
 import { CalendarCheck, ChartLineUp, Images, MagnifyingGlass } from '@phosphor-icons/react'
 import { Empty, Panel } from '../../components/patient/PatientUi'
 import { eventLabels } from '../../services/breastApi'
@@ -7,7 +11,14 @@ import { useWorkflow } from '../../layouts/PatientLayout'
 const kinds = { ...eventLabels, encounter: '检查登记', followup_plan: '随访安排' }
 
 export default function Timeline() {
-  const { kindFilter, setKindFilter, query, setQuery, filteredEvents, eventCard, data } = useWorkflow()
+  const { clinician, patientRole, kindFilter, setKindFilter, query, setQuery, filteredEvents, eventCard, data } = useWorkflow()
+  const {state}=useLocation()
+  useEffect(()=>{
+    if (!state?.continuousScroll && state?.recordKind && Object.hasOwn(kinds,state.recordKind)) {
+      setKindFilter(state.recordKind)
+      setQuery('')
+    }
+  },[state,setKindFilter,setQuery])
   const planIds = new Set(data.events.filter(e => e.kind === 'followup_plan').map(e => e.id))
   const archive = [
     ...data.timeline.encounters.map(item => ({
@@ -21,12 +32,13 @@ export default function Timeline() {
       location: '', Icon: CalendarCheck
     }))
   ]
+  const matchingArchive = archive.filter(item =>
+    [item.title, item.info, item.location, formatDate(item.date)].join(' ').includes(query.trim()))
+  const metrics = timelineStats([...filteredEvents, ...matchingArchive].map(item=>item.kind))
+  const accepts = (item:{kind:string}) => kindFilter==='all'||item.kind===kindFilter
   const rows = [
-    ...filteredEvents.map(event => ({ key: event.id, date: event.created_at, content: eventCard(event) })),
-    ...archive.filter(item =>
-      (kindFilter === 'all' || item.kind === kindFilter) &&
-      [item.title, item.info, item.location, formatDate(item.date)].join(' ').includes(query.trim())
-    ).map(({ key, date, title, info, location, Icon }) => ({
+    ...filteredEvents.filter(accepts).map(event => ({ key: event.id, date: event.created_at, content: eventCard(event) })),
+    ...matchingArchive.filter(accepts).map(({ key, date, title, info, location, Icon }) => ({
       key, date, content: (
         <article className="bw-event care-event">
           <Icon className="care-event-icon" aria-hidden="true" />
@@ -43,6 +55,7 @@ export default function Timeline() {
       <div className="record-search">
         <select aria-label="记录类型" value={kindFilter} onChange={e => setKindFilter(e.target.value)}>
           <option value="all">全部类型</option>
+          {kindFilter!=='all' && !Object.hasOwn(kinds,kindFilter) && <option value={kindFilter}>其他记录</option>}
           {Object.entries(kinds).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
         </select>
         <label>
@@ -54,6 +67,10 @@ export default function Timeline() {
           setKindFilter('all')
         }}>重置</button>}
       </div>
+      {(patientRole || clinician) && <div className="rs-box">
+        <Segments title="记录分布" note={'搜索范围内共 '+(filteredEvents.length+matchingArchive.length)+' 条'}
+          items={metrics} active={kindFilter==='all'?'':kindFilter} choose={key=>setKindFilter(key||'all')}/>
+      </div>}
       <ol className="record-rail">
         {rows.map(({ key, date, content }, index) => (
           <li key={key}>

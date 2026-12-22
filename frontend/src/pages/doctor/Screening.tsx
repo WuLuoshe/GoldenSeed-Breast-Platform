@@ -1,11 +1,13 @@
+import { HealthProgress } from '../../components/RecordStats'
 import TriageDecisionCard from '../../components/workflow/TriageDecisionCard'
 import { Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Screening() {
-  const { eventForm, patientRole, clinician } = useWorkflow()
+  const { data, patientBase, eventForm, patientRole, clinician } = useWorkflow()
   return (
     <>
+      {patientRole && <HealthProgress data={data} base={patientBase} />}
       <Panel title="第一阶段 · 检查与诊断评估">
         <p>
           {patientRole ? '记录近期症状和既往情况，上传的检查资料可在检查报告中查看。医疗团队会结合资料进行评估。' : '登记患者自述症状，关联检查资料，由医生复核后确认病变性质。当前入口演示软件工作流。'}

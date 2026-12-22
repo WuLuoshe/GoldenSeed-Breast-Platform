@@ -1,11 +1,13 @@
+import { HealthProgress } from '../../components/RecordStats'
 import { UploadSimple } from '@phosphor-icons/react'
 import { Empty, Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Reports() {
-  const { reading, busy, eventForm, uploadFile, upload, events, eventCard } = useWorkflow()
+  const { data, patientBase, patientRole, reading, busy, eventForm, uploadFile, upload, events, eventCard } = useWorkflow()
   return (
     <>
+      {patientRole && <HealthProgress data={data} base={patientBase} />}
       <Panel title="检查资料与病理报告">
         <p>上传本人有权使用的仿真或公开资料。文件与当前患者档案绑定。</p>
         {eventForm(

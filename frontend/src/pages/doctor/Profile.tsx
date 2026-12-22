@@ -1,11 +1,14 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { HealthProgress, Segments } from '../../components/RecordStats'
+import { timelineStats } from '../../services/workspaceStats'
 import { Panel } from '../../components/patient/PatientUi'
 import { ClinicalForm } from '../../components/workflow/Clinical'
 import TriageDecisionCard from '../../components/workflow/TriageDecisionCard'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Profile() {
-  const {
+  const navigate = useNavigate()
+  const { data, events, patientRole,
     profile,
     session,
     clinician,
@@ -24,6 +27,9 @@ export default function Profile() {
   }
   return (
     <>
+      {patientRole && <HealthProgress data={data} base={patientBase} />}
+      {clinician && <div className="rs-box"><Segments title="患者事件分布" items={timelineStats(events.map(e=>e.kind))}
+        choose={recordKind=>navigate(patientBase+'timeline',{state:{recordKind}})}/></div>}
       <Panel title="风险因素">
         <p>
           {Object.entries(currentPatient.risk_factors)

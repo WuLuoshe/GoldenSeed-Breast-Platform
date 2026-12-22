@@ -1,3 +1,6 @@
+import { Segments } from '../../components/RecordStats'
+import { distribution } from '../../services/workspaceStats'
+import { planStats } from '../../services/workspaceStats'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarBlank, ChatsCircle, ClipboardText, FolderOpen, Heartbeat, Microscope, Stethoscope, Users, CaretLeft, CaretRight } from '@phosphor-icons/react'
@@ -8,7 +11,7 @@ import type { DoctorRecord } from '../../services/doctorWorklist'
 import type { WorkflowEvent } from '../../services/breastApi'
 import '../../styles/doctor-desk.css'
 
-type Props = { rows: DoctorRecord[] }
+type Props = { rows: DoctorRecord[]; metric?:string }
 const url = (id: string, path: string) => '/doctor/patient/' + id + '/' + path
 const name = (r: DoctorRecord) => patientDisplayName(r.record.patient)
 const shortId = (r: DoctorRecord) => name(r).includes(r.id.slice(0,8)) ? '' : ' · ' + r.id.slice(0,8)
@@ -85,12 +88,13 @@ function Treatment({ rows }: Props) {
   })}</div>
 }
 
-function Followup({ rows }: Props) {
+function Followup({ rows, metric }: Props) {
   const feedback = rows.flatMap(r=>doctorPending(r.record).feedback.map(event=>({r,event}))).sort((a,b)=>newest(a.event,b.event))
   return <div className="dd-split dd-wide">
     <section className="dd-sheet"><h2><CalendarBlank/>随访计划</h2>
       {rows.map(r=>{
-        const plans = doctorSchedule(r.record).filter(e=>e.kind==='followup_plan')
+        const {states} = planStats(r.record.events)
+        const plans = doctorSchedule(r.record).filter(e=>e.kind==='followup_plan' && (!metric || states.get(e.id)===metric))
         return <details key={r.id} open={rows.length<=3}><summary>{name(r)} · {plans.length} 项</summary>
           {plans.map(e=><div className="dd-line" key={e.id}>{e.detail.date ? formatDate(e.detail.date) : '未定日期'} · {e.title}</div>)}
           <nav><Link to={follow(r)}>制定计划 / 复评反馈</Link><Link to={url(r.id,'profile')}>查看档案</Link></nav>
@@ -113,13 +117,13 @@ function dayKey(date: Date) {
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 }
 
-function Schedule({ rows }: Props) {
+function Schedule({ rows, metric }: Props) {
   const [month,setMonth] = useState(()=>new Date())
   const [day,setDay] = useState('')
   const [id,select] = useState('')
   const patient = rows.find(r=>r.id===id) || rows[0]
   const year = month.getFullYear(), m = month.getMonth()
-  const entries = rows.flatMap(r=>doctorSchedule(r.record).map(e=>{
+  const entries = rows.flatMap(r=>doctorSchedule(r.record).filter(e=>!metric || metric===e.kind).map(e=>{
     const date = e.detail.date && new Date(e.detail.date)
     return {r,e,key:date && Number.isFinite(date.getTime()) ? dayKey(date) : ''}
   })).sort((a,b)=> (a.e.detail.date || 'z').localeCompare(b.e.detail.date || 'z'))
@@ -187,8 +191,8 @@ function Inbox({ rows }: Props) {
   const people = new Map(rows.map(r=>[r.id,r]))
   return <div className="dd-split dd-wide">
     <section className="dd-sheet"><h2><ClipboardText/>待处理事项</h2>
-      <nav>{['全部','反馈复评','留言回复','诊断评估'].map(label=><button key={label} aria-pressed={type===label} onClick={()=>change(label)}>
-        {label} {tasks.filter(t=>label==='全部'||t.type===label).length}</button>)}</nav>
+      <Segments title="待办构成" items={distribution(tasks.map(t=>t.type),{'反馈复评':'反馈复评','留言回复':'留言回复','诊断评估':'诊断评估'},true)}
+        active={type==='全部'?'':type} choose={key=>change(key||'全部')} unit="项" empty="暂无待办事项"/>
       {visible.map(t=><div className="dd-line" key={t.id+(t.event?.id || t.type)}>
         <div><b>{t.type}</b> · {name(people.get(t.id)!)}<small>{t.event ? formatDate(t.event.created_at) : '诊断待明确'}</small>
           {t.event && <p>{t.event.detail.notes}</p>}</div>
@@ -205,7 +209,7 @@ function Inbox({ rows }: Props) {
 }
 
 const desks = { patients:Directory, screening:Assessment, treatment:Treatment, followup:Followup, appointments:Schedule, messages:Conversations, notifications:Inbox }
-export function DoctorDesk({mode, rows}: Props & {mode: keyof typeof desks}) {
+export function DoctorDesk({mode, rows, metric}: Props & {mode: keyof typeof desks}) {
   const View = desks[mode]
-  return <div className="dd"><View rows={rows}/></div>
+  return <div className="dd"><View rows={rows} metric={metric}/></div>
 }

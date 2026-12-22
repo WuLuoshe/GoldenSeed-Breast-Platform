@@ -27,10 +27,6 @@
     background-size:100% 960px;
     background-repeat:repeat-y;
   }
-  .pt-topbar {
-    background:linear-gradient(105deg,#f8fbffed,#effaf9ed);
-    border-color:#cbdfee; box-shadow:0 2px 10px #2450780a;
-  }
   .pt-content { background:transparent }
   .pt-sidebar { background:linear-gradient(175deg,#f5faff,#fff 42%,#edf8fb); border-color:#c9deef }
   .continuous-heading { border-top-color:transparent }

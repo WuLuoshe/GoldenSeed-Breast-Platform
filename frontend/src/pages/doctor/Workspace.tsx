@@ -1,3 +1,4 @@
+import { HealthProgress } from '../../components/RecordStats'
 import StaffIllustration from '../../components/workflow/StaffIllustration'
 import PatientArt from '../../components/patient/PatientArt'
 import { cancelledPlanIds, followupStatus } from '../../services/followupModel'
@@ -338,6 +339,7 @@ export default function Workspace() {
           {patientRole && <Link to="/patient/followup#progress">查看反馈</Link>}
         </Panel>
       </div>
+      {patientRole && <HealthProgress data={data} base={patientBase} home follow={canFollow} />}
       <Panel title="最近记录">
         {recentEvents.length ? (
           recentEvents

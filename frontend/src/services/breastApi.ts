@@ -241,7 +241,7 @@ export async function breastApi<T>(
       }
       throw Object.assign(
         new Error(labels[response.status] || result.detail?.message || '服务暂时不可用'),
-        { status: response.status }
+        { status: response.status, code: result?.detail?.code }
       )
     }
     return result as T

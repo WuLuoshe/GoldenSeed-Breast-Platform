@@ -1,3 +1,5 @@
+import { Segments } from '../../components/RecordStats'
+import { doctorStats, distribution } from '../../services/workspaceStats'
 import { useDirectoryActivation } from '../../hooks/useDirectoryActivation'
 import { followupStatus } from '../../services/followupModel'
 import { DoctorDesk } from './DoctorDesk'
@@ -13,18 +15,10 @@ import { doctorTabs, patientDisplayName, roles } from '../../layouts/workflowCon
 import '../../styles/doctor-hub.css'
 import '../../styles/doctor-overview.css'
 
-function StageChart({ rows, loading }: { rows: DoctorRecord[]; loading: boolean }) {
+function StageChart({ rows, loading, active, choose }: { active:string; choose:(key:string)=>void; rows: DoctorRecord[]; loading: boolean }) {
   const palette = ['#4176dc', '#179c98', '#8572cd', '#cf853c', '#7691ac']
-  const totals = new Map<string, number>()
-  for (const { record } of rows) {
-    const stage = record.profile.management_stage
-    totals.set(stage, (totals.get(stage) ?? 0) + 1)
-  }
-  const groups = [...Object.keys(stageLabels), ...[...totals.keys()].filter(key => !Object.hasOwn(stageLabels, key))]
-    .map((key, index) => ({
-      key, label: stageLabels[key] ?? '其他阶段', count: totals.get(key) ?? 0,
-      color: palette[index] ?? '#688196'
-    })).filter(group => group.count)
+  const groups = distribution(rows.map(row=>row.record.profile.management_stage),stageLabels,true)
+    .map((item,index)=>({...item,color:palette[index] ?? '#688196'})).filter(item=>item.count)
   let end = 0
   const slices = groups.map(({ count, color }) => {
     const start = end
@@ -33,12 +27,19 @@ function StageChart({ rows, loading }: { rows: DoctorRecord[]; loading: boolean 
   })
   return <div className="desk-stages">
     <div className="desk-ring" style={{background: !loading && slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#d9e6f7'}}>
+      {!loading && groups.length>0 && <svg className="rs-ring" viewBox="0 0 100 100" aria-hidden="true">
+        {groups.map((group,i)=><circle key={group.key} cx="50" cy="50" r="45" fill="none"
+          stroke="transparent" strokeWidth="10" pathLength="100"
+          strokeDasharray={100*group.count/rows.length+' 100'}
+          strokeDashoffset={-100*groups.slice(0,i).reduce((n,g)=>n+g.count,0)/rows.length}
+          onClick={()=>choose(active===group.key?'':group.key)} />)}
+      </svg>}
       <div><strong>{loading ? '—' : rows.length}</strong>已载入患者</div>
     </div>
     <div>
       <h3>诊疗阶段分布</h3>
-      {loading ? '正在汇总…' : !rows.length ? '暂无可用记录' : groups.map(group =>
-        <div className="desk-legend" key={group.key}><i style={{background: group.color}} />{group.label}<b>{group.count} 位</b></div>)}
+      {loading ? '暂无可用统计' : !rows.length ? '暂无可用记录' : groups.map(group =>
+        <button type="button" className="desk-legend" key={group.key} aria-pressed={active===group.key} onClick={()=>choose(active===group.key?'':group.key)}><i style={{background: group.color}} />{group.label}<b>{group.count} 位</b></button>)}
     </div>
   </div>
 }
@@ -50,9 +51,9 @@ const descriptions: Partial<Record<Mode, string>> = {
 }
 export default function DoctorHub({ mode }: { mode: Mode }) {
   const { patients, refreshPatients, logout, session } = useRoleWorkflow()
-  const [records, setRecords] = useState<DoctorRecord[]>([])
+  const [loaded, setRecords] = useState<DoctorRecord[]>([])
   const [failed, setFailed] = useState<string[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(mode!=='account')
   const [revision, setRevision] = useState(0)
   useDirectoryActivation(() => setRevision(n=>n+1))
   const location = useLocation()
@@ -85,9 +86,11 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     })()
     return () => { current = false }
   }, [patients, revision, mode])
+  const allowed = new Set(patients.map(p=>p.id))
+  const records = loaded.filter(r=>allowed.has(r.id))
   const title = doctorTabs.find(t => t.path === mode)?.label || '医生工作台'
   const href = (id: string, page: string) => `/doctor/patient/${id}/${page}`
-  const visible = records.filter(({ id, record: w }) => {
+  const searched = records.filter(({ id, record: w }) => {
     const pending = doctorPending(w)
     const match = [patientDisplayName(w.patient), id, w.patient.age, natureLabels[w.profile.lesion_nature], w.patient.attending_doctor].join(' ').toLowerCase().includes(query.trim().toLowerCase())
     const status = filter === 'all' || filter === w.profile.lesion_nature ||
@@ -96,6 +99,19 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
       filter === 'pending_feedback' && pending.feedback.length > 0 || filter === 'awaiting_reply' && Boolean(pending.awaitingReply)
     return match && status
   })
+  const { groups, matches } = doctorStats(mode,searched)
+  const metric = matches.has(location.state?.metric) ? location.state.metric as string : ''
+  const stage = mode==='workspace' ? location.state?.stage || '' : ''
+  const selectMetric = (metric:string,stage = '') =>
+    navigate(location.pathname, {replace:true,state:{query, filter, metric, stage}})
+  const visible = searched.filter(row=> (!metric || matches.get(metric)?.has(row.id)) &&
+    (!stage || row.record.profile.management_stage === stage))
+  const summary = groups.length > 0 && <div className="rs-box">
+    {groups.map(group=><Segments key={group.title} {...group} note={searched.length?group.note:undefined}
+      active={group.items.some(i=>i.key===metric)?metric:''} choose={key=>selectMetric(key)}
+      empty={loading?'正在汇总…':!records.length && failed.length?'档案未加载，无法统计':!searched.length?'暂无匹配档案':'暂无对应记录'}/>)}
+  </div>
+  const noData = loading || (!records.length && failed.length>0)
   const counts = {
     feedback: records.reduce((n, r) => n + doctorPending(r.record).feedback.length, 0),
     reply: records.filter(r => doctorPending(r.record).awaitingReply).length,
@@ -140,7 +156,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
             {refreshButton}
           </div>
         </div>
-        <StageChart rows={records} loading={loading} />
+        <StageChart rows={searched} loading={noData} active={stage} choose={key=>selectMetric('',key)} />
       </section>
     ) : greeting}
     {loading && !records.length && <p role="status">正在汇总 {patients.length} 位患者的工作记录…</p>}
@@ -149,13 +165,15 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
       {[['待复评反馈', counts.feedback, Heartbeat, 'followup', 'pending_feedback'], ['待回复患者', counts.reply, ChatsCircle, 'messages', 'awaiting_reply'],
         ['诊断待明确', counts.pending, Stethoscope, 'screening', 'pending'], ['已上传资料', counts.docs, FileText, 'patients', 'docs']].map(([label, count, Icon, target, preset]) => {
           const Symbol = Icon as typeof Heartbeat
-          return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{loading ? '—' : count as number}</strong></Link>
+          return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{noData ? '—' : count as number}</strong></Link>
         })}
     </div>}
-    {mode !== 'workspace' ? (visible.length ? <DoctorDesk key={mode} mode={mode} rows={visible} /> :
+    {mode!=='notifications' && summary}
+    {mode !== 'workspace' ? (visible.length ? <DoctorDesk key={mode} mode={mode} rows={visible} metric={metric.split(':')[1]} /> :
       !loading && <Empty title="暂无匹配患者" detail="请调整筛选条件或刷新工作列表。" />) :
     <Panel title="患者工作列表" action={<span>{visible.length} 位患者</span>}>
       {search}
+      {stage && <button className="pt-text-button" onClick={()=>selectMetric('')}>{stageLabels[stage] || '其他阶段'} × 清除筛选</button>}
       <div className="doctor-hub-list">
         {visible.map(({ id, record: w }) => {
           const pending = doctorPending(w)

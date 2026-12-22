@@ -320,7 +320,6 @@ export default function PatientLayout() {
   const filteredEvents = events
     .filter(
       (item) =>
-        (kindFilter === 'all' || item.kind === kindFilter) &&
         (item.title + item.detail.notes + formatDate(item.created_at)).includes(
           query.trim()
         )

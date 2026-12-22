@@ -1,3 +1,4 @@
+import { PlanDetail } from '../../components/RecordStats'
 import { cancelledPlanIds } from '../../services/followupModel'
 import { FeedbackAnchor } from './FeedbackAnchor'
 import { Navigate } from 'react-router-dom'
@@ -32,6 +33,7 @@ export default function Followup() {
   const history = feedback.filter(e=>!pending.includes(e))
   return (
     <>
+      {clinician && <div className="rs-box"><PlanDetail events={events}/></div>}
       <Panel title={'待复评反馈 · ' + pending.length}>
         {!pending.length && <p>当前没有待复评反馈。</p>}
         {pending.slice().reverse().map(item => (

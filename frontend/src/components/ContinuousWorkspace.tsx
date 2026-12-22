@@ -13,6 +13,7 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
   const navigate = useNavigate()
   const navigationType = useNavigationType()
   const host = useRef<HTMLDivElement>(null)
+  const imaging = context.session.role === 'screener'
   const selected = items.find(i=>i.href===location.pathname) || items[0]
   const states = useRef(new Map<string,unknown>())
   if (selected) states.current.set(selected.path,location.state)
@@ -24,6 +25,10 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
   const signature = items.map(i=>i.href).join('|')
   const itemsRef = useRef(items)
   itemsRef.current = items
+
+  // StrictMode replays layout effects after cleanup. Re-arm initial alignment
+  // so the resize observer survives the replay on a direct visit.
+  useLayoutEffect(() => () => { mounted.current = false }, [])
 
   useLayoutEffect(()=>{
     const initial = !mounted.current
@@ -45,12 +50,29 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
     }
     align()
     const frame = requestAnimationFrame(align)
+    // On a deep link the preceding imaging sections can grow as records arrive.
+    // Keep the destination aligned only until the first user interaction.
+    const observer = imaging && target.path !== 'workspace' && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(align) : null
+    if (observer && host.current) {
+      for (const section of host.current.querySelectorAll<HTMLElement>('[data-directory]')) {
+        if (section.dataset.directory === target.path) break
+        observer.observe(section)
+      }
+    }
     const timer = window.setTimeout(()=>{align();navigating.current=false},180)
-    const stop = () => {cancelAnimationFrame(frame);clearTimeout(timer);navigating.current=false}
+    const limit = observer ? window.setTimeout(()=>observer.disconnect(),3000) : undefined
+    const stop = () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+      clearTimeout(limit)
+      observer?.disconnect()
+      navigating.current=false
+    }
     const events = ['wheel','touchstart','pointerdown','keydown'] as const
     events.forEach(type=>window.addEventListener(type,stop,{passive:true,once:true}))
     return ()=>{stop();events.forEach(type=>window.removeEventListener(type,stop))}
-  },[location.pathname,location.hash,signature,navigationType])
+  },[location.pathname,location.hash,signature,navigationType,imaging])
 
   useEffect(()=>{
     let frame=0

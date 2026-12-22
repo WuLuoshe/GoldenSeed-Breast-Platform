@@ -82,6 +82,7 @@ const topics = [
 
 export default function Education() {
   const { favorite, setFavorite, clinician } = useWorkflow()
+  const [read,setRead] = useState<string[]>([])
   const [savedOnly, setSavedOnly] = useState(false)
   const [error, setError] = useState('')
   const reader = useRef<HTMLDialogElement>(null)
@@ -113,6 +114,11 @@ export default function Education() {
           <button aria-pressed={savedOnly} onClick={() => setSavedOnly(true)}>收藏 {saved.length}</button>
         </div>
       </header>
+      {!clinician && <div className="rs-box"><div className="rs-keys">
+        <span>本页已读 <b>{read.length}/{topics.length}</b></span>
+        <button type="button" onClick={()=>setSavedOnly(!savedOnly)} aria-pressed={savedOnly}>已收藏 {saved.length}</button>
+        <button type="button" onClick={()=>openLesson(checklist)}>就诊提问清单 {checklist.points.length} 项 ↗</button>
+      </div></div>}
       {error && <p role="alert">{error}</p>}
       <div className="reading-grid">
         <button type="button" className="guide-cover" onClick={() => openLesson(checklist)}>
@@ -153,6 +159,11 @@ export default function Education() {
           ))}
           <div className="lesson-example"><strong>可以这样说 · 示例</strong><p>{lesson.example}</p></div>
           <a href={lesson.source.url} target="_blank" rel="noopener noreferrer">参考资料 · {lesson.source.label} ↗</a>
+          {!clinician && 'key' in lesson && <button type="button" className="lesson-back"
+            aria-pressed={read.includes(lesson.key)}
+            onClick={()=>setRead(prev=>prev.includes(lesson.key)?prev.filter(k=>k!==lesson.key):[...prev,lesson.key])}>
+            {read.includes(lesson.key)?'已读 · 取消标记':'标为已读'}
+          </button>}
           <button className="lesson-back" onClick={() => reader.current?.close()}>返回指南</button>
         </div>
       </dialog>

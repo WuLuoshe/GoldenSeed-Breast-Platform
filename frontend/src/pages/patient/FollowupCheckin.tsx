@@ -1,3 +1,5 @@
+import { PlanChart } from '../../components/RecordStats'
+import { planStats } from '../../services/workspaceStats'
 import PatientArt from '../../components/patient/PatientArt'
 import { patientCareStage } from '../../services/patientPresentation'
 import { useEffect, useState, useRef } from 'react'
@@ -28,6 +30,7 @@ export default function FollowupCheckin() {
   const patientId =
     session.patient_id || navPatientId || patients[0]?.id || ''
   const { data, loading, error, reload } = usePatientRecord(patientId)
+  const [planFilter,setPlanFilter]=useState('')
   const [symptoms, setSymptoms] = useState('')
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
@@ -95,6 +98,8 @@ export default function FollowupCheckin() {
   if (stage === 'CLOSED')
     return <Panel title={diseaseStageLabels.CLOSED}>本轮无需随访打卡。</Panel>
   const { plans: tasks, open, next, past } = followupStatus(data.events)
+  const {states}=planStats(data.events)
+  const activePlan = [...states.values()].some(s=>s===planFilter) ? planFilter : ''
   const feedback = patientFeedbackFromEvents(data.events)
   const checkedTasks = new Set(
     data.events.filter((item) => item.kind === 'feedback').map((item) => item.detail.related_id)
@@ -157,10 +162,11 @@ export default function FollowupCheckin() {
       {failure && <p role="alert" className="pt-error">{failure}</p>}
       {notice && <p role="status" className="pt-success pt-feedback">{notice}</p>}
 
+      <div className="rs-box"><PlanChart events={data.events} active={activePlan} choose={setPlanFilter} personal/></div>
       <Panel title="医生下发的随访计划">
         {!tasks.length && <p>没有计划时，也可以在下方主动反馈。</p>}
         <div className="patient-checkin-list">
-          {[...open, ...tasks.filter(t => checkedTasks.has(t.id))].map((task) => {
+          {[...open, ...tasks.filter(t => checkedTasks.has(t.id))].filter(t=>!activePlan || states.get(t.id)===activePlan).map((task) => {
             const done = checkedTasks.has(task.id)
             return (
               <article

@@ -1,3 +1,4 @@
+import CareCopilot from '../components/agent/CareCopilot'
 import StaffIllustration from '../components/workflow/StaffIllustration'
 import '../styles/staff-workspaces.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -118,7 +119,6 @@ export default function WorkflowLayout({
 
   useEffect(() => {
     document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
-    if (!patientRole && !clinician) window.scrollTo(0, 0)
   }, [route.tab, patientRole, clinician])
 
   const navPatientId = patientRole
@@ -155,7 +155,13 @@ export default function WorkflowLayout({
   const directories = visibleNavigation.map(item => ({ path:item.path, href:tabPath(item.path) }))
   const currentDirectory = directories.find(item => item.href.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''))?.path ||
     (location.pathname.replace(/\/$/, '') === base.replace(/\/$/, '') ? 'workspace' : '')
-  const swipeEnabled = Boolean(continuous && allowed && (patientRole || clinician) && currentDirectory)
+  const imaging = session?.role === 'screener'
+  const swipeEnabled = Boolean(continuous && allowed && currentDirectory &&
+    (patientRole || clinician || (imaging && activeCase)))
+
+  useEffect(() => {
+    if (imaging && !swipeEnabled) window.scrollTo(0, 0)
+  }, [imaging, swipeEnabled, route.tab])
 
 
 
@@ -273,7 +279,7 @@ export default function WorkflowLayout({
               {patientsError}
             </p>
           )}
-           {swipeEnabled ? <ContinuousWorkspace paused={expanded} context={outletContext} items={visibleNavigation.map(item=>({...item,href:tabPath(item.path)}))}/> :
+           {swipeEnabled ? <ContinuousWorkspace key={imaging ? navPatientId : session.role} paused={expanded} context={outletContext} items={visibleNavigation.map(item=>({...item,href:tabPath(item.path)}))}/> :
             <Outlet context={outletContext} />}
         </main>
         <footer className="pt-footer">
@@ -281,6 +287,13 @@ export default function WorkflowLayout({
           <span>仿真病例与人工录入 · AI 指标由对应模型独立验证</span>
         </footer>
       </div>
+      <CareCopilot
+        workspaceTab={route.tab}
+        role={session.role}
+        patientRole={patientRole}
+        patientId={patientRole ? session.patient_id || '' : route.patientId || ''}
+        localDemo={Boolean(localDemo)}
+      />
     </div>
   )
 }
