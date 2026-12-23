@@ -67,6 +67,10 @@ async def login(name, password):
             claims["staff_version"] = staff_version(name, expected)
     if not match:
         fail(401, "INVALID_CREDENTIALS", "Invalid credentials")
+    return issue_token(name, claims)
+
+
+def issue_token(name, claims):
     t = now()
     claims.update(sub=name, iss=ISSUER, aud="breastcare-api", iat=t, exp=t + timedelta(minutes=30))
     return jwt.encode(claims, cfg.JWT_SECRET, algorithm="HS256")

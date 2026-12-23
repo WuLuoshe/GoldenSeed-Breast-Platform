@@ -39,3 +39,10 @@ FOLLOWUP_DAYS = {
     "surveillance": env_int("SURVEILLANCE_DAYS", 90),
     "recall": env_int("RECALL_DAYS", 180),
 }
+
+
+GENBIO_HE_URL = os.getenv(
+    "GENBIO_HE_URL", "http://127.0.0.1:8765" if os.getenv("LOCAL_WORKFLOW_DEMO") == "1" else ""
+).strip().rstrip("/")
+if GENBIO_HE_URL.lower() in {"disabled", "off"}:
+    GENBIO_HE_URL = ""

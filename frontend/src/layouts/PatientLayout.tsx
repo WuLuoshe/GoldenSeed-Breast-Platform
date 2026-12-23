@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type {
   Dispatch,
   FormEvent,
@@ -7,6 +7,7 @@ import type {
 } from 'react'
 import {
   Link,
+  NavLink,
   useLocation,
   useNavigate,
   useParams,
@@ -21,8 +22,7 @@ import {
   breastApi,
   diseaseStageOf,
   lesionTypeOf,
-  readBreastSession,
-  stageLabels
+  readBreastSession
 } from '../services/breastApi'
 import type {
   BreastCase,
@@ -34,10 +34,10 @@ import type {
 import { usePatientRecord } from '../hooks/usePatientRecord'
 import {
   followupPlansFromEvents,
-  readPatientFeedback,
+  patientFeedbackFromEvents,
   recurrenceRiskOf
-} from '../services/followupMock'
-import { formatDate, patientBasePath, patientDisplayName } from './workflowConfig'
+} from '../services/followupModel'
+import { canOpenTab, formatDate, patientBasePath } from './workflowConfig'
 import type { CurrentPatient } from './workflowConfig'
 import { useRoleWorkflow } from './WorkflowLayout'
 
@@ -47,17 +47,54 @@ type UploadState = {
   content: string
 }
 
+export class ReportReader {
+  private reader?: FileReader
+  private sequence = 0
+  private patientId = ''
+
+  cancel() {
+    this.sequence++
+    this.reader?.abort()
+    this.reader = undefined
+  }
+
+  bind(patientId: string) {
+    this.cancel()
+    this.patientId = patientId
+  }
+
+  read(patientId: string, file: File, finish: (data: UploadState | null) => void) {
+    this.cancel()
+    if (patientId !== this.patientId) return
+    const sequence = this.sequence
+    const reader = this.reader = new FileReader()
+    const complete = (data: UploadState | null) => {
+      if (sequence !== this.sequence || patientId !== this.patientId || reader !== this.reader) return
+      this.reader = undefined
+      finish(data)
+    }
+    reader.onerror = () => complete(null)
+    reader.onload = () => complete({
+      filename: file.name,
+      mime: file.type,
+      content: String(reader.result).split(',')[1]
+    })
+    reader.readAsDataURL(file)
+  }
+}
+
 export type PatientOutletContext = {
   session: BreastSession
   patientRole: boolean
   clinician: boolean
   base: string
   patients: BreastCase[]
-  refreshPatients: () => Promise<void>
+  refreshPatients: () => Promise<boolean>
   patientId: string
   patientBase: string
   currentPatient: CurrentPatient
-  refreshPatient: () => Promise<void>
+  refreshPatient: () => Promise<boolean>
+  updateProfile: (payload: Record<string, unknown>) => Promise<BreastProfile>
   data: Workflow
   profile: BreastProfile
   events: WorkflowEvent[]
@@ -70,6 +107,7 @@ export type PatientOutletContext = {
   setQuery: Dispatch<SetStateAction<string>>
   kindFilter: string
   setKindFilter: Dispatch<SetStateAction<string>>
+  reading: boolean
   upload: UploadState | null
   favorite: string[]
   setFavorite: Dispatch<SetStateAction<string[]>>
@@ -77,7 +115,7 @@ export type PatientOutletContext = {
   act: (
     action: () => Promise<unknown>,
     message?: string
-  ) => Promise<true | undefined>
+  ) => Promise<'synced' | 'saved' | undefined>
   eventSubmit: (event: FormEvent<HTMLFormElement>) => Promise<void>
   uploadFile: (file?: File) => Promise<void>
   saveProfile: (event: FormEvent<HTMLFormElement>) => void
@@ -95,17 +133,27 @@ export default function PatientLayout() {
   const { patientId = '' } = useParams<{ patientId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const { data: loadedData, loading, error, reload } =
+  const { data: loadedData, loading, error, reload, applyProfile } =
     usePatientRecord(patientId)
   const data =
     loadedData && loadedData.patient.id === patientId ? loadedData : null
   const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
+  const [syncPending, setSyncPending] = useState(false)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
   const [query, setQuery] = useState('')
   const [kindFilter, setKindFilter] = useState('all')
   const [upload, setUpload] = useState<UploadState | null>(null)
+  const [reader] = useState(() => new ReportReader())
+  const [reading, setReading] = useState(false)
+  useLayoutEffect(() => {
+    reader.bind(patientId)
+    setReading(false)
+    setUpload(null)
+    return () => reader.cancel()
+  }, [reader, patientId, location.pathname])
+
   const [favorite, setFavorite] = useState(() => {
     try {
       return JSON.parse(
@@ -119,8 +167,35 @@ export default function PatientLayout() {
   useEffect(() => {
     setNotice('')
     setActionError('')
-    setUpload(null)
+    setSyncPending(false)
   }, [patientId])
+
+  async function updateProfile(payload: Record<string, unknown>) {
+    const saved = await breastApi<BreastProfile>(
+      '/patients/' + patientId + '/breast-profile', 'PUT', payload
+    )
+    applyProfile(saved)
+    return saved
+  }
+
+  async function syncRecord() {
+    const results = await Promise.allSettled([reload(), role.refreshPatients()])
+    const synced = results.every(result => result.status === 'fulfilled' && result.value)
+    setSyncPending(!synced)
+    return synced
+  }
+
+  async function retrySync() {
+    if (lock.current) return
+    lock.current = true
+    setBusy(true)
+    try {
+      if (await syncRecord()) setNotice('患者档案和列表已同步')
+    } finally {
+      lock.current = false
+      setBusy(false)
+    }
+  }
 
   async function act(
     action: () => Promise<unknown>,
@@ -133,12 +208,16 @@ export default function PatientLayout() {
     setNotice('')
     try {
       await action()
-      await reload()
-      await role.refreshPatients()
-      setNotice(message)
-      return true
+      if (!(await syncRecord())) return 'saved' as const
+      setNotice(
+        role.session.localDemo ||
+          role.session.access_token.startsWith('demo-fallback-')
+          ? '已在本地保存，未写入服务器'
+          : message
+      )
+      return 'synced' as const
     } catch (failure) {
-      setActionError((failure as Error).message)
+      setActionError('保存失败，' + (failure as Error).message)
       if (!readBreastSession())
         navigate(
           role.patientRole ? '/patient/login' : '/staff/login'
@@ -159,7 +238,10 @@ export default function PatientLayout() {
       payload.date = new Date(String(payload.date)).toISOString()
     else delete payload.date
     if (!payload.related_id) delete payload.related_id
-    if (values.kind === 'document' && upload) Object.assign(payload, upload)
+    if (values.kind === 'document') {
+      if (reading || !upload) return
+      Object.assign(payload, upload)
+    }
     if (
       await act(() =>
         breastApi('/workflow/patients/' + patientId + '/events', 'POST', payload)
@@ -171,9 +253,11 @@ export default function PatientLayout() {
   }
 
   async function uploadFile(file?: File) {
-    if (!file) return
+    reader.cancel()
+    setReading(false)
     setActionError('')
     setUpload(null)
+    if (!file) return
     if (
       !['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) ||
       !file.size ||
@@ -182,15 +266,12 @@ export default function PatientLayout() {
       setActionError('请选择不超过 512 KB 的 PNG、JPEG 或 PDF 演示资料')
       return
     }
-    const reader = new FileReader()
-    reader.onerror = () => setActionError('文件读取失败，请重试')
-    reader.onload = () =>
-      setUpload({
-        filename: file.name,
-        mime: file.type,
-        content: String(reader.result).split(',')[1]
-      })
-    reader.readAsDataURL(file)
+    setReading(true)
+    reader.read(patientId, file, data => {
+      setReading(false)
+      if (!data) setActionError('文件读取失败，请重试')
+      setUpload(data)
+    })
   }
 
   function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -216,8 +297,7 @@ export default function PatientLayout() {
     )
     payload.clinical_summary = String(values.clinical_summary || '')
     void act(
-      () =>
-        breastApi('/patients/' + patientId + '/breast-profile', 'PUT', payload),
+      () => updateProfile(payload),
       '医生复核档案已保存，患者端可读取最新状态'
     )
   }
@@ -240,7 +320,6 @@ export default function PatientLayout() {
   const filteredEvents = events
     .filter(
       (item) =>
-        (kindFilter === 'all' || item.kind === kindFilter) &&
         (item.title + item.detail.notes + formatDate(item.created_at)).includes(
           query.trim()
         )
@@ -268,7 +347,7 @@ export default function PatientLayout() {
         </label>
         <button
           className="button"
-          disabled={busy || (kind === 'document' && !upload)}
+          disabled={busy || (kind === 'document' && (reading || !upload))}
         >
           {busy ? '正在保存…' : '保存记录'}
         </button>
@@ -280,6 +359,8 @@ export default function PatientLayout() {
     return (
       <EventCard
         key={item.id}
+        compact={/\/(timeline|treatment|stage2)\/?$/.test(location.pathname) && role.patientRole}
+        notification={location.pathname.endsWith('/notifications')}
         event={item}
         patientId={patientId}
         onError={setActionError}
@@ -287,8 +368,9 @@ export default function PatientLayout() {
     )
   }
 
+  const followupView = role.clinician && /\/(followup|stage3)\/?$/.test(location.pathname)
   const patientBase = patientBasePath(role.base, patientId)
-  const currentError = error || actionError
+  const currentError = actionError || error
   const currentStage = profile
     ? diseaseStageOf(profile)
     : caseItem
@@ -309,10 +391,11 @@ export default function PatientLayout() {
           diseaseStage: diseaseStageOf(data.profile),
           lesionType: lesionTypeOf(data.profile),
           followupPlans: followupPlansFromEvents(events),
-          patientFeedback: readPatientFeedback(patientId),
+          patientFeedback: patientFeedbackFromEvents(events),
           recurrenceRisk: recurrenceRiskOf(data.profile)
         },
         refreshPatient: reload,
+        updateProfile,
         data,
         profile: data.profile,
         events,
@@ -325,6 +408,7 @@ export default function PatientLayout() {
         setQuery,
         kindFilter,
         setKindFilter,
+        reading,
         upload,
         favorite,
         setFavorite,
@@ -339,9 +423,6 @@ export default function PatientLayout() {
       }
     : null
 
-  const showPatientWelcome =
-    role.patientRole && !/\/(stage2|stage3|viewer)$/.test(location.pathname)
-
   return (
     <>
       <PatientContextBar
@@ -349,24 +430,25 @@ export default function PatientLayout() {
         profile={profile || caseItem?.profile || null}
         patients={role.patients}
         disabled={role.patientRole || busy}
+        patientRole={role.patientRole}
       />
-      <WorkflowStepper currentStage={currentStage} />
-      {showPatientWelcome && (
-        <section className="patient-welcome-banner" aria-label="患者欢迎信息">
-          <div className="patient-welcome-copy">
-            <span className="pt-eyebrow">MY BREAST CARE</span>
-            <h1>
-              您好，
-              {patientDisplayName(data?.patient || caseItem || { id: patientId })}
-            </h1>
-            <p>检查、随访与健康资料都在这里，有需要随时记录并反馈给主治医生。</p>
-          </div>
-          <span className="patient-welcome-stage">
-            {stageLabels[profile?.management_stage || ''] || '全程健康管理'}
-          </span>
-        </section>
-      )}
-      {role.clinician && (
+      {role.clinician && <nav className="doctor-patient-tabs" aria-label="当前患者功能">
+        <Link to="/doctor/patients">‹ 患者管理</Link>
+        {[
+          ['profile', '临床档案'], ['screening', '诊断评估'], ['reports', '检查资料'],
+          ['timeline', '诊疗时间线'], ['treatment', '治疗记录'], ['followup', '随访计划'],
+          ['appointments', '就诊记录'], ['messages', '患者留言'], ['education', '患者宣教资料']
+        ].map(([path, label]) => <NavLink key={path} to={patientBase + path}>{label}</NavLink>)}
+      </nav>}
+      {followupView ? <details className="review-tools">
+        <summary>当前诊疗阶段与检查工具</summary>
+        <WorkflowStepper currentStage={currentStage} />
+        {canOpenTab(role.session.role, 'ocr') && <div className="pt-actions">
+          <Link to={patientBase + 'viewer'}>打开病理阅片</Link>
+          <Link to={patientBase + 'ocr'}>报告文字提取</Link>
+        </div>}
+      </details> : <WorkflowStepper currentStage={currentStage} />}
+      {!followupView && canOpenTab(role.session.role, 'ocr') && (
         <div className="pt-actions">
           <Link
             className="button button-secondary"
@@ -375,7 +457,7 @@ export default function PatientLayout() {
             打开病理阅片
           </Link>
           <Link className="button button-secondary" to={patientBase + 'ocr'}>
-            上传报告智能提取
+            报告文字提取
           </Link>
         </div>
       )}
@@ -383,6 +465,14 @@ export default function PatientLayout() {
         <p role="alert" className="pt-error">
           {currentError}
         </p>
+      )}
+      {syncPending && (
+        <div role="alert" className="pt-error">
+          保存成功，但档案或患者列表同步失败。请重新刷新，无需重复提交。
+          <button className="button button-secondary" disabled={busy} onClick={retrySync}>
+            重新刷新
+          </button>
+        </div>
       )}
       {notice && (
         <p role="status" className="pt-success pt-feedback">
@@ -406,13 +496,17 @@ export default function PatientLayout() {
             className="button button-secondary"
             onClick={() =>
               navigate(
-                role.patientRole
-                  ? role.base + 'workspace'
-                  : role.base + 'patients'
+                canOpenTab(role.session.role, 'patients')
+                  ? role.base + 'patients'
+                  : role.base + 'workspace'
               )
             }
           >
-            {role.patientRole ? '返回健康概览' : '返回患者列表'}
+            {role.patientRole
+              ? '返回健康概览'
+              : canOpenTab(role.session.role, 'patients')
+                ? '返回患者列表'
+                : '返回工作台'}
           </button>
         </Panel>
       ) : (

@@ -26,8 +26,14 @@ from .schema_v2 import triage_override
 from .schema_v3 import audit_log
 from .storage import seal, storage, unseal
 from .tasks import comparable, enqueue, image_allowed, passed, task_output, triage_inputs
+from .wsi_routes import router as wsi_router
+from .breast_triage.routes import router as triage_router
 from .breast_routes import router as breast_router
+from .breast_pcr_routes import router as pcr_router
 from .breast_workflow import router as breast_workflow_router
+from .breast_kb.routes import router as breast_kb_router
+from .breast_agent.routes import router as breast_agent_router
+from .breast_memory.routes import router as breast_memory_router
 from .ct_routes import router as ct_router
 from .v1_routes import router as v1_router
 from .workspace_routes import router as workspace_router
@@ -48,7 +54,13 @@ app.include_router(v1_router)
 app.include_router(ct_router)
 app.include_router(workspace_router)
 app.include_router(breast_router)
+app.include_router(wsi_router)
+app.include_router(triage_router)
 app.include_router(breast_workflow_router)
+app.include_router(pcr_router)
+app.include_router(breast_agent_router)
+app.include_router(breast_memory_router)
+app.include_router(breast_kb_router)
 All = Annotated[Actor, Depends(roles("screener","clinician","admin"))]
 ImageReaders = Annotated[Actor, Depends(roles("screener","clinician","admin","patient"))]
 Capture = Annotated[Actor, Depends(roles("screener","admin"))]
@@ -67,7 +79,7 @@ async def health() -> dict[str,str]:
     try:
         async with engine.connect() as conn:
             revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0009":
+        if revision != "0010":
             raise RuntimeError("Wrong schema revision")
     except Exception:
         fail(503,"NOT_READY","Database or migration not ready")
@@ -456,6 +468,7 @@ async def followup_complete(fid:UUID,actor:Review):
         row = await one(conn,followup_plan,followup_plan.c.id==str(fid))
         if not row:
             fail(404,"NOT_FOUND","Follow-up plan not found")
+        await owned_patient(conn, actor, row.patient_id)
         changed = (await conn.execute(update(followup_plan).where(followup_plan.c.id==str(fid),followup_plan.c.status=="planned")
             .values(status="completed",completed_at=now()).returning(followup_plan))).mappings().first()
         if changed:

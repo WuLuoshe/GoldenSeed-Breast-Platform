@@ -13,13 +13,17 @@
   "dependencies": {
     "@fontsource-variable/noto-sans-sc": "^5.2.9",
     "@phosphor-icons/react": "^2.1.10",
+    "openseadragon": "^6.1.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.9.5"
+    "react-router-dom": "^7.9.5",
+    "three": "^0.181.2"
   },
   "devDependencies": {
+    "@types/openseadragon": "^5.0.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.181.0",
     "@vitejs/plugin-react": "^5.1.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.0",

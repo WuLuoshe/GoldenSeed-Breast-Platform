@@ -230,8 +230,8 @@ class AssessmentOut(BaseModel):
 class FollowupOut(BaseModel):
     id: UUID
     patient_id: UUID
-    source_encounter_id: UUID
-    assessment_id: UUID
+    source_encounter_id: UUID | None
+    assessment_id: UUID | None
     followup_type: Kind
     scheduled_at: datetime
     completed_at: datetime | None

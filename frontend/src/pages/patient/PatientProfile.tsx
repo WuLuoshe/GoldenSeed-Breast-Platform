@@ -135,10 +135,10 @@ export default function PatientProfile() {
                 />
               </label>
               <div className="pt-stack">
-                {(['smoking', 'drinking', 'betel'] as const).map(
+                {(['smoking', 'drinking'] as const).map(
                   (key, index) => (
                     <label key={key}>
-                      {['吸烟', '饮酒', '家族史'][index]}
+                      {['吸烟', '饮酒'][index]}
                       <select name={key} defaultValue={profile?.[key] || '无'}>
                         <option>无</option>
                         <option>既往有，已停止</option>
@@ -148,6 +148,15 @@ export default function PatientProfile() {
                     </label>
                   )
                 )}
+                <label>
+                  乳腺癌家族史
+                  <select name="family_history" defaultValue={profile?.family_history || '不清楚'}>
+                    <option>无</option>
+                    <option>有</option>
+                    <option>不清楚</option>
+                    <option>不愿透露</option>
+                  </select>
+                </label>
               </div>
             </div>
           </fieldset>

@@ -18,7 +18,7 @@ import type {
   FollowupPlan,
   PatientFeedback,
   RecurrenceRisk
-} from '../services/followupMock'
+} from '../services/followupModel'
 
 export const roles: Record<string, string> = {
   patient: '患者',
@@ -48,6 +48,20 @@ export const workflowTabs: WorkflowTab[] = [
   { path: 'account', label: '个人中心', icon: UserCircle }
 ]
 
+const patientLabels: Record<string, string> = {
+  workspace: '我的首页', profile: '我的健康档案', screening: '症状与检查资料',
+  reports: '检查与报告', treatment: '我的治疗安排', followup: '随访与康复',
+  timeline: '我的诊疗历程', appointments: '就医安排', messages: '联系医疗团队',
+  education: '健康知识', notifications: '消息通知', account: '个人中心'
+}
+export const patientTabs = workflowTabs.map(item => ({ ...item, label: patientLabels[item.path] || item.label }))
+
+export function patientTabLabel(tab: string) {
+  if (tab === 'stage2') return patientLabels.treatment
+  if (tab === 'stage3') return patientLabels.followup
+  return patientLabels[tab] || '我的健康管理'
+}
+
 export const patientListTab: WorkflowTab = {
   path: 'patients',
   label: '患者列表',
@@ -55,10 +69,28 @@ export const patientListTab: WorkflowTab = {
 }
 
 export const doctorTabs: WorkflowTab[] = [
-  workflowTabs[0],
-  patientListTab,
-  ...workflowTabs.slice(1)
+  { path: 'workspace', label: '工作概览', icon: House },
+  { path: 'patients', label: '患者管理', icon: Users },
+  { path: 'screening', label: '检查与诊断评估', icon: Stethoscope },
+  { path: 'treatment', label: '治疗管理', icon: Heartbeat },
+  { path: 'followup', label: '随访管理', icon: CalendarCheck },
+  { path: 'appointments', label: '就诊安排', icon: CalendarCheck },
+  { path: 'messages', label: '患者沟通', icon: ChatCircleDots },
+  { path: 'notifications', label: '消息与待办', icon: Bell },
+  { path: 'account', label: '个人设置', icon: UserCircle }
 ]
+
+export function doctorSection(tab: string) {
+  if (['profile', 'reports', 'timeline', 'education'].includes(tab)) return 'patients'
+  if (['viewer', 'ocr'].includes(tab)) return 'screening'
+  if (tab === 'stage2') return 'treatment'
+  if (tab === 'stage3') return 'followup'
+  return tab
+}
+
+export function doctorTabLabel(tab: string) {
+  return doctorTabs.find(item => item.path === doctorSection(tab))?.label || tabLabel(tab)
+}
 
 const imagingTabPaths = new Set([
   'workspace',
@@ -75,6 +107,33 @@ export const imagingTabs = workflowTabs.filter((item) =>
   imagingTabPaths.has(item.path)
 )
 
+export function roleBase(role: string) {
+  if (role === 'patient') return '/patient/'
+  if (role === 'screener') return '/imaging/'
+  if (role === 'clinician' || role === 'admin') return '/doctor/'
+  return ''
+}
+
+const knownTabs = new Set([
+  ...workflowTabs.map((item) => item.path),
+  'patients',
+  'stage2',
+  'stage3',
+  'ocr',
+  'viewer'
+])
+
+export function canOpenTab(role: string, tab: string) {
+  const base = roleBase(role)
+  if (!base) return false
+  if (!knownTabs.has(tab)) return true
+  if (tab === 'ocr' || tab === 'viewer') return base !== '/patient/'
+  const menuTab = tab === 'stage2' ? 'treatment' : tab === 'stage3' ? 'followup' : tab
+  if (base === '/doctor/') return true // Preserve all existing authorized patient-detail tools.
+  const tabs = base === '/patient/' ? workflowTabs : imagingTabs
+  return tabs.some(item => item.path === menuTab)
+}
+
 export const formatDate = (value: string) =>
   new Date(value).toLocaleString('zh-CN', { hour12: false })
 
@@ -87,23 +146,23 @@ export const sexLabels: Record<string, string> = {
 
 export function parseWorkflowPath(pathname: string) {
   const segments = pathname.split('/').filter(Boolean)
-  const index = segments.lastIndexOf('patient')
+  const index = segments[1]?.toLowerCase() === 'patient' ? 1 : -1
   const patientId =
-    index >= 1 && segments[index + 1] && segments[index + 1] !== 'login'
+    index >= 1 && segments[index + 1]
       ? segments[index + 1]
       : ''
   const tab = patientId
     ? segments[index + 2] || 'profile'
     : segments[1] || 'workspace'
-  return { patientId, tab }
+  return { patientId, tab: tab.toLowerCase() }
 }
 
 export function tabLabel(tab: string) {
   if (tab === patientListTab.path) return patientListTab.label
   if (tab === 'stage2') return '第二阶段建档'
   if (tab === 'stage3') return '第三阶段随访康复'
-  if (tab === 'viewer') return 'AI 阅片与标注'
-  if (tab === 'ocr') return '报告智能提取'
+  if (tab === 'viewer') return '病理阅片与标注'
+  if (tab === 'ocr') return '报告文字提取'
   return workflowTabs.find((item) => item.path === tab)?.label || '工作台'
 }
 

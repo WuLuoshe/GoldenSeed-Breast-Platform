@@ -1,0 +1,265 @@
+from collections import OrderedDict
+import threading
+import math
+import os
+import numpy as np
+from ..breast_text import active_groups, compact_text, expand_synonyms, normalize_model_text, retrieval_tokens
+import re
+from ..breast_text import normalize, tokenize
+from collections import Counter
+from dataclasses import dataclass
+from typing import Protocol
+
+from . import contracts as C
+from .parsers import safe_source_url
+from .contracts import KbSearchHit as SearchHit
+
+
+class EmbeddingProvider(Protocol):
+    model_id: str
+    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
+    def embed_query(self, text: str) -> list[float]: ...
+
+
+def get_embedding_provider() -> EmbeddingProvider | None:
+    return None
+
+
+@dataclass
+class ChunkDraft:
+    ordinal: int
+    locator: str
+    text: str
+    char_start: int
+    char_end: int
+
+
+def chunk_blocks(blocks):
+    chunks = []
+    for block in blocks:
+        text = block.text.strip()
+        start = 0
+        while start < len(text):
+            end = min(start + C.KB_CHUNK_MAX, len(text))
+            if end < len(text):
+                boundaries = [m.end() for m in re.finditer(r"[。！？!?；;\n]", text[start:end])]
+                if boundaries and boundaries[-1] >= C.KB_CHUNK_TARGET:
+                    end = start + boundaries[-1]
+            chunks.append(ChunkDraft(len(chunks), block.locator[:120], text[start:end], start, end))
+            if end == len(text):
+                break
+            start = end - C.KB_CHUNK_OVERLAP
+    return chunks
+
+
+def snippet(text, query, max_chars=C.KB_SNIPPET_CHARS):
+    text = " ".join(re.sub(r"<[^>]*>", "", text).split())
+    if len(text) <= max_chars:
+        return text
+    folded = normalize(text)
+    pos = min((i for t in tokenize(query) if (i := folded.find(t)) >= 0), default=0)
+    start = max(0, min(pos - max_chars//3, len(text)-max_chars+1))
+    end = start + max_chars - bool(start)
+    return ("…" if start else "") + (text[start:end-1]+"…" if end < len(text) else text[start:])
+
+
+def hybrid_search(chunks, query, limit=5):
+    if os.getenv("AGENT_KB_RETRIEVER_MODE") != "basic":
+        return enhanced_search(chunks, query, limit)
+    terms = set(tokenize(query))
+    if not terms or not chunks:
+        return []
+    counts, df, lengths = [], Counter(), []
+    for row in chunks:
+        freq = Counter(tokenize(row["title"]+"\n"+row["text"]))
+        matches = terms.intersection(freq)
+        df.update(matches)
+        counts.append(({t: freq[t] for t in matches}, len(freq)))
+        lengths.append(freq.total())
+    n = len(chunks)
+    avg = sum(lengths)/n or 1
+    scores = {}
+    for i, (matches, size) in enumerate(counts):
+        if matches:
+            penalty = 1.5*(.25+.75*lengths[i]/avg)
+            bm = math.fsum(math.log(1+(n-df[t]+.5)/(df[t]+.5))*f*2.5/(f+penalty)
+                           for t, f in matches.items())
+            scores[i] = (bm, len(matches)/(len(terms)+size-len(matches)))
+    fused = Counter()
+    for col in (0, 1):
+        order = sorted(scores, key=lambda i: (-scores[i][col], chunks[i]["chunk_id"]))
+        for rank, i in enumerate(order, 1):
+            fused[i] += 1/(60+rank)
+    order = sorted(scores, key=lambda i: (-fused[i], -scores[i][0], -scores[i][1], chunks[i]["chunk_id"]))
+    hits = []
+    for i in order[:limit]:
+        row = dict(chunks[i])
+        row["source_url"] = safe_source_url(row.get("source_url"))
+        body = row.pop("text")
+        hits.append(SearchHit(**row, snippet=snippet(body, query), score=round(fused[i], 6)))
+    return hits
+
+
+def phrase_bonus(q, doc):
+    for n in range(min(12, len(q)), 3, -1):
+        starts = np.linspace(0, len(q)-n, min(8, len(q)-n+1), dtype=int)
+        if any(q[i:i+n] in doc for i in starts):
+            return min(n/8, 1)
+    return 0
+
+
+def cosines(query, docs):
+    # Sparse document norms include all terms. Only query columns need a dot product.
+    counts = [Counter(retrieval_tokens(d)) for d in docs]
+    df = Counter(t for row in counts for t in row)
+    idf = {t: 1+math.log((1+len(docs))/(1+n)) for t,n in df.items()}
+    yield from _cosines(query, idf, (_unit(row, idf) for row in counts))
+
+
+@dataclass(frozen=True)
+class CorpusIndex:
+    chunks: list
+    docs: list
+    freqs: list
+    df: Counter
+    n: int
+    avg: float
+    penalties: list
+    idf: dict
+    vectors: list
+    expanded_tokens: list
+    raw_model_tokens: list
+    raw_groups: list
+    titles: list
+    locators: list
+    compact: list
+
+
+def _tokens(text):
+    return {t for t in retrieval_tokens(text) if not t.startswith("c1:")}
+
+
+def _unit(row, idf):
+    weights = {t: (1+math.log(f))*idf[t] for t, f in row.items() if t in idf}
+    norm = math.sqrt(math.fsum(w*w for w in weights.values())) or 1
+    return {t: w/norm for t, w in weights.items()}
+
+
+def _cosines(query, idf, vectors):
+    q = _unit(Counter(retrieval_tokens(query)), idf)
+    vec = np.array(list(q.values()))
+    for d in vectors:
+        yield float(np.array([d.get(t, 0.) for t in q]) @ vec)
+
+
+def build_index(chunks):
+    raw = [r["title"]+"\n"+r["text"] for r in chunks]
+    docs = [expand_synonyms(d) for d in raw]
+    n = len(docs)
+    freqs = [Counter(tokenize(d)) for d in docs]
+    df = Counter(t for f in freqs for t in f)
+    avg = sum(f.total() for f in freqs)/max(1, n) or 1
+    counts = [Counter(retrieval_tokens(d)) for d in docs]
+    vector_df = Counter(t for row in counts for t in row)
+    idf = {t: 1+math.log((1+n)/(1+count)) for t, count in vector_df.items()}
+    return CorpusIndex(chunks, docs, freqs, df, n, avg,
+        [1.5*(.25+.75*f.total()/avg) for f in freqs], idf, [_unit(row, idf) for row in counts],
+        [_tokens(d) for d in docs], [set(tokenize(normalize_model_text(d))) for d in raw],
+        [active_groups(d) for d in raw], [_tokens(expand_synonyms(r["title"])) for r in chunks],
+        [_tokens(expand_synonyms(r["locator"])) for r in chunks], [compact_text(d) for d in docs])
+
+
+def enhanced_search(chunks, query, limit):
+    return enhanced_search_indexed(build_index(chunks), query, limit)
+
+
+def enhanced_search_indexed(index, query, limit):
+    chunks, docs, n, df = index.chunks, index.docs, index.n, index.df
+    q = expand_synonyms(query)
+    terms = set(tokenize(q))
+    if not terms or not chunks:
+        return []
+    bm = []
+    for f, penalty in zip(index.freqs, index.penalties):
+        bm.append(math.fsum(math.log(1+(n-df[t]+.5)/(df[t]+.5))*f[t]*2.5/(f[t]+penalty)
+                            for t in terms.intersection(f)))
+    scale = max(bm) or 1
+    groups = active_groups(query)
+    original = set(tokenize(normalize_model_text(query)))
+    qt = _tokens(q)
+    def overlap(tokens):
+        return len(qt & tokens)/max(1,len(qt))
+    ranked = []
+    for i, cosine in enumerate(_cosines(q, index.idf, index.vectors)):
+        # Require a lexical anchor, so incidental single characters cannot create a KB answer.
+        if not bm[i]:
+            continue
+        row = chunks[i]
+        # A fragment of an appended synonym (e.g. 记录 within 就诊记录)
+        # cannot establish relevance without direct overlap or a shared concept.
+        if not original.intersection(index.raw_model_tokens[i]) and not any(
+                group in index.raw_groups[i] for group in groups):
+            continue
+        dt = index.expanded_tokens[i]
+        jac = len(qt & dt)/max(1,len(qt | dt))
+        coverage = sum(any(t in docs[i] for t in group) for group in groups)/max(1,len(groups))
+        phrase = phrase_bonus(compact_text(q), index.compact[i])
+        rerank = .35*overlap(index.titles[i])+.25*overlap(index.locators[i])+.25*coverage+.15*phrase
+        score = min(1., .50*bm[i]/scale+.15*jac+.25*cosine+.10*rerank)
+        ranked.append((-score,-bm[i]/scale,-cosine,row["chunk_id"],i))
+    hits = []
+    for neg, _, _, _, i in sorted(ranked)[:limit]:
+        row = dict(chunks[i])
+        row["source_url"] = safe_source_url(row.get("source_url"))
+        body = row.pop("text")
+        hits.append(SearchHit(**row,snippet=snippet(body,q),score=round(-neg,6),match_score=round(-neg,6)))
+    return hits
+
+
+_indexes = OrderedDict()
+_index_lock = threading.RLock()
+_stats = Counter(hits=0, misses=0, evictions=0)
+
+
+def _capacity():
+    try:
+        return max(0, int(os.getenv("AGENT_KB_INDEX_MAX_ENTRIES", "8")))
+    except ValueError:
+        return 8
+
+
+def get_cached_index(key):
+    with _index_lock:
+        index = _indexes.get(key)
+        if index is not None:
+            _indexes.move_to_end(key)
+        _stats["hits" if index is not None else "misses"] += 1
+        return index
+
+
+def put_cached_index(key, index):
+    with _index_lock:
+        if key in _indexes:
+            _indexes.move_to_end(key)
+            return _indexes[key]
+        for old in list(_indexes):
+            if old[:2] == key[:2]:
+                del _indexes[old]
+                _stats["evictions"] += 1
+        _indexes[key] = index
+        while len(_indexes) > _capacity():
+            _indexes.popitem(last=False)
+            _stats["evictions"] += 1
+        return index
+
+
+def clear_index_cache():
+    with _index_lock:
+        _indexes.clear()
+        _stats.clear()
+        _stats.update(hits=0, misses=0, evictions=0)
+
+
+def index_cache_stats():
+    with _index_lock:
+        return dict(_stats, size=len(_indexes), max_entries=_capacity())

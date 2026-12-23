@@ -8,6 +8,12 @@ export default function WorkflowStepper({
 }: {
   currentStage: DiseaseStage
 }) {
+  if (currentStage === 'CLOSED')
+    return (
+      <nav aria-label="诊疗阶段进度" className="workflow-stepper">
+        <strong aria-current="step">{diseaseStageLabels.CLOSED}</strong>
+      </nav>
+    )
   const currentIndex = Math.max(steps.indexOf(currentStage), 0)
   return (
     <nav aria-label="诊疗阶段进度" className="workflow-stepper">
@@ -35,8 +41,8 @@ export default function WorkflowStepper({
                 )}
               </div>
               <div className="workflow-step-copy">
-                <strong>{title}</strong>
-                <span>{description}</span>
+                <strong>{description}</strong>
+                <span>{title}{status === 'current' ? ' · 当前阶段' : status === 'complete' ? ' · 已完成' : ''}</span>
               </div>
             </li>
           )

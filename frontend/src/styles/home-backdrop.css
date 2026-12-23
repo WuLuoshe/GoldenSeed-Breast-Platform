@@ -1,0 +1,22 @@
+/* 公共首页底层动效：铺满视口的粒子与正弦波，始终位于内容之下 */
+.home-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100vw;
+  max-height: 100vh;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 88%, transparent 100%);
+}
+
+/* 首屏文案需要在背景层之上，保证对比度 */
+.home-hero-content { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-backdrop { mask-image: none; -webkit-mask-image: none; }
+}

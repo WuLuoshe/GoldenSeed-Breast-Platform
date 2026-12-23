@@ -1,3 +1,4 @@
+import PatientTreatment from '../patient/PatientTreatment'
 import { Navigate } from 'react-router-dom'
 import { Empty, Panel } from '../../components/patient/PatientUi'
 import { ClinicalSummary } from '../../components/workflow/Clinical'
@@ -7,6 +8,7 @@ import { useWorkflow } from '../../layouts/PatientLayout'
 export default function Treatment() {
   const {
     profile,
+    patientRole,
     clinician,
     eventForm,
     events,
@@ -14,6 +16,9 @@ export default function Treatment() {
     currentPatient,
     patientBase
   } = useWorkflow()
+  if (patientRole) return <PatientTreatment />
+  if (currentPatient.diseaseStage === 'CLOSED')
+    return <Navigate to={patientBase + 'profile'} replace />
   if (currentPatient.diseaseStage === 'STAGE_2')
     return <Navigate to={patientBase + 'stage2'} replace />
   return (

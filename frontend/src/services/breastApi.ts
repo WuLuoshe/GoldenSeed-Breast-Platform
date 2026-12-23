@@ -1,18 +1,15 @@
+/// <reference types="vite/client" />
 import { resolveMockResponse } from './mockDemoData'
 
-const demoEnv = (
-  import.meta as ImportMeta & {
-    env?: { DEV?: boolean; VITE_DEMO_FALLBACK?: string }
-  }
-).env
-/** 仅开发环境或显式开启演示兜底时启用，生产环境默认关闭 */
-export const demoFallbackEnabled =
-  Boolean(demoEnv?.DEV) || demoEnv?.VITE_DEMO_FALLBACK === 'true'
+export const demoFallbackEnabled = import.meta.env.VITE_DEMO_FALLBACK === 'true'
+export const biradsRatings = ['0', '1', '2', '3', '4A', '4B', '4C', '5', '6'] as const
 
 export type BreastProfile = {
   patient_id: string
   lesion_nature: 'pending' | 'benign' | 'malignant' | 'excluded'
   management_stage: string
+  birads: (typeof biradsRatings)[number] | null
+  updated_at?: string | null
   er_status: string | null
   er_percent: number | null
   pr_status: string | null
@@ -24,8 +21,10 @@ export type BreastProfile = {
   recurrence_risk_score: number | null
   recurrence_risk_level: string | null
   clinical_summary: string
+  conflict_warnings?: { code: string; title: string; detail: string }[]
+  patient_guidance?: { headline: string; summary: string; checklist: string[] }
 }
-export type DiseaseStage = 'STAGE_1' | 'STAGE_2' | 'STAGE_3'
+export type DiseaseStage = 'STAGE_1' | 'STAGE_2' | 'STAGE_3' | 'CLOSED'
 export type LesionType = 'PENDING' | 'BENIGN' | 'MALIGNANT' | 'EXCLUDED'
 
 export type BreastCase = {
@@ -52,7 +51,8 @@ export type WorkflowEvent = {
     related_id?: string
     filename?: string
     mime?: string
-    content?: string
+    size_bytes?: number
+    download_id?: string
   }
 }
 export type Workflow = {
@@ -78,7 +78,7 @@ export type Workflow = {
       id: string
       scheduled_at: string
       status: string
-      kind: string
+      followup_type: string
     }[]
   }
 }
@@ -97,22 +97,21 @@ export const lesionTypeLabels: Record<LesionType, string> = {
 export const diseaseStageLabels: Record<DiseaseStage, string> = {
   STAGE_1: '第一阶段：检查与诊断',
   STAGE_2: '第二阶段：治疗与评估',
-  STAGE_3: '第三阶段：随访与康复'
+  STAGE_3: '第三阶段：随访与康复',
+  CLOSED: '本轮排查结束'
 }
 export function lesionTypeOf(profile: BreastProfile): LesionType {
   return profile.lesion_nature.toUpperCase() as LesionType
 }
 export function diseaseStageOf(profile: BreastProfile): DiseaseStage {
+  if (profile.management_stage === 'closed' || profile.lesion_nature === 'excluded')
+    return 'CLOSED'
   if (
     profile.management_stage === 'stage2_benign' ||
     profile.management_stage === 'stage2_malignant'
   )
     return 'STAGE_2'
-  if (
-    profile.management_stage === 'stage3_followup' ||
-    profile.management_stage === 'closed'
-  )
-    return 'STAGE_3'
+  if (profile.management_stage === 'stage3_followup') return 'STAGE_3'
   return 'STAGE_1'
 }
 export function lesionNatureOf(lesionType: LesionType) {
@@ -135,7 +134,9 @@ export const eventLabels: Record<string, string> = {
   symptom: '症状建档',
   document: '检查资料',
   treatment: '治疗记录',
+  wsi_mark: '切片标注',
   followup_plan: '随访安排',
+  followup_cancelled: '随访计划取消',
   feedback: '患者反馈',
   review: '医生复评',
   message: '沟通记录',
@@ -149,6 +150,7 @@ export type BreastSession = {
   role: string
   patient_id?: string
   demo?: boolean
+  localDemo?: boolean
 }
 export function readBreastSession(): BreastSession | null {
   try {
@@ -158,6 +160,46 @@ export function readBreastSession(): BreastSession | null {
     return null
   }
 }
+const wsiCodes: Record<string, string> = {
+  WSI_READER_UNAVAILABLE: 'OpenSlide 暂不可用',
+  WSI_READ_ERROR: '切片格式不支持或文件无法读取',
+  GENBIO_UNSUPPORTED_SLIDE: 'AI 暂不支持此切片格式',
+  GENBIO_NOT_FOUND: 'AI 任务或热力图不存在',
+  GENBIO_UNAVAILABLE: 'AI 服务暂不可用',
+  WSI_NOT_FOUND: '切片不存在',
+  WSI_TILE_NOT_FOUND: '切片图块不存在',
+  INVALID_MARK: '标注参数超出切片范围',
+  MARK_CONFLICT: '标注标识冲突',
+  NOT_FOUND: '记录或标注不存在'
+}
+
+export async function checkWsiResponse(response: Response) {
+  if (response.ok) return
+  const body = await response.json().catch((error: unknown) => {
+    if ((error as Error)?.name === 'AbortError') throw error
+    return null
+  })
+  const code = body?.detail?.code
+  const labels: Record<number, string> = {
+    401: '登录已过期，请重新登录',
+    403: '当前身份无权限访问此资源',
+    404: '切片不存在',
+    422: '参数或切片格式不支持',
+    503: '切片服务暂不可用'
+  }
+  const status = response.status
+  const reason = status !== 401 && status !== 403 && Object.hasOwn(wsiCodes, code)
+    ? wsiCodes[code] : labels[status] || '请求失败'
+  throw Object.assign(new Error(reason + '（HTTP ' + status + '）'), { status, code })
+}
+
+export function wsiErrorMessage(error: unknown) {
+  if ((error as Error)?.name === 'AbortError') return ''
+  if (error instanceof TypeError) return '网络连接失败，请检查网络和后端服务'
+  if (error instanceof SyntaxError) return '服务返回的数据格式无效'
+  return error instanceof Error ? error.message : '切片服务请求失败'
+}
+
 export async function breastApi<T>(
   path: string,
   method = 'GET',
@@ -165,8 +207,15 @@ export async function breastApi<T>(
 ): Promise<T> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 20000)
+  const session = readBreastSession()
+  const token = session?.access_token
+  const mockSession = session?.localDemo || token?.startsWith('demo-fallback-')
   try {
-    const token = readBreastSession()?.access_token
+    if (mockSession && path !== '/demo-session' && path !== '/auth/token') {
+      const mock = demoFallbackEnabled ? resolveMockResponse(path, method, body) : undefined
+      if (mock === undefined) throw new Error('本地演示不支持此操作，请连接后端后重新登录')
+      return mock as T
+    }
     const response = await fetch('/v1' + path, {
       method,
       signal: controller.signal,
@@ -176,10 +225,11 @@ export async function breastApi<T>(
       },
       body: body === undefined ? undefined : JSON.stringify(body)
     })
+    if (response.status === 401 && !mockSession)
+      sessionStorage.removeItem(BREAST_SESSION)
+    if (path.startsWith('/wsi/')) await checkWsiResponse(response)
     const result = await response.json()
     if (!response.ok) {
-      if (response.status === 401 && !demoFallbackEnabled)
-        sessionStorage.removeItem(BREAST_SESSION)
       const labels: Record<number, string> = {
         401: '登录已过期，请重新登录',
         403: '当前身份无权执行此操作',
@@ -189,13 +239,14 @@ export async function breastApi<T>(
         422: '请检查表单字段和文件格式',
         429: '操作过于频繁，请稍后重试'
       }
-      throw new Error(
-        labels[response.status] || result.detail?.message || '服务暂时不可用'
+      throw Object.assign(
+        new Error(labels[response.status] || result.detail?.message || '服务暂时不可用'),
+        { status: response.status, code: result?.detail?.code }
       )
     }
     return result as T
   } catch (error) {
-    if (demoFallbackEnabled) {
+    if (demoFallbackEnabled && path === '/demo-session' && (!token || mockSession)) {
       const mock = resolveMockResponse(path, method, body)
       if (mock !== undefined) {
         console.warn(

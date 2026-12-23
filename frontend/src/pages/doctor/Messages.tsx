@@ -5,7 +5,7 @@ export default function Messages() {
   const { eventForm, patientRole, events, eventCard } = useWorkflow()
   return (
     <>
-      <Panel title="医患沟通">
+      <Panel title={patientRole ? "医患沟通" : "回复当前患者"}>
         <p>留言进入当前统一患者档案，医生与患者可在各自账号下读取和回复。</p>
         {eventForm('message', patientRole ? '患者留言' : '医生回复')}
       </Panel>

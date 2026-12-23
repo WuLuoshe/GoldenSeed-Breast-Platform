@@ -1,0 +1,233 @@
+/* Leave the patient portal, public pages and diagnostic image canvas untouched. */
+.bw-app.pt-app--clinical[data-workspace] {
+  --staff-ink:#245caa;
+  --staff-secondary:#1a928c;
+  --staff-light:#d3edff;
+  --staff-wash:#e0f6f2;
+  --staff-edge:#c8dff0;
+  --staff-panel:linear-gradient(145deg,white 52%,#f3faff);
+  --staff-strip:linear-gradient(108deg,#f8fcff,var(--staff-light) 65%,var(--staff-wash));
+  &[data-workspace="imaging"] {
+    --staff-ink:#385bb5;
+    --staff-secondary:#7661bf;
+    --staff-light:#dbeaff;
+    --staff-wash:#ebe7ff;
+    --staff-edge:#d0dcf4;
+    --staff-panel:linear-gradient(145deg,white 52%,#f5f5ff);
+  }
+  .pt-main {
+    background:
+      url('./care-flow.svg') center top / 100% 960px repeat-y,
+      radial-gradient(ellipse 65% 42% at 100% 48%,var(--staff-wash),transparent) 0 0 / 100% 960px,
+      linear-gradient(90deg,#e1effe,#f5f9ff 55%,var(--staff-light));
+  }
+  .pt-sidebar { background:linear-gradient(175deg,#f5faff,white 48%,#edf5ff); border-color:var(--staff-edge) }
+  .pt-workspace-identity { background:var(--staff-strip); border-color:var(--staff-edge) }
+  .pt-sidebar nav a.active { background:var(--staff-light); color:var(--staff-ink); box-shadow:inset 4px 0 var(--staff-ink) }
+  .staff-art { display:block; color:var(--staff-ink); pointer-events:none; flex:none; width:116px; height:68px }
+  .staff-layers { filter:drop-shadow(0 3px 3px #244d8f25) }
+  .pt-topbar > .staff-art { height:56px; width:96px; margin-block:-10px }
+  .continuous-heading {
+    background:var(--staff-strip); border:1px solid var(--staff-edge); border-radius:15px;
+    padding:0 16px; margin-bottom:16px; box-shadow:0 4px 14px #204a8310;
+  }
+  .continuous-heading span { color:white; background:var(--staff-ink); font-weight:600 }
+  .continuous-heading .staff-art { margin-left:auto }
+  .continuous-heading h2 { color:#173c68 }
+  .dd-sheet,.pt-panel,.workflow-stepper,.reading {
+    background:var(--staff-panel); border-color:var(--staff-edge);
+    box-shadow:0 5px 16px #214a7810;
+  }
+  .pt-panel-heading h2:not(:has(svg))::before {
+    content:""; width:4px; height:1em; border-radius:4px; flex:none; background:var(--staff-ink);
+  }
+  .pt-panel-heading h2 svg,.dd-sheet h2 svg { color:var(--staff-ink) }
+  .bw-case-bar,.care-start.pt-hero { background:var(--staff-strip); border-color:var(--staff-edge) }
+  .care-wave { opacity:.45 }
+  .bw-stage-tag { color:var(--staff-ink); background:#ffffffeb }
+  .pt-content > .pt-actions .button-secondary, .pt-panel .pt-actions .button-secondary {
+    border-color:var(--staff-edge); color:var(--staff-ink); background:#f9fcff;
+  }
+  .pt-content > .pt-actions .button-secondary:hover,.pt-panel .pt-actions .button-secondary:hover { background:var(--staff-light) }
+  .pt-panel .pt-form, .record-search, .pt-details > div { background:linear-gradient(118deg,#eef6ff,color-mix(in srgb,var(--staff-wash) 64%,white)); border-radius:12px }
+  .pt-panel .pt-form, .pt-panel .record-search { padding:14px }
+  .pt-form :is(input,textarea,select):enabled:not([type=checkbox],[type=radio]),.record-search :is(select,input) { background-color:white }
+  .pt-panel .care-event, .dd-note {
+    background:linear-gradient(110deg,#e9f2ff,#f6faff);
+    border-color:var(--staff-edge); border-left-color:var(--staff-ink);
+  }
+  .pt-panel .care-event:nth-child(even), .record-rail li:nth-child(even) .care-event, .dd-note:nth-child(even) {
+    background:linear-gradient(110deg,var(--staff-wash),#f8fbff); border-left-color:var(--staff-secondary);
+  }
+  .pt-empty,.dd-thread {
+    border-radius:14px;
+    background:url('./care-hills.svg') center bottom / 100% 85px no-repeat,linear-gradient(120deg,#eff6ff,var(--staff-wash));
+  }
+  .pt-empty>svg { color:var(--staff-ink); background:white; box-shadow:0 4px 14px #214a7810 }
+  .care-links a { background:#e1efff; color:var(--staff-ink) }
+  .care-links a:nth-child(even) { background:var(--staff-wash); color:var(--staff-secondary) }
+  .pt-panel > .pt-caption { color:#47617c }
+  [data-directory="account"] .pt-caption {
+    background:var(--staff-wash) url('./care-lock.svg') right 10px center / 96px auto no-repeat;
+    padding:18px 108px 18px 16px; border-radius:12px; min-height:76px;
+  }
+}
+
+.bw-app.pt-app--clinical[data-workspace="doctor"] {
+  --staff-ink:#416797;
+  --staff-secondary:#337774;
+  --staff-light:#dfebfa;
+  --staff-wash:#e0f2f0;
+  --staff-edge:#d8e4ed;
+  --staff-panel:linear-gradient(140deg,#fdfefe 35%,#f5f8fc);
+  --staff-strip:linear-gradient(110deg,#f9fcff,#eef8ff 47%,#e9faf7);
+  --desk-title:#304961;
+  --desk-rule:#e2eaf0;
+
+  .pt-main {
+    background-size:auto,100% 960px,100% 960px,auto;
+    background-image:linear-gradient(#f8fcff66,#f8fcff66),url('./care-flow.svg'),
+      radial-gradient(ellipse 68% 43% at 100% 50%,#dcf5f3,transparent),
+      linear-gradient(90deg,#e4f2ff,#f2f8ff 52%,#e2f6fc);
+  }
+  .pt-sidebar { background:linear-gradient(172deg,#f1f6fc,#f9fbfd 46%,#eaf4f5) }
+  .pt-sidebar nav a.active { background:linear-gradient(108deg,#dceafa,#e1f1f2); color:#2f5686 }
+  .pt-sidebar nav a:not(.active):hover { background:#eaf1fa; color:#355d8b }
+  .desk-overview h2 { font-size:clamp(25px,2vw,30px) }
+  .continuous-heading h2,.pt-panel-heading h2,.dd h2,.dd h3 { color:var(--desk-title) }
+  .continuous-heading {
+    border-color:#dceefa;
+    box-shadow:0 2px 8px #3975a408;
+    gap:16px;
+    padding-inline:22px;
+    h2 { color:#355b81; font-weight:700; font-size:clamp(25px,2vw,29px); line-height:1.35 }
+    span { min-width:44px; height:40px; border-radius:11px; font-size:17px }
+    @media(max-width:700px) {
+      h2 { font-size:clamp(19px,5.5vw,22px) }
+      span { min-width:36px; height:34px; font-size:15px }
+    }
+    span { background:#dceeff; color:#345f8c; box-shadow:inset 0 0 0 1px #cde6fa }
+    .staff-art {
+      width:154px; height:94px;
+      --staff-ink:#92bdf2;
+      --staff-secondary:#90ddd6;
+      --staff-light:#e5f4ff;
+      color:#5e95ce;
+    }
+    .staff-layers { filter:drop-shadow(0 2px 2px #347caf18) }
+  }
+  .dd-tools :is(input,select,.button-secondary):not(:focus):not(:hover) {
+    border-color:#dae9f6;
+    color:#476586;
+    box-shadow:0 2px 5px #4178a706;
+  }
+  .dd-tools .button-secondary:not(:hover) { background:#f5fbff; font-weight:500 }
+  .dd h2 svg,.pt-panel-heading h2 svg { color:var(--staff-ink) }
+  .dd { color:#3a5169 }
+  .dd .dd-name,.doctor-hub-patient header strong { color:#305478 }
+  .dd small,.doctor-hub-patient header>div>span { color:#536b80 }
+  .dd :is(select,button),.dd-tools :is(input,select,.button-secondary) { border-color:var(--staff-edge); color:#385470 }
+  .dd button[aria-pressed=true] { background:#416ba3; color:white }
+  .dd .dd-directory,.dd details { border-color:var(--desk-rule) }
+  .dd-board > section:first-child { background:#e2f1ef }
+  .dd-board > section:nth-child(2) { background:#e4edf8 }
+  .dd-board > section:last-child { background:#edecf7 }
+  .dd .dd-team p { background:#dfeaf8 }
+  .dd nav a,.doctor-hub-patient nav a { background:#e8f0fa; color:#365d86 }
+  .dd nav a:nth-child(3),.doctor-hub-patient nav a:nth-child(3) { background:#eeecf8; color:#5f568a }
+  .doctor-hub-kpis a { box-shadow:0 4px 14px #2f60900d; border-color:#ffffffbd }
+  .doctor-hub-kpis a > svg { background:#fffc; border-radius:9px; width:32px; height:32px; padding:5px }
+  .doctor-hub-patient { background:linear-gradient(115deg,#eff4fb,#f9fbfe); border-color:#dce6ef }
+  .doctor-hub-patient:nth-child(even) { background:linear-gradient(115deg,#e9f5f3,#f9fbfe); border-color:#d9eae8 }
+  .dd-tools .record-search { background:transparent }
+  .dd-sheet > h2 { margin-bottom:14px }
+  .dd-sheet > button[aria-pressed=false] { background:#f0f6fd }
+  .dd-sheet > button[aria-pressed=false]:hover { background:#e5f3fa }
+  .dd-sheet > button[aria-pressed=true] { background:linear-gradient(110deg,#dfebfa,#e3f3f0); box-shadow:inset 4px 0 #537cae; color:#2e537d }
+  .dd-directory:not(.dd-head):nth-child(odd) { background:#f3f7fb }
+  .dd-directory:not(.dd-head):hover { background:#e7f5fb }
+  .dd-head { background:linear-gradient(100deg,#e4edf9,#e4f2f1); color:#3b566e }
+  .dd-board > section { border:1px solid #ffffffc9; box-shadow:0 6px 16px #2349710b }
+  .dd-metrics > div { background:linear-gradient(120deg,#eaf2fb,#e1ebf9); color:#395d84 }
+  .dd-metrics > div:nth-child(2) { background:linear-gradient(120deg,#e8f5f2,#dcf0eb); color:#316b66 }
+  .dd-metrics > div:last-child { background:linear-gradient(120deg,#f1eff9,#e9e7f6); color:#605887 }
+  .dd-metrics strong { line-height:1.4 }
+  .dd-days button[aria-pressed=false]:hover { background:#d7e8ff }
+  .dd-primary { background:#3a659e; box-shadow:0 3px 8px #315c9521 }
+  .dd nav a:nth-child(even),.doctor-hub-patient nav a:nth-child(even) { background:#e3f2ef; color:#306964 }
+  .dd nav a:hover,.doctor-hub-patient nav a:hover { background:#dbe9f9; color:#274e79 }
+  .dd-line { border-color:var(--desk-rule) }
+  .dd-sheet:has(>.dd-primary) {
+    background:url('./care-hills.svg') center bottom / 100% 80px no-repeat,var(--staff-panel);
+  }
+}
+
+.bw-app[data-workspace="imaging"] {
+  .care-start .care-symbol { width:100%; aspect-ratio:auto; background:none; box-shadow:none }
+  .care-start .care-symbol .staff-art { width:min(100%,260px); height:auto }
+  .pt-stats > .pt-panel { background:linear-gradient(132deg,#fff,#deecff) }
+  .pt-stats > .pt-panel:nth-child(even) { background:linear-gradient(132deg,#fff,#e8e7fe) }
+  .pt-stats > .pt-panel:nth-child(even) span svg { color:var(--staff-secondary) }
+  .pt-panel > .pt-details > div:nth-child(even) { background:#eef0ff }
+  .pt-panel > .pt-details > div { background:#edf5ff }
+  .pt-panel:has(>.button-secondary) { background:url('./care-hills.svg') center bottom / 100% 75px no-repeat,var(--staff-panel) }
+  .workflow-step.is-current .workflow-step-node { background:var(--staff-ink) }
+}
+@media(max-width:700px) {
+  .bw-app.pt-app--clinical[data-workspace] {
+    .continuous-heading { padding:0 10px; gap:8px }
+    .continuous-heading .staff-art { width:76px; height:52px }
+    &[data-workspace="doctor"] .continuous-heading .staff-art { width:clamp(64px,24vw,108px); height:68px }
+    .pt-topbar > .staff-art { width:60px; height:42px; margin-block:0 }
+    .pt-panel .pt-form, .pt-panel .record-search { padding:10px }
+  }
+}
+@media(min-width:360px) and (max-width:700px) {
+  .bw-app[data-workspace="imaging"] .care-start .care-symbol {
+    display:block; position:absolute; width:26%; top:12px; right:10px; pointer-events:none;
+  }
+}
+@media(max-width:359px) {
+  .bw-app.pt-app--clinical[data-workspace] .pt-topbar > .staff-art { display:none }
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .bw-app[data-workspace] .staff-layers { transition:transform .3s ease-out }
+  .bw-app[data-workspace] :is(.continuous-heading,.care-start):hover .staff-layers { transform:translateY(-2px) }
+}
+
+/* 个人设置：间距、行高与换行；装饰图不再压住说明文字 */
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-panel { overflow-wrap: anywhere; }
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-details { gap: 14px; margin-top: 18px; line-height: 1.7; }
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-details > div {
+  grid-template-columns: minmax(84px, 96px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-details dt { line-height: 1.7; }
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-details dd {
+  min-width: 0; line-height: 1.7; overflow-wrap: anywhere; word-break: break-word;
+}
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-actions { gap: 12px; margin-block: 18px 0; }
+.bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-caption {
+  margin: 18px 0 0;
+  padding: 16px 18px;
+  min-height: 0;
+  background-image: none;
+  line-height: 1.8;
+}
+@media (min-width: 1180px) {
+  .bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-caption {
+    padding: 18px 124px 18px 18px;
+    background: var(--staff-wash) url('./care-lock.svg') right 12px center / 88px auto no-repeat;
+  }
+}
+@media (max-width: 700px) {
+  .bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-details > div {
+    grid-template-columns: 1fr; gap: 3px;
+  }
+  .bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-details dt {
+    font-size: 12px; letter-spacing: .02em;
+  }
+  .bw-app.pt-app--clinical[data-workspace] [data-directory="account"] .pt-caption { padding: 14px; }
+}

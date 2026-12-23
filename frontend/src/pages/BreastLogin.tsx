@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -11,8 +11,25 @@ import Brand from '../components/Brand'
 import { breastApi, BREAST_SESSION } from '../services/breastApi'
 import type { BreastSession } from '../services/breastApi'
 import '../styles/login-split.css'
+import '../styles/press-ripple.css'
 
 type Audience = 'staff' | 'patient'
+
+// 点击波纹：从指针位置扩散，disabled 按钮不触发
+function rippleAt(event: ReactPointerEvent<HTMLElement>) {
+  const host = (event.target as HTMLElement).closest<HTMLElement>('button, a.button')
+  if (!host || host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true') return
+  if (!host.classList.contains('button') && !host.closest('.login-role-tabs')) return
+  const rect = host.getBoundingClientRect()
+  const size = Math.max(rect.width, rect.height) * 2
+  const dot = document.createElement('span')
+  dot.className = 'ripple-dot'
+  dot.style.width = dot.style.height = size + 'px'
+  dot.style.left = event.clientX - rect.left - size / 2 + 'px'
+  dot.style.top = event.clientY - rect.top - size / 2 + 'px'
+  host.appendChild(dot)
+  dot.addEventListener('animationend', () => dot.remove(), { once: true })
+}
 
 function setSession(value: BreastSession) {
   sessionStorage.setItem(BREAST_SESSION, JSON.stringify(value))
@@ -91,7 +108,7 @@ export default function BreastLogin() {
         返回平台首页
       </Link>
 
-      <section className="login-split-card">
+      <section className="login-split-card" onPointerDown={rippleAt}>
         <header className="login-split-head">
           <Brand />
           <span className="login-split-eyebrow">SECURE ACCESS · BREASTCARE</span>
@@ -206,36 +223,20 @@ export default function BreastLogin() {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'patient',
-                            scenario: 'benign'
-                          })
-                        )
-                      }
-                    >
-                      良性路径患者演示
-                    </button>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'patient',
-                            scenario: 'malignant'
-                          })
-                        )
-                      }
-                    >
-                      恶性路径患者演示
-                    </button>
-                  </>
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void enter(() =>
+                        breastApi('/demo-session', 'POST', {
+                          role: 'patient',
+                          scenario: 'malignant'
+                        })
+                      )
+                    }
+                  >
+                    患者工作台演示
+                  </button>
                 )}
               </div>
             </div>

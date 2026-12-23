@@ -59,6 +59,7 @@ function profileOf(
     patient_id: patientId,
     lesion_nature: 'pending',
     management_stage: 'stage1_assessment',
+    birads: null,
     er_status: null,
     er_percent: null,
     pr_status: null,
@@ -66,7 +67,7 @@ function profileOf(
     her2_status: null,
     ki67_percent: null,
     molecular_subtype: null,
-    pcr_response: '',
+    pcr_response: 'not_applicable',
     recurrence_risk_score: null,
     recurrence_risk_level: null,
     clinical_summary: '',
@@ -91,8 +92,8 @@ const malignantProfile = profileOf(MOCK_MALIGNANT_PATIENT_ID, {
   her2_status: '1+',
   ki67_percent: 30,
   molecular_subtype: 'Luminal B',
-  pcr_response: 'non-pCR',
-  recurrence_risk_score: 62,
+  pcr_response: 'non_pCR',
+  recurrence_risk_score: 0.62,
   recurrence_risk_level: 'high',
   clinical_summary:
     '右乳浸润性导管癌，已行保乳手术与辅助治疗，现进入内分泌治疗与随访阶段。'
@@ -108,7 +109,7 @@ const benignProfile = profileOf(MOCK_BENIGN_PATIENT_ID, {
   her2_status: '1+',
   ki67_percent: 12,
   molecular_subtype: 'Luminal A',
-  recurrence_risk_score: 18,
+  recurrence_risk_score: 0.18,
   recurrence_risk_level: 'low',
   clinical_summary: '右乳纤维腺瘤，已完成切除活检，按良性路径定期观察。'
 })
@@ -266,7 +267,7 @@ const mockWorkflows: Record<string, Workflow> = {
           id: 'mock-followup-malignant-1',
           scheduled_at: daysLater(30),
           status: 'planned',
-          kind: 'post_treatment'
+          followup_type: 'post_treatment'
         }
       ]
     }
@@ -319,7 +320,7 @@ const mockWorkflows: Record<string, Workflow> = {
           id: 'mock-followup-benign-1',
           scheduled_at: daysLater(150),
           status: 'planned',
-          kind: 'surveillance'
+          followup_type: 'surveillance'
         }
       ]
     }
@@ -327,18 +328,18 @@ const mockWorkflows: Record<string, Workflow> = {
 }
 
 export function getMockWorkflow(patientId: string): Workflow {
-  const base = mockWorkflows[patientId] || mockWorkflows[MOCK_PENDING_PATIENT_ID]
-  const data = clone(base)
-  if (!mockWorkflows[patientId]) {
-    data.patient.id = patientId
-    data.profile.patient_id = patientId
-    data.events = data.events.map((item) => ({ ...item, patient_id: patientId }))
-  }
-  return data
+  const session = currentSession()
+  if (session?.role === 'patient' && session.patient_id !== patientId)
+    throw new Error('无权访问其他患者的模拟病例')
+  if (!Object.hasOwn(mockWorkflows, patientId)) throw new Error('模拟病例不存在')
+  return clone(mockWorkflows[patientId])
 }
 
 export function getMockCases(): BreastCase[] {
-  return clone(mockCases)
+  const session = currentSession()
+  return clone(session?.role === 'patient'
+    ? mockCases.filter(item => item.id === session.patient_id)
+    : mockCases)
 }
 
 export function applyMockEvent(patientId: string, payload: unknown): WorkflowEvent {
@@ -347,7 +348,7 @@ export function applyMockEvent(patientId: string, payload: unknown): WorkflowEve
   const next: WorkflowEvent = {
     id: 'mock-event-' + Date.now().toString(36),
     patient_id: patientId,
-    role: 'clinician',
+    role: currentSession()?.role || 'clinician',
     kind: String(input.kind || 'message'),
     title: String(input.title || '演示记录'),
     created_at: new Date().toISOString(),
@@ -358,7 +359,7 @@ export function applyMockEvent(patientId: string, payload: unknown): WorkflowEve
       related_id: input.related_id ? String(input.related_id) : undefined,
       filename: input.filename ? String(input.filename) : undefined,
       mime: input.mime ? String(input.mime) : undefined,
-      content: input.content ? String(input.content) : undefined
+      size_bytes: input.content ? atob(String(input.content)).length : undefined
     }
   }
   workflow.events.push(next)
@@ -372,7 +373,8 @@ export function applyMockProfile(
 ): BreastProfile {
   const input = (payload || {}) as Partial<BreastProfile>
   const workflow = getMockWorkflow(patientId)
-  workflow.profile = { ...workflow.profile, ...input, patient_id: patientId }
+  if (['screener', 'patient'].includes(currentSession()?.role ?? '')) throw new Error('无权修改档案')
+  workflow.profile = { ...workflow.profile, ...input, patient_id: patientId, updated_at: new Date().toISOString() }
   mockWorkflows[patientId] = workflow
   const target = mockCases.find((item) => item.id === patientId)
   if (target) target.profile = clone(workflow.profile)
@@ -395,6 +397,7 @@ export function mockDemoSession(body: unknown) {
     ? input.role!
     : 'clinician'
   return {
+    localDemo: true,
     access_token: 'demo-fallback-' + role,
     role,
     patient_id:
@@ -404,6 +407,53 @@ export function mockDemoSession(body: unknown) {
           : MOCK_MALIGNANT_PATIENT_ID
         : undefined,
     demo: true
+  }
+}
+
+function mockReport(text: string) {
+  const evidence: Record<string, string> = {}
+  for (const match of text.matchAll(/(ER|PR|HER2|Ki-?67|分子分型)\s*[:：]\s*[^，,；;\n]+/gi)) {
+    const key = match[1].toLowerCase().replace('-', '')
+    evidence[key] ??= match[0].slice(0, 200)
+  }
+  function hormone(raw = '') {
+    if (raw.includes('弱阳')) return 'weak'
+    if (raw.includes('阳性')) return 'positive'
+    return raw.includes('阴性') ? 'negative' : 'unknown'
+  }
+  function percent(raw = '') {
+    return raw.match(/(?:[<>]=?|[≤≥])?\s*\d+(?:\.\d+)?(?:\s*%?\s*[-~至–]\s*\d+(?:\.\d+)?)?\s*%/)?.[0].trim() ?? null
+  }
+  return {
+    er: hormone(evidence.er), er_percent_raw: percent(evidence.er),
+    pr: hormone(evidence.pr), pr_percent_raw: percent(evidence.pr),
+    her2: evidence.her2?.match(/(?:[:：]\s*)([123]\+|0)/)?.[1] ?? 'unknown',
+    ki67_raw: percent(evidence.ki67),
+    report_molecular_subtype: /Luminal\s*A\b/i.test(evidence['分子分型'] ?? '') ? 'luminal_a' : null,
+    derived_subtype: 'unknown', subtype_source: '模拟', subtype_reason: '本地仅演示文字提取，未运行分型规则。',
+    pathology_type: null, histologic_grade: null, tnm_t: null, tnm_n: null, tnm_m: null,
+    clinical_stage: 'unknown', evidence, simulated: true
+  }
+}
+
+function mockComparison(patient_id: string, body: unknown) {
+  const { baseline, post } = body as Record<string, Record<string, string | number>>
+  const common = { er_status: 'ER', er_percent: 'ER(%)', pr_status: 'PR', pr_percent: 'PR(%)',
+    her2_status: 'HER2', ki67_percent: 'Ki-67(%)', molecular_subtype: '分子分型',
+    ct_stage: '临床 cT', cn_stage: '临床 cN', grade: '组织学分级', neoadjuvant_regimen: '新辅助方案' }
+  const extra = { ypT: '术后 ypT', ypN: '术后 ypN', mp_grade: 'Miller-Payne 分级',
+    rcb_grade: 'RCB 分级', response_text: '缓解评价' }
+  return {
+    patient_id, simulated: true,
+    rows: Object.entries(common).map(([field, label]) => {
+      const a = baseline[field] ?? null
+      const b = post[field] ?? null
+      const change = /[<>≤≥＜＞≦≧]|小于|大于|不超过|至少|至多/.test(String(a) + String(b))
+        ? '含限定符，待核对' : a == null || b == null ? '一侧缺失' : String(a) === String(b) ? '不变' : '有变化'
+      return { field, label, baseline: a, post: b, change, note: '' }
+    }),
+    post_only: Object.entries(extra).map(([field, label]) => ({ field, label, post: post[field] ?? null })),
+    disclaimer: '本地模拟仅比较文字，未运行预测，不写入档案，须由医生复核。'
   }
 }
 
@@ -434,7 +484,24 @@ export function resolveMockResponse(
   const events = path.match(/^\/workflow\/patients\/([^/]+)\/events$/)
   if (events && method === 'POST') return applyMockEvent(events[1], body)
 
+  const analysis = path.match(/^\/patients\/([^/]+)\/(breast-triage|pcr-compare)$/)
+  if (method === 'POST' && (analysis || path === '/workflow/report-fields')) {
+    if (currentSession()?.role === 'patient') throw new Error('无权访问工作人员接口')
+    if (!analysis) return mockReport((body as { text: string }).text)
+    const patient = getMockWorkflow(analysis[1])
+    if (analysis[2] === 'pcr-compare') return mockComparison(patient.patient.id, body)
+    return {
+      patient_id: patient.patient.id, suggestion: 'indeterminate', simulated: true,
+      benign_prob: 0.5, malignant_prob: 0.5, review_required: true, rule_hits: [],
+      evidence: { provided: Object.keys((body as { lesion?: object })?.lesion ?? {}) },
+      dataset: { source: 'synthetic_fallback', cbis_available: false, cmmd_available: false,
+        note: '本地模拟未连接数据集。' },
+      disclaimer: '固定演示数值，未运行模型，不构成诊断，须由医生复核。'
+    }
+  }
+
   const profile = path.match(/^\/patients\/([^/]+)\/breast-profile$/)
+  if (profile && method === 'GET') return getMockWorkflow(profile[1]).profile
   if (profile && method === 'PUT') return applyMockProfile(profile[1], body)
 
   return undefined

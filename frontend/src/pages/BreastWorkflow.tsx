@@ -484,13 +484,13 @@ export default function BreastWorkflow() {
         {item.detail.pain !== null && item.detail.pain !== undefined && (
           <p>患者自述疼痛 {item.detail.pain}/10</p>
         )}
-        {item.detail.filename && (
+        {item.detail.download_id && (
           <button
             className="pt-text-button"
             onClick={() => void download(item)}
           >
             <Files size={16} />
-            查看附件 {item.detail.filename}
+            查看附件 {item.detail.filename || '报告'}（{item.detail.size_bytes} 字节）
           </button>
         )}
       </article>
@@ -499,7 +499,7 @@ export default function BreastWorkflow() {
   async function download(item: WorkflowEvent) {
     try {
       const response = await fetch(
-        `/v1/workflow/patients/${selected}/files/${item.id}`,
+        `/v1/workflow/patients/${selected}/files/${item.detail.download_id}`,
         { headers: { Authorization: 'Bearer ' + session!.access_token } }
       )
       if (!response.ok) throw new Error('附件读取失败或当前身份无权访问')

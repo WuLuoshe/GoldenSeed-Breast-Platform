@@ -1,0 +1,57 @@
+.marker-board,.marker-charts,.marker-fields,.marker-fields div,.record-search,.record-search label {
+  display:flex; align-items:center; gap:16px;
+}
+.marker-board { gap:28px; align-items:stretch }
+.marker-charts { flex:1.2; gap:10px }
+.marker-charts figure {
+  flex:1; margin:0; text-align:center; padding:22px 6px; border-radius:16px;
+  color:#2866ca; background:#eff5ff; align-self:stretch;
+}
+.marker-charts figure:nth-child(2) { color:#0b897e; background:#eaf8f5 }
+.marker-charts figure:nth-child(3) { color:#7664c6; background:#f3f1fd }
+.marker-ring {
+  display:grid; place-items:center; position:relative; width:90%; max-width:116px;
+  aspect-ratio:1; margin:0 auto 14px; font-size:clamp(16px,1.5vw,24px);
+}
+.marker-ring svg { position:absolute; width:100%; height:100%; transform:rotate(-90deg); fill:none; stroke:currentColor; stroke-width:7 }
+.marker-charts figcaption { font-size:15px; font-weight:600; color:#203955 }
+.marker-charts figcaption span { display:block; margin-top:4px; font-size:14px; font-weight:400 }
+.marker-fields { flex:1; flex-direction:column; margin:0; gap:0 }
+.marker-fields div { width:100%; justify-content:space-between; padding:9px 0; border-bottom:1px solid #e7edf6; font-size:15px }
+.marker-fields div:last-child { border:none }
+.marker-fields dt { color:#526984 }
+.marker-fields dd { margin:0; font-weight:600; overflow-wrap:anywhere }
+.record-search { gap:12px; margin:14px 0 22px }
+.record-search label { flex:1; position:relative }
+.record-search svg { position:absolute; left:14px; color:#6583ac }
+.record-search input,.record-search select {
+  min-width:0; height:44px; background:#f8faff; color:#25466d; border:1px solid #d6e3f3;
+  border-radius:10px; font-size:15px; padding:0 12px;
+}
+.record-search input { width:100%; padding-left:40px }
+.record-rail { padding:0; margin:0; list-style:none }
+.record-rail li { position:relative; padding:0 0 14px 28px; margin-left:6px }
+.record-rail li:not(:last-child):before { content:''; position:absolute; top:10px; bottom:-10px; left:0; width:2px; background:#c6dbf7 }
+.record-rail li:after { content:''; position:absolute; left:-5px; top:7px; width:12px; height:12px; border-radius:50%; background:#2373d2; box-shadow:0 0 0 4px #e6f0ff }
+.record-rail li:nth-child(even):after { background:#169a93; box-shadow:0 0 0 4px #def5f1 }
+.record-rail li>strong { display:block; margin-bottom:10px; color:#345680 }
+.bw-app .record-rail .care-event { margin:0; border-left:0; padding-block:15px }
+.bw-app .record-rail li:nth-child(even) .care-event { background:#f0faf8; border-color:#d9efeb }
+.bw-app .record-rail li:nth-child(even) .care-event-icon { color:#04786d; background:#d8f1ed }
+.bw-app .record-rail .care-event h3 { font-size:16px }
+.record-rail .care-event p { white-space:pre-wrap; overflow-wrap:anywhere }
+@media(max-width:1120px) {
+  .marker-board { flex-direction:column; gap:10px }
+  .marker-charts { flex:auto }
+}
+@media(max-width:700px) {
+  .marker-charts { gap:6px }
+  .marker-charts figure { min-width:0; padding:14px 3px }
+  .marker-charts figcaption,.marker-charts figcaption span { font-size:12px }
+  .marker-ring { font-size:14px }
+  .record-search { flex-wrap:wrap; gap:10px }
+  .record-search label { flex-basis:100%; order:3 }
+  .record-search select { flex:1 }
+  .record-rail li { padding-left:17px }
+  .bw-app .record-rail .care-event { padding:12px }
+}

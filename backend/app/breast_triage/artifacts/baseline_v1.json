@@ -1,0 +1,27 @@
+{
+  "model_name": "breast-triage-lr-baseline",
+  "version": "baseline-v1.0.0",
+  "feature_names": [
+    "age_norm",
+    "family_history_breast_cancer",
+    "prior_benign_biopsy",
+    "hormone_therapy",
+    "palpable_mobile_lump",
+    "skin_dimpling_or_retraction",
+    "axillary_lymph_node_enlarged",
+    "shape_irregular",
+    "margin_spiculated",
+    "margin_indistinct",
+    "calcification_pleomorphic",
+    "calcification_fine_linear_branching",
+    "asymmetry",
+    "birads_high",
+    "her2_positive",
+    "ki67_high"
+  ],
+  "bias": -0.6,
+  "weights": [0.6, 0.7, -0.3, 0.2, -0.5, 0.9, 0.9, 0.8, 1.0, 0.4, 0.9, 1.0, 0.3, 1.2, 0.3, 0.3],
+  "trained_on": "deterministic_demo_baseline",
+  "cohort_note": "本机未落地 CBIS-DDSM/CMMD 影像与临床表；当前权重为演示校准基线，未在公开集上完成训练，指标不能作为临床性能。公开集落地后由 scripts/breast_triage_baseline 重训并更新本产物。",
+  "simulated": true
+}

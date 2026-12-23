@@ -1,3 +1,5 @@
+import RolePreview from '../components/home/RolePreview'
+import HomeBackdrop from '../components/home/HomeBackdrop'
 import { Link } from 'react-router-dom'
 import {
   ArrowDown,
@@ -47,6 +49,9 @@ function JourneyRow({
   module: (typeof careModules)[number]
 }) {
   const meta = journeyMeta[index]
+  const illustration = module.slug === 'diagnosis'
+    ? '光束穿过棱镜，分为两条路径'
+    : module.slug === 'rehabilitation' ? '连续随访路径示意' : null
   const { ref, isVisible } = useScrollReveal<HTMLElement>()
 
   return (
@@ -59,7 +64,13 @@ function JourneyRow({
       }
     >
       <div className="journey-media">
-        <CareArt slug={module.slug} caption={module.imageLabel} />
+        {illustration ? (
+          <div className={`journey-art journey-art--${module.slug}`}>
+            <img src={module.slug === 'diagnosis' ? '/journey-prism.png' : '/journey-pair.png'} alt={illustration} loading="lazy" />
+          </div>
+        ) : (
+          <CareArt slug={module.slug} caption={module.imageLabel} />
+        )}
       </div>
       <div className="journey-copy">
         <span className="journey-index">
@@ -91,6 +102,7 @@ export default function Home() {
         <div className="home-hero-backdrop" aria-hidden="true" />
         <div className="home-hero-grid" aria-hidden="true" />
         <div className="home-hero-veil" aria-hidden="true" />
+        <HomeBackdrop/>
         <div className="home-hero-content">
           <p className="home-hero-eyebrow">
             AI-POWERED BREAST ONCOLOGY CARE PLATFORM
@@ -195,17 +207,7 @@ export default function Home() {
           <div className="role-grid">
             <article className="role-card">
               <div className="role-preview">
-                <span className="role-preview-bar" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <em>doctor.breastcare</em>
-                </span>
-                <img
-                  src="/assets/login-doctor.jpg"
-                  alt="医生工作台界面占位示意"
-                />
-                <span className="role-preview-tag">工作台截图占位</span>
+                <RolePreview />
               </div>
               <div className="role-card-body">
                 <span className="role-eyebrow">CLINICIAN WORKSPACE</span>
@@ -219,7 +221,7 @@ export default function Home() {
                     <CheckCircle size={17} weight="fill" /> 今日待诊与随访超时预警
                   </li>
                   <li>
-                    <CheckCircle size={17} weight="fill" /> CAMELYON / BCNB 双任务阅片
+                    <CheckCircle size={17} weight="fill" /> CAMELYON / BCNB 病理阅片与 AI 辅助
                   </li>
                   <li>
                     <CheckCircle size={17} weight="fill" /> 良恶性分流与随访计划
@@ -233,17 +235,7 @@ export default function Home() {
 
             <article className="role-card">
               <div className="role-preview">
-                <span className="role-preview-bar" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <em>patient.breastcare</em>
-                </span>
-                <img
-                  src="/assets/login-patient.jpg"
-                  alt="患者端界面占位示意"
-                />
-                <span className="role-preview-tag">界面截图占位</span>
+                <RolePreview patient />
               </div>
               <div className="role-card-body">
                 <span className="role-eyebrow">PATIENT PORTAL</span>

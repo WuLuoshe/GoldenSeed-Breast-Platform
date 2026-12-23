@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import CareCopilot from '../components/agent/CareCopilot'
+import StaffIllustration from '../components/workflow/StaffIllustration'
+import '../styles/staff-workspaces.css'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Link,
   Navigate,
@@ -10,6 +13,7 @@ import {
 } from 'react-router-dom'
 import { ShieldCheck, SignOut, UserCircle } from '@phosphor-icons/react'
 import Brand from '../components/Brand'
+import ContinuousWorkspace from '../components/ContinuousWorkspace'
 import {
   breastApi,
   BREAST_SESSION,
@@ -19,10 +23,15 @@ import {
 } from '../services/breastApi'
 import type { BreastCase, BreastSession } from '../services/breastApi'
 import {
+  canOpenTab,
+  roleBase,
   parseWorkflowPath,
   patientBasePath,
   roles,
-  tabLabel
+  tabLabel,
+  patientTabLabel,
+  doctorSection,
+  doctorTabLabel
 } from './workflowConfig'
 import type { WorkflowTab } from './workflowConfig'
 import '../styles/breast-workflow.css'
@@ -34,7 +43,7 @@ export type RoleOutletContext = {
   clinician: boolean
   base: string
   patients: BreastCase[]
-  refreshPatients: () => Promise<void>
+  refreshPatients: () => Promise<boolean>
   navPatientId: string
   logout: () => void
 }
@@ -45,10 +54,12 @@ export function useRoleWorkflow() {
 
 export default function WorkflowLayout({
   base,
-  navigation
+  navigation,
+  continuous = false
 }: {
   base: string
   navigation: WorkflowTab[]
+  continuous?: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -56,6 +67,14 @@ export default function WorkflowLayout({
   const patientRole = session?.role === 'patient'
   const clinician = session?.role === 'clinician' || session?.role === 'admin'
   const route = parseWorkflowPath(location.pathname)
+  const [expanded, setExpanded] = useState(false)
+  useEffect(() => setExpanded(false), [location.pathname])
+  const nav = useRef<HTMLElement>(null)
+  const [thumb, setThumb] = useState({ top: 10, height: 22, visible: false })
+  const entry = roleBase(session?.role || '')
+  const allowed = session && entry === base && canOpenTab(session.role, route.tab) &&
+    (!patientRole || !route.patientId || session.patient_id === route.patientId)
+  const localDemo = session?.localDemo || session?.access_token.startsWith('demo-fallback-')
   const [patients, setPatients] = useState<BreastCase[]>([])
   const [patientsError, setPatientsError] = useState('')
   const [lastPatientId, setLastPatientId] = useState(
@@ -76,20 +95,22 @@ export default function WorkflowLayout({
         }))
       )
       setPatientsError('')
+      return true
     } catch (failure) {
       setPatientsError((failure as Error).message)
+      return false
     }
   }, [])
 
   useEffect(() => {
-    if (session?.access_token) void refreshPatients()
-  }, [session?.access_token, refreshPatients])
+    if (allowed && session?.access_token) void refreshPatients()
+  }, [allowed, session?.access_token, refreshPatients])
 
   useEffect(() => {
-    if (!route.patientId) return
+    if (!allowed || !route.patientId) return
     setLastPatientId(route.patientId)
     sessionStorage.setItem('breastcare.lastPatientId', route.patientId)
-  }, [route.patientId])
+  }, [allowed, route.patientId])
 
   useEffect(() => {
     if (lastPatientId || !patients[0]) return
@@ -98,19 +119,12 @@ export default function WorkflowLayout({
   }, [lastPatientId, patients])
 
   useEffect(() => {
-    document.title = tabLabel(route.tab) + ' · 乳腺智护'
-    window.scrollTo(0, 0)
-  }, [route.tab])
+    document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
+  }, [route.tab, patientRole, clinician])
 
-  const sessionPatientId =
-    session?.role === 'patient' ? session.patient_id || '' : ''
-  const navPatientId =
-    route.patientId ||
-    sessionPatientId ||
-    lastPatientId ||
-    session?.patient_id ||
-    patients[0]?.id ||
-    ''
+  const navPatientId = patientRole
+    ? session.patient_id || ''
+    : route.patientId || lastPatientId || session?.patient_id || patients[0]?.id || ''
 
   function logout() {
     sessionStorage.removeItem(BREAST_SESSION)
@@ -121,11 +135,12 @@ export default function WorkflowLayout({
   const activeCase = patients.find((item) => item.id === navPatientId)
 
   function tabPath(tab: string) {
+    if (clinician) return base + tab
     if (tab === 'workspace' || tab === 'patients') return base + tab
     if (tab === 'followup' && session?.role === 'patient')
       return '/patient/followup'
     if (navPatientId) {
-      if (tab === 'treatment' && activeCase?.diseaseStage === 'STAGE_2')
+      if (!patientRole && tab === 'treatment' && activeCase?.diseaseStage === 'STAGE_2')
         return patientBasePath(base, navPatientId) + 'stage2'
       if (tab === 'followup' && activeCase?.diseaseStage === 'STAGE_3')
         return patientBasePath(base, navPatientId) + 'stage3'
@@ -135,6 +150,56 @@ export default function WorkflowLayout({
       ? 'patients'
       : 'workspace')
   }
+
+  const visibleNavigation = navigation.filter(item => canOpenTab(session?.role || '', item.path) &&
+    (clinician || activeCase?.diseaseStage !== 'CLOSED' || (item.path !== 'treatment' && item.path !== 'followup')))
+  const directories = visibleNavigation.map(item => ({ path:item.path, href:tabPath(item.path) }))
+  const currentDirectory = directories.find(item => item.href.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''))?.path ||
+    (location.pathname.replace(/\/$/, '') === base.replace(/\/$/, '') ? 'workspace' : '')
+  const imaging = session?.role === 'screener'
+  const swipeEnabled = Boolean(continuous && allowed && currentDirectory &&
+    (patientRole || clinician || (imaging && activeCase)))
+
+  useEffect(() => {
+    if (imaging && !swipeEnabled) window.scrollTo(0, 0)
+  }, [imaging, swipeEnabled, route.tab])
+
+
+
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>('a.active')
+    if (active && nav.current && window.matchMedia('(max-width:700px)').matches)
+      nav.current.scrollTo({left:active.offsetLeft-nav.current.offsetWidth/2+active.offsetWidth/2,behavior:'smooth'})
+  },[location.pathname])
+
+  // 侧栏小竖条：位置与当前一级目录对齐，点击/滑动/直链都会触发
+  const measureThumb = useCallback(() => {
+    const host = nav.current
+    const active = host?.querySelector<HTMLElement>('a.active')
+    if (!host || !active) {
+      setThumb(previous => ({ ...previous, visible: false }))
+      return
+    }
+    const height = Math.min(28, Math.max(18, Math.round(active.offsetHeight / 2)))
+    setThumb({ top: active.offsetTop + (active.offsetHeight - height) / 2, height, visible: true })
+  }, [])
+
+  useEffect(() => { measureThumb() }, [measureThumb, location.pathname, navigation.length])
+
+  useEffect(() => {
+    const host = nav.current
+    if (!host) return
+    const onScroll = () => measureThumb()
+    window.addEventListener('resize', onScroll)
+    host.addEventListener('scroll', onScroll, { passive: true })
+    const observer = new ResizeObserver(onScroll)
+    observer.observe(host)
+    return () => {
+      window.removeEventListener('resize', onScroll)
+      host.removeEventListener('scroll', onScroll)
+      observer.disconnect()
+    }
+  }, [measureThumb])
 
   if (!session)
     return (
@@ -147,6 +212,13 @@ export default function WorkflowLayout({
         replace
       />
     )
+
+  if (!allowed) return (
+    <main className="pt-content">
+      <p className="pt-error" role="alert">当前身份无权限访问此页面。</p>
+      <Link to={entry ? entry + 'workspace' : '/login'}>{entry ? '返回我的工作台' : '重新登录'}</Link>
+    </main>
+  )
 
   const outletContext: RoleOutletContext = {
     session,
@@ -161,6 +233,7 @@ export default function WorkflowLayout({
 
   return (
     <div
+      data-workspace={patientRole ? undefined : clinician ? 'doctor' : 'imaging'}
       className={`pt-app bw-app ${
         patientRole ? 'pt-app--patient' : 'pt-app--clinical'
       }`}
@@ -176,13 +249,20 @@ export default function WorkflowLayout({
             <small>{patientRole ? '个人健康中心' : '乳腺专病协同中心'}</small>
           </div>
         </div>
-        <nav aria-label="工作台导航">
-          {navigation.map((item) => (
+        <nav ref={nav} aria-label="工作台导航" data-expanded={expanded}>
+          <span className="pt-nav-track" aria-hidden="true"/>
+          <span className="pt-nav-thumb" aria-hidden="true" data-visible={thumb.visible}
+            style={{ top: thumb.top, height: thumb.height }}/>
+          {patientRole && <button type="button" className="care-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded ? '收起' : '全部'}</button>}
+          {visibleNavigation.map((item) => (
             <NavLink
               to={tabPath(item.path)}
+              className={clinician ? (doctorSection(route.tab) === item.path ? 'active' : '') : undefined}
               key={item.path}
               aria-label={item.label}
               title={item.label}
+              data-quick={['workspace','reports','followup','notifications'].includes(item.path)}
+              data-short={({workspace:'首页', reports:'报告', followup:'随访', notifications:'消息'} as Record<string,string>)[item.path]}
             >
               <item.icon size={20} />
               <span className="pt-nav-label">{item.label}</span>
@@ -196,16 +276,19 @@ export default function WorkflowLayout({
       <div className="pt-main">
         <header className="pt-topbar">
           <div>
-            <span className="pt-eyebrow">BREASTCARE / CONNECTED WORKFLOW</span>
-            <strong>{tabLabel(route.tab)}</strong>
+            <span className="demo-label"><ShieldCheck size={16} /> 演示环境 · 病例为虚构样例，AI 仅供辅助</span>
+            <strong>{patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)}</strong>
           </div>
+          {!patientRole && !clinician && route.tab !== 'workspace' && (
+            <StaffIllustration slides symbol={navigation.find(item => item.path === route.tab)?.icon ?? ShieldCheck} />
+          )}
           <div className="pt-topbar-user">
             <span className="pt-avatar pt-topbar-avatar" aria-hidden="true">
               <UserCircle size={21} />
             </span>
             <span className="pt-user-meta">
               <strong>{roles[session.role]}</strong>
-              <small>{patientRole ? '患者端已连接' : '工作台已安全登录'}</small>
+              <small>{localDemo ? '本地模拟演示' : patientRole ? '患者端已连接' : '工作台已安全登录'}</small>
             </span>
             <button
               className="icon-button"
@@ -217,32 +300,33 @@ export default function WorkflowLayout({
           </div>
         </header>
         <main className="pt-content" id="main-content">
-          {patientRole && (
-            <section className="pt-patient-welcome" aria-label="患者欢迎区">
-              <div>
-                <span className="pt-eyebrow">MY HEALTH JOURNEY</span>
-                <h2>您好，今天也请关注自己的健康</h2>
-                <p>按时完成随访任务，诊疗记录与康复反馈都会保存在统一档案中。</p>
-              </div>
-              <span className="pt-patient-welcome-badge">全程管理</span>
-            </section>
+
+          {localDemo && (
+            <div className="pt-service-note pt-local-demo" role="status">
+              本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
+            </div>
           )}
-          <div className="pt-service-note">
-            <ShieldCheck size={18} />
-            软件闭环演示 · 仿真病例与人工录入，AI 指标由对应模型独立验证
-          </div>
+
           {patientsError && (
             <p role="alert" className="pt-error">
               {patientsError}
             </p>
           )}
-          <Outlet context={outletContext} />
+           {swipeEnabled ? <ContinuousWorkspace key={imaging ? navPatientId : session.role} paused={expanded} context={outletContext} items={visibleNavigation.map(item=>({...item,href:tabPath(item.path)}))}/> :
+            <Outlet context={outletContext} />}
         </main>
         <footer className="pt-footer">
           乳腺智护 · 乳腺肿瘤全程管理平台
-          <span>检查评估 / 诊疗管理 / 随访康复</span>
+          <span>仿真病例与人工录入 · AI 指标由对应模型独立验证</span>
         </footer>
       </div>
+      <CareCopilot
+        workspaceTab={route.tab}
+        role={session.role}
+        patientRole={patientRole}
+        patientId={patientRole ? session.patient_id || '' : route.patientId || ''}
+        localDemo={Boolean(localDemo)}
+      />
     </div>
   )
 }
