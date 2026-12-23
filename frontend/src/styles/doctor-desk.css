@@ -48,7 +48,7 @@
 .dd-days { display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;color:#55708b;margin-bottom:18px }
 .dd-days button { padding:12px 0;background:#f6f9fd;position:relative }
 .dd-days [aria-current=date] { box-shadow:inset 0 0 0 2px #3973cb }
-.dd-mark:after { content:'';position:absolute;bottom:4px;left:45%;background:#2db59e;width:5px;height:5px;border-radius:50% }
+
 .dd-preview { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
 .dd-thread { display:flex;flex-direction:column-reverse;max-height:52vh;min-height:190px;overflow:auto;background:#f4f8fd;padding:18px;margin-top:16px;border-radius:12px }
 .dd-thread>div { align-self:flex-start;max-width:85%;flex-shrink:0 }

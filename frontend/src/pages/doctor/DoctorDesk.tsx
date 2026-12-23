@@ -127,6 +127,12 @@ function Schedule({ rows, metric }: Props) {
     const date = e.detail.date && new Date(e.detail.date)
     return {r,e,key:date && Number.isFinite(date.getTime()) ? dayKey(date) : ''}
   })).sort((a,b)=> (a.e.detail.date || 'z').localeCompare(b.e.detail.date || 'z'))
+  const loads = new Map<string, number>()
+  for (const {key} of entries) {
+    if (key) loads.set(key, (loads.get(key) ?? 0) + 1)
+  }
+  const monthKey = dayKey(new Date(year,m,1)).slice(0,7)
+  const monthCount = entries.filter(e=>e.key.startsWith(monthKey)).length
   const agenda = entries.filter(x=> !day || x.key===day)
   function move(delta: number) {
     setMonth(new Date(year,m+delta,1))
@@ -140,11 +146,13 @@ function Schedule({ rows, metric }: Props) {
         {Array.from({length:(new Date(year,m,1).getDay()+6)%7},(_,i)=><span key={i}/>)}
         {Array.from({length:new Date(year,m+1,0).getDate()},(_,i)=>{
           const key = dayKey(new Date(year,m,i+1))
-          return <button key={key} aria-label={key} aria-current={key===dayKey(new Date())?'date':undefined} aria-pressed={day===key}
-            className={entries.some(x=>x.key===key)?'dd-mark':''} onClick={()=>setDay(day===key?'':key)}>{i+1}</button>
+          const count = loads.get(key) ?? 0
+          const hint = key + ' · ' + count + ' 项安排'
+          return <button key={key} title={hint} aria-label={hint} aria-current={key===dayKey(new Date())?'date':undefined} aria-pressed={day===key}
+            data-load={Math.min(count,3)} onClick={()=>setDay(day===key?'':key)}>{i+1}{count>0 && <small>{count}项</small>}</button>
         })}
       </div>
-      <small>圆点表示有安排，选择日期查看当天记录。</small>
+      <small><span className="rs-heat-key">{monthCount ? '本月共 '+monthCount+' 项' : '本月暂无安排'} <i/> 1 项 <i/> 2 项 <i/> 3 项及以上</span></small>
     </section>
     <section className="dd-sheet"><h2><CalendarBlank/>{day || '全部日程'} · {agenda.length}{day && <button onClick={()=>setDay('')}>全部</button>}</h2>
       {agenda.map(({r,e,key})=><div className="dd-line" key={e.id}>

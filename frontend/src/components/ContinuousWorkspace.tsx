@@ -83,6 +83,9 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
         const sections=Array.from(host.current?.querySelectorAll<HTMLElement>('[data-directory]') || [])
         const active=sections.filter(el=>el.getBoundingClientRect().top<=180).at(-1) || sections[0]
         const target=itemsRef.current.find(i=>i.path===active?.dataset.directory)
+        // A chart click may have updated browser history before React commits.
+        // Do not replace that navigation with a queued scroll event.
+        if (window.location.pathname !== location.pathname) return
         if (target && target.href!==currentPath.current) {
           currentPath.current=target.href
           // Scrolling updates the current history entry. Explicit menu clicks

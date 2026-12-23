@@ -52,3 +52,26 @@ it('就诊统计忽略已取消的意向',()=>{
   record.events=[event('visit','appointment'),event('remove','appointment_cancel','visit'),plan('p')]
   expect(doctorStats('appointments',[{id:'patient',record}]).groups[0].items.map(i=>i.count)).toEqual([0,1])
 })
+
+it('概览按年龄边界分组，未登记与零岁分开且点击可定位患者',()=>{
+  const rows = [0,29,30,39,40,49,50,59,60,NaN].map((age,i)=>{
+    const record = getMockWorkflow(MOCK_BENIGN_PATIENT_ID)
+    return {id:String(i), record:{...record,patient:{...record.patient,age}}}
+  })
+  const {groups,matches} = doctorStats('workspace',rows)
+  const ages = groups.find(g=>g.view==='columns')!.items
+  for (const age of ages) expect(age.parts?.reduce((n,p)=>n+p.count,0)).toBe(age.count)
+  expect(ages.map(item=>item.count)).toEqual([2,2,2,2,1,1])
+  expect([...matches.get(ages[1].key)!]).toEqual(['2','3'])
+  expect(ages.at(-1)?.label).toBe('未登记')
+})
+
+it('诊疗记录按事件计数，筛选时同一患者仅出现一次',()=>{
+  const record=getMockWorkflow(MOCK_BENIGN_PATIENT_ID)
+  record.timeline.encounters=[]
+  record.events=[event('a','document'),event('b','document'),plan('p'),event('f','feedback','p'),event('m','message')]
+  const {groups,matches}=doctorStats('workspace',[{id:'p',record}])
+  const records=groups.find(g=>g.title==='诊疗记录构成')!
+  expect(records.items.map(i=>i.count)).toEqual([2,0,2,1])
+  expect([...matches.get(records.items[2].key)!]).toEqual(['p'])
+})

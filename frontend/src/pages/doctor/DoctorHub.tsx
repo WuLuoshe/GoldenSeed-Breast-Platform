@@ -1,4 +1,5 @@
-import { Segments } from '../../components/RecordStats'
+import { chartColor } from '../../components/chartColors'
+import { Segments } from '../../components/DistributionChart'
 import { doctorStats, distribution } from '../../services/workspaceStats'
 import { useDirectoryActivation } from '../../hooks/useDirectoryActivation'
 import { followupStatus } from '../../services/followupModel'
@@ -16,9 +17,8 @@ import '../../styles/doctor-hub.css'
 import '../../styles/doctor-overview.css'
 
 function StageChart({ rows, loading, active, choose }: { active:string; choose:(key:string)=>void; rows: DoctorRecord[]; loading: boolean }) {
-  const palette = ['#4176dc', '#179c98', '#8572cd', '#cf853c', '#7691ac']
   const groups = distribution(rows.map(row=>row.record.profile.management_stage),stageLabels,true)
-    .map((item,index)=>({...item,color:palette[index] ?? '#688196'})).filter(item=>item.count)
+    .map(item=>({...item,color:chartColor(item.key)})).filter(item=>item.count)
   let end = 0
   const slices = groups.map(({ count, color }) => {
     const start = end
@@ -54,6 +54,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   const [loaded, setRecords] = useState<DoctorRecord[]>([])
   const [failed, setFailed] = useState<string[]>([])
   const [loading, setLoading] = useState(mode!=='account')
+  const [showTasks,setShowTasks] = useState(false)
   const [revision, setRevision] = useState(0)
   useDirectoryActivation(() => setRevision(n=>n+1))
   const location = useLocation()
@@ -106,8 +107,18 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     navigate(location.pathname, {replace:true,state:{query, filter, metric, stage}})
   const visible = searched.filter(row=> (!metric || matches.get(metric)?.has(row.id)) &&
     (!stage || row.record.profile.management_stage === stage))
-  const summary = groups.length > 0 && <div className="rs-box">
-    {groups.map(group=><Segments key={group.title} {...group} note={searched.length?group.note:undefined}
+  const tasks = metric.startsWith('0:') || (!metric.startsWith('2:') && showTasks)
+  const displayed = mode==='workspace' ? [groups[tasks?0:2], groups[1]] : groups
+  const summary = groups.length > 0 && <div className="rs-box rs-dashboard">
+    {displayed.map((group,index)=><Segments key={group.title}
+      heading={mode==='workspace' && index===0 && <select className="rs-topic" aria-label="概览统计内容"
+        value={tasks?'tasks':'records'} onChange={e=>{
+          setShowTasks(e.target.value==='tasks')
+          if (metric && !metric.startsWith('1:')) selectMetric('')
+        }}>
+        <option value="records">诊疗记录构成</option>
+        <option value="tasks">待办与资料构成</option>
+      </select>} {...group} note={searched.length?group.note:undefined}
       active={group.items.some(i=>i.key===metric)?metric:''} choose={key=>selectMetric(key)}
       empty={loading?'正在汇总…':!records.length && failed.length?'档案未加载，无法统计':!searched.length?'暂无匹配档案':'暂无对应记录'}/>)}
   </div>

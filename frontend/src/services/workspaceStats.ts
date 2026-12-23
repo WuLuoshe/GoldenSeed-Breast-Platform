@@ -4,7 +4,7 @@ import { doctorPending, doctorSchedule } from './doctorWorklist'
 import type { DoctorRecord } from './doctorWorklist'
 import { followupStatus } from './followupModel'
 
-export type Metric = { key: string; label: string; count: number; unit?:string }
+export type Metric = { key: string; label: string; count: number; unit?:string; parts?:Metric[] }
 export const planLabels = {
   open: '待反馈', review: '已反馈待复评', done: '已完成', past: '已过期未反馈', undated: '日期待确认'
 }
@@ -55,7 +55,17 @@ export function materials(w: Workflow) {
   return {items, missing, filled:items.length - missing.length}
 }
 
-export type Group = { title:string; items:Metric[]; note?:string; unit?:string }
+export type ChartView = 'arcs' | 'columns' | 'bars' | 'ring' | 'table'
+const ageBands = { young:'＜30', thirties:'30–39', forties:'40–49', fifties:'50–59', older:'≥60' }
+function ageBand(age: number) {
+  if (!Number.isFinite(age) || age < 0) return 'unknown'
+  if (age < 30) return 'young'
+  if (age < 40) return 'thirties'
+  if (age < 50) return 'forties'
+  return age < 60 ? 'fifties' : 'older'
+}
+
+export type Group = { view?: ChartView; title:string; items:Metric[]; note?:string; unit?:string }
 export function doctorStats(mode:string, rows: DoctorRecord[], now = Date.now()) {
   const groups: Group[] = []
   const matches = new Map<string,Set<string>>()
@@ -64,15 +74,19 @@ export function doctorStats(mode:string, rows: DoctorRecord[], now = Date.now())
     groups.push({...group, items:group.items.map(item => {
       const key = prefix + item.key
       matches.set(key,new Set(rows.filter((_,i) => keys[i].includes(item.key)).map(r=>r.id)))
-      const unit = mode==='workspace' ? ({feedback:'条',reply:'人',pending:'人',docs:'份'} as Record<string,string>)[item.key] : group.unit
+      const unit = mode==='workspace' && groups.length===0 ? ({feedback:'条',reply:'人',pending:'人',docs:'份'} as Record<string,string>)[item.key] : group.unit
+      if (group.view==='columns') {
+        const diagnoses = rows.filter((_,i)=>keys[i].includes(item.key)).map(r=>r.record.profile.lesion_nature)
+        return {...item,key,unit,parts:distribution(diagnoses,natureLabels,true)}
+      }
       return {...item,key,unit}
     })})
   }
-  function group(title:string, labels:Record<string,string>, get:(w:Workflow)=>string[], unit='人', note?:string) {
+  function group(title:string, labels:Record<string,string>, get:(w:Workflow)=>string[], unit='人', note?:string, view?:ChartView) {
     const keys = rows.map(r=>get(r.record))
-    add({title,items:distribution(keys.flat(),labels,true),unit,note},keys)
+    add({title,view,items:distribution(keys.flat(),labels,true),unit,note},keys)
   }
-  const stages = () => group('管理阶段',stageLabels,w=>[w.profile.management_stage])
+  const stages = () => group('管理阶段',stageLabels,w=>[w.profile.management_stage], '人', undefined, 'arcs')
   const pending = (w: Workflow) => {
     const p = doctorPending(w)
     return [...p.feedback.map(()=>'feedback'), ...(p.awaitingReply ? ['reply'] : []),
@@ -83,6 +97,22 @@ export function doctorStats(mode:string, rows: DoctorRecord[], now = Date.now())
       group('待办与资料构成',{feedback:'待复评反馈',reply:'待回复患者',pending:'诊断待明确',docs:'已上传资料'},w=>[
         ...pending(w), ...w.events.filter(e=>e.kind==='document').map(()=>'docs')
       ],'项','资料按上传事件计，不代表待复核')
+      group('患者年龄分布', {
+        ...ageBands,
+        ...(rows.some(r => ageBand(r.record.patient.age)==='unknown') ? {unknown:'未登记'} : {})
+      }, w => [ageBand(w.patient.age)], '人', '按年龄段统计 · 岁', 'columns')
+      group('诊疗记录构成', {
+        exams:'检查与资料', care:'症状与治疗', follow:'随访与复评', contact:'沟通与就诊'
+      }, w => [
+        ...w.timeline.encounters.map(()=>'exams'),
+        ...w.events.map(({kind})=>{
+          if (['document','wsi_mark'].includes(kind)) return 'exams'
+          if (['symptom','treatment'].includes(kind)) return 'care'
+          if (['followup_plan','followup_cancelled','feedback','review','task_complete'].includes(kind)) return 'follow'
+          if (['appointment','appointment_cancel','message'].includes(kind)) return 'contact'
+          return 'other'
+        })
+      ], '条', '检查登记与流程事件，含取消记录', 'ring')
       break
     case 'patients':
       group('诊断状态',natureLabels,w=>[w.profile.lesion_nature])
@@ -100,7 +130,7 @@ export function doctorStats(mode:string, rows: DoctorRecord[], now = Date.now())
       group('检查资料覆盖',{both:'两项均有',visit:'仅检查登记',file:'仅上传资料',none:'两项均无'},w=>{
         const [,visit,file] = materials(w).items
         return [visit.count ? file.count ? 'both':'visit' : file.count ? 'file':'none']
-      })
+      }, '人', undefined, 'bars')
       group('诊断状态',natureLabels,w=>[w.profile.lesion_nature])
       break
     case 'treatment':
