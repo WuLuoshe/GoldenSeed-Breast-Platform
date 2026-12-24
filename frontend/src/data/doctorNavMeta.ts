@@ -58,7 +58,7 @@ export function doctorNavPath(key: DoctorNavKey): string {
   return doctorModulePath(key)
 }
 
-// 页面标题（不含“ · 乳腺智护”后缀，后缀由 authPageTitle 统一追加）。
+// 页面标题（不含“ · MammoAxis · 乳衡智枢”后缀，后缀由 authPageTitle 统一追加）。
 export function doctorPageTitle(search: string): string {
   const id = doctorModuleFromSearch(search)
   return id ? `${doctorModuleLabel(id)}（规划中）` : DOCTOR_HOME_TITLE

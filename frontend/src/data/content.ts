@@ -40,7 +40,7 @@ export const capabilityStatus: { title: string; status: CapabilityStatus; note: 
 ]
 export const patientProfile = { displayName: '演示患者', recordId: 'DEMO-P001', careTeam: '演示管理团队', note: '这是一份虚构资料，仅用于确认流程展示。' }
 export const detailContent: Record<string, { title: string; intro: string; sections: { title: string; text: string }[] }> = {
-  platform: { title: '一个平台，连接全周期关怀', intro: '乳腺智护面向医疗机构乳腺专科，探索医学与人工智能技术融合的全周期管理体验。', sections: [
+  platform: { title: '一个平台，连接全周期关怀', intro: '乳衡智枢面向医疗机构乳腺专科，探索医学与人工智能技术融合的全周期管理体验。', sections: [
     { title: '连接不同角色', text: '医生、医学影像工作人员和患者共享品牌及信息组织体系，拥有适合自身职责的入口。当前可体验模拟登录与角色入口。' },
     { title: '围绕实际就诊事件', text: '筛查、辅助诊疗和康复管理是关联的业务方向，不是所有患者必须依次经过的固定路径。' },
     { title: '从可信原型开始', text: '已连接 Python 身份权限、统一患者档案、随访与复评时间线。各 AI 模型需独立验证，平台不提供临床效能声明。' }
@@ -55,8 +55,8 @@ export const detailContent: Record<string, { title: string; intro: string; secti
     { title: '全周期信息连续', text: '以真实发生的筛查、诊疗与康复事件组织信息，减少跨阶段资料分散带来的理解成本，具体成效需后续验证。' },
     { title: '应用价值与验证', text: '面向协同、复核及随访流程构建可交互原型。尚无临床验证结果，不提供诊断或治疗结论。' }
   ] },
-  about: { title: '关于乳腺智护', intro: '一项围绕乳腺癌全周期管理的大学生竞赛科研原型，持续探索医学与新一代人工智能技术的结合。', sections: [
-    { title: '项目与竞赛', text: '项目：乳腺智护 · AI 乳腺癌全周期智能辅助系统。竞赛背景：金种子杯；届次、赛道和学校信息待补充。' },
+  about: { title: '关于乳衡智枢', intro: '一项围绕乳腺癌全周期管理的大学生竞赛科研原型，持续探索医学与新一代人工智能技术的结合。', sections: [
+    { title: '项目与竞赛', text: '项目：MammoAxis · 乳衡智枢 · 乳腺肿瘤全程管理平台。竞赛背景：金种子杯；届次、赛道和学校信息待补充。' },
     { title: '团队', text: '前端负责人：曾静怡。项目总控及第一版产品设计负责人：项目发起人。指导老师、其他团队成员与介绍资料待补充。' },
     { title: '联系与合作', text: '联系方式尚未提供，待团队确认后补充。本演示不收集真实患者资料或真实账号密码。' }
   ] }

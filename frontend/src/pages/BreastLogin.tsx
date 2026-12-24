@@ -123,7 +123,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
         : audience === 'staff'
           ? '工作人员登录'
           : '选择登录入口'
-    document.title = title + ' · 乳腺智护 V1.1'
+    document.title = title + ' · MammoAxis · 乳衡智枢 V1.1'
   }, [audience])
 
   return (
@@ -135,8 +135,8 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
       <section className="login-split-card" onPointerDown={rippleAt}>
         <header className="login-split-head">
           <Brand />
-          <span className="login-split-eyebrow">SECURE ACCESS · BREASTCARE</span>
-          <h1>选择身份，进入乳腺智护</h1>
+          <span className="login-split-eyebrow">SECURE ACCESS · MAMMOAXIS</span>
+          <h1>选择身份，进入乳衡智枢</h1>
           <p>医护与影像人员进入临床工作台，患者进入个人随访空间。</p>
         </header>
 

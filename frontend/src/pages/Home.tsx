@@ -272,8 +272,8 @@ export default function Home() {
               (aboutReveal.isVisible ? ' is-visible' : '')
             }
           >
-            <span className="home-act-eyebrow">ABOUT BREASTCARE</span>
-            <h2>关于乳腺智护平台</h2>
+            <span className="home-act-eyebrow">ABOUT MAMMOAXIS</span>
+            <h2>关于乳衡智枢平台</h2>
             <p>
               由医学、影像与人工智能工程背景的专业团队研发的全周期智能辅助系统，围绕筛查、诊断、治疗与随访构建连续、可追溯的管理路径。
             </p>

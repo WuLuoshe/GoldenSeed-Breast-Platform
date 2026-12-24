@@ -124,7 +124,7 @@ export default function WorkflowLayout({
   }, [lastPatientId, patients])
 
   useEffect(() => {
-    document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
+    document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · MammoAxis · 乳衡智枢'
   }, [route.tab, patientRole, clinician])
 
   const navPatientId = patientRole
@@ -344,7 +344,7 @@ export default function WorkflowLayout({
             <Outlet context={outletContext} />}
         </main>
         <footer className="pt-footer">
-          乳腺智护 V1.1 · 乳腺肿瘤全程管理平台
+          MammoAxis · 乳衡智枢 V1.1 · 乳腺肿瘤全程管理平台
           <span>仿真病例与人工录入 · AI 指标由对应模型独立验证</span>
         </footer>
       </div>

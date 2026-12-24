@@ -67,6 +67,6 @@ export function authPageTitle(path: string, search: string, session: DemoSession
     }
     }
   }
-  return title + ' · 乳腺智护'
+  return title + ' · MammoAxis · 乳衡智枢'
 }
 

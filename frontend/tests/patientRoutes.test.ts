@@ -8,13 +8,13 @@ const imaging = { role: 'imaging', profileConfirmed: false } as const
 
 describe('患者中心路由标题与导航路径', () => {
   it('三条路由使用独立标题', () => {
-    expect(authPageTitle('/doctor/patients', '', doctor)).toBe('患者中心 · 乳腺智护')
-    expect(authPageTitle('/doctor/patients/new', '', doctor)).toBe('新增患者 · 乳腺智护')
-    expect(authPageTitle('/doctor/patients/DEMO-P103', '', doctor)).toBe('患者档案 · 乳腺智护')
+    expect(authPageTitle('/doctor/patients', '', doctor)).toBe('患者中心 · MammoAxis · 乳衡智枢')
+    expect(authPageTitle('/doctor/patients/new', '', doctor)).toBe('新增患者 · MammoAxis · 乳衡智枢')
+    expect(authPageTitle('/doctor/patients/DEMO-P103', '', doctor)).toBe('患者档案 · MammoAxis · 乳衡智枢')
   })
 
   it('非医生会话标题为无权限访问', () => {
-    expect(authPageTitle('/doctor/patients', '', imaging)).toBe('无权限访问 · 乳腺智护')
+    expect(authPageTitle('/doctor/patients', '', imaging)).toBe('无权限访问 · MammoAxis · 乳衡智枢')
   })
 
   // 第四批起检查与诊断评估开放为真实路由；其余未开放模块仍走 ?module= 占位。
