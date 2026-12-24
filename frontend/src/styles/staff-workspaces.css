@@ -10,16 +10,35 @@
   &[data-workspace="imaging"] {
     --staff-ink:#385bb5;
     --staff-secondary:#7661bf;
-    --staff-light:#dbeaff;
-    --staff-wash:#ebe7ff;
-    --staff-edge:#d0dcf4;
-    --staff-panel:linear-gradient(145deg,white 52%,#f5f5ff);
+    --staff-light:#e9f5ff;
+    --staff-wash:#f3f5ff;
+    --staff-edge:#dbe8f6;
+    --staff-panel:linear-gradient(145deg,white 52%,#f9fcff);
+    .pt-main {
+      background-image: url('./care-flow.svg'),
+        radial-gradient(ellipse 65% 42% at 100% 48%,#f0f1ff,transparent),
+        linear-gradient(90deg,#edf7ff,#f9fcff 55%,#eaf5ff);
+    }
+    .pt-topbar {
+      background:#e5f3ff;
+      border-bottom-color:#c8e1fa;
+      box-shadow:inset 0 -1px 0 #ffffffbb,0 4px 14px #3867a510;
+      @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+        background:radial-gradient(ellipse 30% 150% at 65% 105%,#9dcaff38,transparent),
+          linear-gradient(114deg,#f0faffde,#d8efffbf 44%,#eeebffce 80%,#faf6f7d9);
+        -webkit-backdrop-filter:blur(16px) saturate(115%);
+        backdrop-filter:blur(16px) saturate(115%);
+      }
+    }
+    .pt-panel .care-event { background:linear-gradient(110deg,#f0f7ff,#fbfdff) }
+    .record-rail li:nth-child(even) .care-event { background:linear-gradient(110deg,#f3f2ff,#f7faff 60%,#fffcf7) }
+    .pt-panel .record-search { background:linear-gradient(110deg,#eff8ff,#f7f4ff) }
   }
   .pt-main {
     background:
       url('./care-flow.svg') center top / 100% 960px repeat-y,
       radial-gradient(ellipse 65% 42% at 100% 48%,var(--staff-wash),transparent) 0 0 / 100% 960px,
-      linear-gradient(90deg,#e1effe,#f5f9ff 55%,var(--staff-light));
+      linear-gradient(90deg,#e5f2ff,#f5f9ff 55%,var(--staff-light));
   }
   .pt-sidebar { background:linear-gradient(175deg,#f5faff,white 48%,#edf5ff); border-color:var(--staff-edge) }
   .pt-workspace-identity { background:var(--staff-strip); border-color:var(--staff-edge) }
@@ -76,19 +95,19 @@
 .bw-app.pt-app--clinical[data-workspace="doctor"] {
   --staff-ink:#416797;
   --staff-secondary:#337774;
-  --staff-light:#dfebfa;
-  --staff-wash:#e0f2f0;
+  --staff-light:#e3eefc;
+  --staff-wash:#e4f4f2;
   --staff-edge:#d8e4ed;
   --staff-panel:linear-gradient(140deg,#fdfefe 35%,#f5f8fc);
-  --staff-strip:linear-gradient(110deg,#f9fcff,#eef8ff 47%,#e9faf7);
+  --staff-strip:linear-gradient(110deg,#f6fbff,#e9f5ff 47%,#edf9f6 80%,#fff8ed);
   --desk-title:#304961;
   --desk-rule:#e2eaf0;
 
   .pt-main {
     background-size:auto,100% 960px,100% 960px,auto;
-    background-image:linear-gradient(#f8fcff66,#f8fcff66),url('./care-flow.svg'),
+    background-image:linear-gradient(#f8fcff72,#f8fcff72),url('./care-flow.svg'),
       radial-gradient(ellipse 68% 43% at 100% 50%,#dcf5f3,transparent),
-      linear-gradient(90deg,#e4f2ff,#f2f8ff 52%,#e2f6fc);
+      linear-gradient(90deg,#e7f4ff,#f2f8ff 52%,#e5f8fd);
   }
   .pt-sidebar { background:linear-gradient(172deg,#f1f6fc,#f9fbfd 46%,#eaf4f5) }
   .pt-sidebar nav a.active { background:linear-gradient(108deg,#dceafa,#e1f1f2); color:#2f5686 }
@@ -146,7 +165,7 @@
   .dd-sheet > button[aria-pressed=true] { background:linear-gradient(110deg,#dfebfa,#e3f3f0); box-shadow:inset 4px 0 #537cae; color:#2e537d }
   .dd-directory:not(.dd-head):nth-child(odd) { background:#f3f7fb }
   .dd-directory:not(.dd-head):hover { background:#e7f5fb }
-  .dd-head { background:linear-gradient(100deg,#e4edf9,#e4f2f1); color:#3b566e }
+  .dd-head { background:linear-gradient(100deg,#e7f2ff,#e7f7f5 70%,#f3f1fc); color:#3b566e }
   .dd-board > section { border:1px solid #ffffffc9; box-shadow:0 6px 16px #2349710b }
   .dd-metrics > div { background:linear-gradient(120deg,#eaf2fb,#e1ebf9); color:#395d84 }
   .dd-metrics > div:nth-child(2) { background:linear-gradient(120deg,#e8f5f2,#dcf0eb); color:#316b66 }
@@ -165,8 +184,8 @@
 .bw-app[data-workspace="imaging"] {
   .care-start .care-symbol { width:100%; aspect-ratio:auto; background:none; box-shadow:none }
   .care-start .care-symbol .staff-art { width:min(100%,260px); height:auto }
-  .pt-stats > .pt-panel { background:linear-gradient(132deg,#fff,#deecff) }
-  .pt-stats > .pt-panel:nth-child(even) { background:linear-gradient(132deg,#fff,#e8e7fe) }
+  .pt-stats > .pt-panel { background:linear-gradient(132deg,#fff,#e8f4ff) }
+  .pt-stats > .pt-panel:nth-child(even) { background:linear-gradient(132deg,#fff,#f1edff 78%,#fff5ee) }
   .pt-stats > .pt-panel:nth-child(even) span svg { color:var(--staff-secondary) }
   .pt-panel > .pt-details > div:nth-child(even) { background:#eef0ff }
   .pt-panel > .pt-details > div { background:#edf5ff }

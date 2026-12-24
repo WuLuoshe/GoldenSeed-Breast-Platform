@@ -11,9 +11,9 @@
   --text-muted: #486482;
   background:
     radial-gradient(ellipse 72% 54% at 53% 105%, #f3f9ff, transparent),
-    radial-gradient(ellipse 65% 78% at 100% 16%, #b5d8f2, transparent),
-    radial-gradient(ellipse 64% 78% at 0% 80%, #bedcf4, transparent),
-    linear-gradient(125deg, #d6eafa, #eef6fd 46%, #cce7f5);
+    radial-gradient(ellipse 65% 78% at 100% 16%, #badbf4, transparent),
+    radial-gradient(ellipse 64% 78% at 0% 80%, #c3dff6, transparent),
+    linear-gradient(125deg, #daecfb, #f0f7fe 46%, #d0eaf7);
 }
 .login-split::before {
   content: "";

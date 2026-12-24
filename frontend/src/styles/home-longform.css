@@ -57,7 +57,7 @@
   inset: 0;
   background: url('/assets/hero-bg.png') center / cover no-repeat;
   opacity: .9;
-  filter: saturate(.95);
+  filter: saturate(.95) brightness(1.01);
 }
 .home-hero-grid {
   position: absolute;

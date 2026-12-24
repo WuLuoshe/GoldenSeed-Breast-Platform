@@ -1,4 +1,5 @@
 import RolePreview from '../components/home/RolePreview'
+import HomeBackdrop from '../components/home/HomeBackdrop'
 import { Link } from 'react-router-dom'
 import {
   ArrowDown,
@@ -101,6 +102,7 @@ export default function Home() {
         <div className="home-hero-backdrop" aria-hidden="true" />
         <div className="home-hero-grid" aria-hidden="true" />
         <div className="home-hero-veil" aria-hidden="true" />
+        <HomeBackdrop/>
         <div className="home-hero-content">
           <p className="home-hero-eyebrow">
             AI-POWERED BREAST ONCOLOGY CARE PLATFORM

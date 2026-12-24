@@ -124,8 +124,8 @@
   background: #d2e7ff;
   box-shadow: inset 0 1px 0 #ffffffdf, inset 0 -1px 0 #ffffff99, 0 5px 18px #295e9c20;
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: radial-gradient(ellipse 28% 155% at 65% 108%, #7aaef45c, transparent),
-      linear-gradient(114deg, #e5f5ffc9, #b8dcff80 44%, #d2e7ffaa 80%, #f3faffad);
+    background: radial-gradient(ellipse 28% 155% at 65% 108%, #8abdf53b, transparent),
+      linear-gradient(114deg, #ebf9ffd6, #cfe8ff9c 44%, #e1ecffc2 76%, #f6f2ffbf);
     -webkit-backdrop-filter: blur(16px) saturate(155%);
     backdrop-filter: blur(16px) saturate(155%);
   }
