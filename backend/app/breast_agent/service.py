@@ -17,7 +17,7 @@ from ..domain import fail, record
 from ..schema_v8 import breast_clinical_profile
 from . import llm, reasoning
 from .contracts import AgentResponse, AgentStatusOut
-from .guardrails import classify, REFUSALS
+from .guardrails import classify, REFUSALS, risk_text
 from .snapshot import resolve, compute_snapshot
 from .tools import OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE, LABELS, STAFF_ONLY
 
@@ -27,16 +27,21 @@ PATTERNS = {
     PROFILE: r"分型|受体|(?<![a-z])(?:ER|PR)(?![a-z])|HER2|Ki-?67|三阴|风险等级|病变性质|临床档案",
     PATHOLOGY: "病理|报告|免疫组化|活检|手术标本|复核记录|切片|WSI",
     TRIAGE: "分诊|分流|分级|优先级|复核意见|override",
-    FOLLOWUP: "随访|复查|下次|预约|计划|完成|打卡|反馈",
+    FOLLOWUP: "随访|复查|复诊|下一?次|下回|预约|计划|完成|打卡|反馈|回医院|(?:何时|几号|哪天|啥时候).{0,6}去医院",
     TIMELINE: "时间线|最近|历史|记录|就诊|影像|上传|什么时候",
-    OVERVIEW: "概况|整体|现在情况|综合|总结|梳理|复核|冲突|资料完整|下一步|怎么办|注意什么|生活|饮食|运动|联系医生",
+    OVERVIEW: "概况|概览|整体|现在情况|综合|总结|梳理|复核|冲突|资料完整|下一步|怎么办|注意什么|生活|饮食|运动|联系医生"
+              "|(?:管理|诊疗|目前|现在|哪个|什么|哪一|哪种)阶段"
+              "|(?:结合|根据|参考)(?:我的?|本人).{0,12}(?:复查|随访|复诊).{0,16}(?:规划|间隔|频率)",
 }
 
 
 def plan(question, intent, patient, flags):
     if intent != "auto":
         return [intent]
+    question = risk_text(question)
     hits = [key for key, pattern in PATTERNS.items() if re.search(pattern, question, re.I)]
+    if FOLLOWUP in hits and TIMELINE in hits and not re.search("时间线|历史|记录|影像|上传|上次|之前|就诊|最近", question):
+        hits.remove(TIMELINE)
     return _plan_from_hits(hits, patient, flags)
 
 

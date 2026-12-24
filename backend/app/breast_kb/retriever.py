@@ -3,7 +3,7 @@ import threading
 import math
 import os
 import numpy as np
-from ..breast_text import active_groups, compact_text, expand_synonyms, normalize_model_text, retrieval_tokens
+from ..breast_text import active_groups, compact_text, expand_synonyms, normalize_model_text, retrieval_tokens, SYNONYM_GROUPS
 import re
 from ..breast_text import normalize, tokenize
 from collections import Counter
@@ -26,6 +26,81 @@ def _hit_fields(chunk):
     row.pop("embedding_model", None)
     row["source_url"] = safe_source_url(row.get("source_url"))
     return row
+
+
+# General topic constraints for colloquial queries. Medication phrases are
+# removed before topic detection so "吃药/怎么吃药/吃什么药" is not diet.
+_MEDICATION_RE = re.compile(
+    r"药(?:物)?(?:怎么|咋|如何|该|要|能|可以|能不能|要不要|该不该)(?:吃|服|用|喝)"
+    r"|(?:怎么|咋|如何)(?:吃|服|用|喝)[^，。！？,.!?\s]{0,3}?药(?:物)?"
+    r"|(?:吃|服|用|喝)(?:什么|啥|哪种|哪些|哪个)[^，。！？,.!?\s]{0,3}?药(?:物)?"
+    r"|(?:吃|服|用|喝)(?:完|过|了)?药(?:物)?"
+)
+_DIET_RE = re.compile(
+    r"饮食|营养|膳食|食谱|菜谱|忌口|食欲|胃口|进食|食物|食材|三餐|"
+    r"早餐|午餐|晚餐|早饭|午饭|晚饭|加餐|"
+    r"吃(?:的)?东西|吃(?:的)?饭|"
+    r"吃(?:什么|啥|点(?:什么|啥)|哪些|哪种|多少|几顿|几餐)|"
+    r"吃(?:不下|不想|不爱)|"
+    r"(?:怎么|咋|如何|该|要|能|可以|能不能|要不要)吃|"
+    r"能(?:不能)?喝|可以喝|喝水|饮水|饮酒|喝酒|喝(?:什么|啥)|"
+    r"补品|保健品|维生素|蛋白质|蛋白粉|膳食纤维|粗粮|低脂|高蛋白|清淡|"
+    r"辛辣|海鲜|发物|油腻|油炸|烧烤|腌制|生冷|水果|蔬菜|米饭|主食|"
+    r"肉类|鸡蛋|牛奶|豆浆|豆腐|鱼虾|进补"
+)
+_MED_EVIDENCE_RE = re.compile(r"药|剂量|处方")
+
+
+@dataclass(frozen=True)
+class _TopicRule:
+    name: str
+    query: re.Pattern
+    evidence: re.Pattern
+
+
+_TOPIC_RULES = (_TopicRule("diet", _DIET_RE, _DIET_RE),)
+
+
+def _strip_medication(text):
+    return _MEDICATION_RE.sub(" ", normalize_model_text(text))
+
+
+def _query_topics(query):
+    text = _strip_medication(query)
+    if any(rule.query.search(text) for rule in _TOPIC_RULES):
+        return tuple(rule.name for rule in _TOPIC_RULES if rule.query.search(text))
+    if text != normalize_model_text(query):
+        return ("medication",)
+    return ()
+
+
+def _groups_for(query):
+    groups = active_groups(query)
+    if "diet" in _query_topics(query) or _strip_medication(query) == normalize_model_text(query):
+        return groups
+    diet = SYNONYM_GROUPS["diet"][0]
+    return [group for group in groups if group != diet]
+
+
+def _expand_query(query):
+    text = normalize_model_text(query)
+    return " ".join([text, *dict.fromkeys(
+        term for group in _groups_for(query) for term in group if term not in text)])
+
+
+def _chunk_topics(chunk):
+    tags = chunk.get("tags")
+    if isinstance(tags, (list, tuple)):
+        tags = " ".join(map(str, tags))
+    raw = "\n".join(str(chunk.get(key) or "") for key in ("title", "locator", "text"))
+    if tags:
+        raw += "\n" + str(tags)
+    normalized = normalize_model_text(raw)
+    text = _MEDICATION_RE.sub(" ", normalized)
+    topics = tuple(rule.name for rule in _TOPIC_RULES if rule.evidence.search(text))
+    if _MED_EVIDENCE_RE.search(normalized):
+        topics += ("medication",)
+    return topics
 
 
 @dataclass
@@ -70,16 +145,24 @@ def hybrid_search(chunks, query, limit=5):
     if os.getenv("AGENT_KB_RETRIEVER_MODE") != "basic":
         return enhanced_search(chunks, query, limit)
     terms = set(tokenize(query))
-    if not terms or not chunks:
+    topics = _query_topics(query)
+    rows = []
+    for row in chunks:
+        if topics:
+            flags = _chunk_topics(row)
+            if not all(topic in flags for topic in topics):
+                continue
+        rows.append(row)
+    if not terms or not rows:
         return []
     counts, df, lengths = [], Counter(), []
-    for row in chunks:
+    for row in rows:
         freq = Counter(tokenize(row["title"]+"\n"+row["text"]))
         matches = terms.intersection(freq)
         df.update(matches)
         counts.append(({t: freq[t] for t in matches}, len(freq)))
         lengths.append(freq.total())
-    n = len(chunks)
+    n = len(rows)
     avg = sum(lengths)/n or 1
     scores = {}
     for i, (matches, size) in enumerate(counts):
@@ -88,15 +171,17 @@ def hybrid_search(chunks, query, limit=5):
             bm = math.fsum(math.log(1+(n-df[t]+.5)/(df[t]+.5))*f*2.5/(f+penalty)
                            for t, f in matches.items())
             scores[i] = (bm, len(matches)/(len(terms)+size-len(matches)))
+        elif topics:
+            scores[i] = (0.0, 0.0)
     fused = Counter()
     for col in (0, 1):
-        order = sorted(scores, key=lambda i: (-scores[i][col], chunks[i]["chunk_id"]))
+        order = sorted(scores, key=lambda i: (-scores[i][col], rows[i]["chunk_id"]))
         for rank, i in enumerate(order, 1):
             fused[i] += 1/(60+rank)
-    order = sorted(scores, key=lambda i: (-fused[i], -scores[i][0], -scores[i][1], chunks[i]["chunk_id"]))
+    order = sorted(scores, key=lambda i: (-fused[i], -scores[i][0], -scores[i][1], rows[i]["chunk_id"]))
     hits = []
     for i in order[:limit]:
-        row = _hit_fields(chunks[i])
+        row = _hit_fields(rows[i])
         body = row.pop("text")
         hits.append(SearchHit(**row, snippet=snippet(body, query), score=round(fused[i], 6)))
     return hits
@@ -138,6 +223,7 @@ class CorpusIndex:
     embedding_model: str | None
     dense: np.ndarray | None
     mask: np.ndarray | None
+    topics: tuple = ()
 
 
 def _tokens(text):
@@ -195,7 +281,8 @@ def build_index(chunks, embedding_model=None):
         [_tokens(d) for d in docs], [set(tokenize(normalize_model_text(d))) for d in raw],
         [active_groups(d) for d in raw], [_tokens(expand_synonyms(r["title"])) for r in chunks],
         [_tokens(expand_synonyms(r["locator"])) for r in chunks], [compact_text(d) for d in docs],
-        embedding_model, *_dense_index(chunks, embedding_model))
+        embedding_model, *_dense_index(chunks, embedding_model),
+        tuple(_chunk_topics(r) for r in chunks))
 
 
 def enhanced_search(chunks, query, limit):
@@ -205,7 +292,7 @@ def enhanced_search(chunks, query, limit):
 def enhanced_search_indexed(index, query, limit, query_vector=None, embedding_model=None,
                             min_similarity=None):
     chunks, docs, n, df = index.chunks, index.docs, index.n, index.df
-    q = expand_synonyms(query)
+    q = _expand_query(query)
     terms = set(tokenize(q))
     if not chunks or (not terms and query_vector is None):
         return []
@@ -214,28 +301,41 @@ def enhanced_search_indexed(index, query, limit, query_vector=None, embedding_mo
         bm.append(math.fsum(math.log(1+(n-df[t]+.5)/(df[t]+.5))*f[t]*2.5/(f[t]+penalty)
                             for t in terms.intersection(f)))
     scale = max(bm) or 1
-    groups = active_groups(query)
+    groups = _groups_for(query)
     original = set(tokenize(normalize_model_text(query)))
+    topics = _query_topics(query)
+    doc_topics = ()
+    if topics:
+        doc_topics = index.topics if len(index.topics) == len(chunks) else tuple(
+            _chunk_topics(row) for row in chunks)
+    def topic_ok(i):
+        return all(topic in doc_topics[i] for topic in topics)
     qt = _tokens(q)
     def overlap(tokens):
         return len(qt & tokens)/max(1,len(qt))
     ranked = []
     for i, cosine in enumerate(_cosines(q, index.idf, index.vectors)):
-        # Require a lexical anchor, so incidental single characters cannot create a KB answer.
-        if not bm[i]:
-            continue
+        if topics:
+            if not topic_ok(i):
+                continue
+        else:
+            # Require a lexical anchor, so incidental single characters cannot create a KB answer.
+            if not bm[i]:
+                continue
+            # A fragment of an appended synonym (e.g. 记录 within 就诊记录)
+            # cannot establish relevance without direct overlap or a shared concept.
+            if not original.intersection(index.raw_model_tokens[i]) and not any(
+                    group in index.raw_groups[i] for group in groups):
+                continue
         row = chunks[i]
-        # A fragment of an appended synonym (e.g. 记录 within 就诊记录)
-        # cannot establish relevance without direct overlap or a shared concept.
-        if not original.intersection(index.raw_model_tokens[i]) and not any(
-                group in index.raw_groups[i] for group in groups):
-            continue
         dt = index.expanded_tokens[i]
         jac = len(qt & dt)/max(1,len(qt | dt))
         coverage = sum(any(t in docs[i] for t in group) for group in groups)/max(1,len(groups))
         phrase = phrase_bonus(compact_text(q), index.compact[i])
         rerank = .35*overlap(index.titles[i])+.25*overlap(index.locators[i])+.25*coverage+.15*phrase
         score = min(1., .50*bm[i]/scale+.15*jac+.25*cosine+.10*rerank)
+        if topics and not bm[i] and not score:
+            score = 1e-6
         ranked.append((-score,-bm[i]/scale,-cosine,row["chunk_id"],i))
     if (index.dense is not None and index.embedding_model == embedding_model
             and query_vector is not None and os.getenv("AGENT_KB_RETRIEVER_MODE") != "basic"):
@@ -248,6 +348,8 @@ def enhanced_search_indexed(index, query, limit, query_vector=None, embedding_mo
             lexical = {i: -neg for neg, _, _, _, i in ranked}
             ranked = []
             for i, similarity in enumerate(index.dense @ vector):
+                if topics and not topic_ok(i):
+                    continue
                 cosine = float(similarity)
                 if i not in lexical and not (index.mask[i] and cosine >= threshold):
                     continue

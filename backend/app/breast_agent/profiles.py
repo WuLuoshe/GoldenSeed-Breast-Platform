@@ -3,6 +3,7 @@ from types import MappingProxyType
 from typing import Literal
 
 from .contracts import Role, Strict, ToolName
+from ..breast_memory.specialty import PERSONAS
 from .tools import FOLLOWUP, KB_TOOL, OVERVIEW, PATHOLOGY, PROFILE, STAFF_ONLY, TIMELINE, TRIAGE
 
 
@@ -18,12 +19,8 @@ class WorkspaceProfile(Strict, frozen=True):
     allowed_banks: tuple[str, ...]
 
 
-ROLE_LENS = MappingProxyType({
-    "patient": "用通俗语言解释，不使用术语、内部工具名或内部评估信息。",
-    "screener": "核对资料完整性、分诊与报告的一致性。",
-    "clinician": "按多学科复核需要梳理证据冲突、病理复核缺口与随访计划。",
-    "admin": "聚焦流程治理和审计，不提供临床建议。",
-})
+ROLE_LENS = MappingProxyType({role: f"作为{title}，{description}"
+                              for role, (title, description) in PERSONAS.items()})
 _COMMON = ("workspace", "profile", "screening", "reports", "timeline", "messages", "notifications", "account")
 _PATIENT = _COMMON + ("treatment", "followup", "appointments", "education")
 _STAFF = _PATIENT + ("patients",)

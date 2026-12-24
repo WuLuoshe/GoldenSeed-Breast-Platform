@@ -15,6 +15,25 @@ const samples = {
 }
 const defaults: Preferences = { tone: 'default', length: 'normal', habits: [] }
 
+export function SpecialtyPanel({ role, status }: { role: string; status: MemoryStatus }) {
+  const specialty = status.specialty
+  if (!status.enabled || !specialty || specialty.role !== role) return null
+  return <section className="bc-specialty">
+    <strong>{specialty.title}</strong>
+    <p>{specialty.description}</p>
+    <details>
+      <summary>内置专科记忆 · {specialty.practices.length} 条</summary>
+      <small>供核对资料和准备追问使用，不保存个人病情，不替代医生判断。</small>
+      {specialty.practices.map(item => <article key={item.title}>
+        <b>{item.title}</b>
+        <p>{item.guidance}</p>
+        {item.source.startsWith('https://www.cancer.gov/') &&
+          <a href={item.source} target="_blank" rel="noopener noreferrer">美国国家癌症研究所参考资料 ↗</a>}
+      </article>)}
+    </details>
+  </section>
+}
+
 export function PreferencesPanel({ role, status }: { role: string; status: MemoryStatus }) {
   const [section, select] = useState<'tone' | 'habits'>('tone')
   const [draft, setDraft] = useState<Preferences>()
@@ -43,6 +62,7 @@ export function PreferencesPanel({ role, status }: { role: string; status: Memor
   }
   return <div className="bc-copilot-messages bc-personal">
     <h3><Fingerprint size={22}/>我的智伴</h3>
+    <SpecialtyPanel role={role} status={status}/>
     <p>偏好仅跟随当前账号。规则回答和拒答保持原样。</p>
     <div className="bc-pair">
       <button aria-pressed={section === 'tone'} onClick={() => select('tone')}>

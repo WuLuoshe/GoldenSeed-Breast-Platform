@@ -3,6 +3,7 @@ import asyncio
 import re
 
 from ..breast_kb.phi_guard import scan_kb_phi
+from ..breast_memory.specialty import practices
 from ..domain import Problem
 from .guardrails import JARGON, compact
 
@@ -102,6 +103,9 @@ async def suggest_prompts(actor, data, response, probe, results, kb, profile) ->
                 break
 
     add(_evidence(patient, probe, results, kb))
+    tab = getattr(profile, "workspace_tab", None)
+    if tab and len(candidates) < 3 and data.query_mode != "kb":
+        add(p.followup for p in practices(actor.role, tab)[:1])
     if len(candidates) < 3:
         add(await _memory(actor, patient, profile))
     if len(candidates) < 3:

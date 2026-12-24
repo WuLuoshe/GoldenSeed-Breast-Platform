@@ -15,6 +15,10 @@
 .bc-personal fieldset { min-width:0; margin:0 0 14px; background:white; padding:12px; border:1px solid #dce6ef; border-radius:16px; }
 .bc-personal legend, .bc-personal summary { font-weight:600; }
 .bc-personal summary { cursor:pointer; padding:10px 0; }
+.bc-specialty { margin:12px 0; padding:14px; background:#f3f7ff; border:1px solid #dce6ef; border-radius:16px; color:#253b60; line-height:1.6; }
+.bc-specialty p { margin:4px 0; font-size:14px; }
+.bc-specialty article { border-top:1px solid #dce6ef; padding:10px 0; margin-top:8px; }
+.bc-specialty a { color:#1555ab; font-size:13px; }
 .bc-choices { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
 .bc-personal .bc-choices button { flex:1 0 auto; padding:6px 8px; font-size:13px; }
 .bc-personal .bc-choices [aria-pressed=true], .bc-sample { background:#edf5ff; color:#164e89; border-color:#6396d6; }

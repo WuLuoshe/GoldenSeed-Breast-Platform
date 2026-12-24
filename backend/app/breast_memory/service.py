@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 from ..breast_agent.guardrails import JARGON, UNSAFE, compact
 from ..domain import Problem, fail
-from . import guard, hindsight, store
+from . import guard, hindsight, specialty, store
 
 PUBLIC = "public_education"
 DB_ERRORS = (OSError, sqlite3.Error, ValueError, RuntimeError)
@@ -43,7 +43,8 @@ def status(actor):
                 db.execute("SELECT bank_id, content FROM memory_items LIMIT 0")
         except DB_ERRORS:
             ready = False
-    return dict(enabled=ready, backend="sqlite", readable_banks=read, writable_banks=write)
+    return dict(enabled=ready, backend="sqlite", readable_banks=read, writable_banks=write,
+                specialty=specialty.overview(actor.role) if ready else None)
 
 
 def transaction(action, *args):

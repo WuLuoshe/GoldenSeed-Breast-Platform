@@ -6,6 +6,12 @@ export type MemoryStatus = {
   backend: string
   readable_banks: string[]
   writable_banks: string[]
+  specialty?: {
+    role: string
+    title: string
+    description: string
+    practices: { title: string; guidance: string; source: string }[]
+  } | null
 }
 export type MemoryItem = {
   id: string

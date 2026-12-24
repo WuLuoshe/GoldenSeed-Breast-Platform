@@ -10,6 +10,15 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 import pytest
 
+
+def require_test_database(tmp):
+    # Alembic reads cached app.settings, not necessarily the current environment.
+    from app import settings
+    expected = "sqlite+aiosqlite:///" + (tmp / "app.db").as_posix()
+    if settings.MIGRATION_DATABASE_URL != expected or settings.DATABASE_URL != expected:
+        raise RuntimeError("Refusing migrations outside the fixture database")
+
+
 @pytest.fixture(scope="module")
 def system(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("breastcare")
@@ -22,6 +31,7 @@ def system(tmp_path_factory):
         env.setenv("OBJECT_MAP_KEY","aa"*32)
         env.setenv("RUNTIME_DIR",str(tmp))
         env.setenv("UPLOADS_PER_MIN","100")
+        require_test_database(tmp)
         cfg = Config("alembic.ini")
         command.upgrade(cfg,"head")
         command.downgrade(cfg,"base")

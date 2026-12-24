@@ -1,16 +1,17 @@
 from dataclasses import dataclass, field
 import re
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from ..breast_guard import build_patient_guidance, evaluate_clinical_conflicts
+from ..db import now
 from ..breast_routes import profile_with_birads
 from ..schema_v1 import encounter, image, ai_task, triage_assessment
 from ..schema_v2 import triage_override
 from ..schema_v9 import workflow_event
 from ..schema_v10 import followup_plan
 from .contracts import AgentCitation
-from .guardrails import CLINICAL, JARGON, compact
+from .guardrails import CLINICAL, JARGON, UNSAFE_OUTPUT, compact, risk_text
 from .snapshot import event_query
 
 OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE = (
@@ -217,7 +218,20 @@ async def get_triage_status(conn, actor, person, question):
 async def get_followup_status(conn, actor, person, question):
     patient = actor.role == "patient"
     result = Result(FOLLOWUP, [follow_tab(actor)])
-    plans = await rows(conn, select(followup_plan).where(p.patient_id == person.id), p.scheduled_at, 50)
+    query = select(followup_plan).where(p.patient_id == person.id)
+    if re.search("下次|下回|下一次|几号|哪天|何时|什么时候|啥时候|多久后", compact(question)):
+        # Select before limiting so the nearest scheduled visit cannot be truncated.
+        cutoff = now()
+        upcoming = (p.status == "planned") & (p.scheduled_at >= cutoff)
+        query = query.order_by(upcoming.desc(), case((upcoming, p.scheduled_at)).asc(),
+                               p.scheduled_at.desc(), p.id.asc()).limit(50)
+        plans = (await conn.execute(query)).mappings().all()
+        if plans and (plans[0].status != "planned" or plans[0].scheduled_at < cutoff):
+            result.lines.append("当前未查到未来待完成的随访，以下为已有记录。")
+    else:
+        plans = await rows(conn, query, p.scheduled_at, 50)
+    if "取消" in question and "取消" not in risk_text(question):
+        result.lines.append("随访计划只记录待完成或已完成，无法据此确认预约是否取消。请核对预约记录。")
     if not plans:
         result.lines.append("当前记录中没有随访计划")
     for plan in plans:
@@ -283,6 +297,10 @@ async def search_knowledge_base(actor, question, limit=5, query_mode="kb", kb_do
     from ..breast_kb import service
 
     hits = await service.search_hits(actor, question, limit, use_cache=True, query_mode=query_mode, kb_doc_ids=kb_doc_ids)
+    if actor.role == "patient":
+        # Filter before building both citations and the deterministic fallback.
+        hits = [hit for hit in hits if not re.search(
+            UNSAFE_OUTPUT, compact(f"{hit.title}。{hit.locator}。{hit.snippet}"), re.I)]
     result = Result(KB_TOOL, [], facts={"hits": hits})
     for hit in hits:
         result.lines.append(f"《{hit.title}》{hit.locator}：{hit.snippet}")

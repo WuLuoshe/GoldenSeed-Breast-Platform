@@ -2,7 +2,7 @@
 import re
 
 from . import router_model
-from .guardrails import CLINICAL, compact, visible
+from .guardrails import CLINICAL, compact, visible, risk_text
 from .contracts import ReasoningStep
 from .tools import PATHOLOGY, PROFILE, STAFF_ONLY
 
@@ -12,7 +12,9 @@ def analyze_query(data, classify):
     hard = classify(question)
     if hard:
         return hard, {}
-    analysis = router_model.analyze(question, data.intent == "auto")
+    normalized = risk_text(question)
+    analysis = router_model.analyze(question if normalized == compact(question) else normalized,
+                                    data.intent == "auto")
     return analysis.get("code"), analysis
 
 
