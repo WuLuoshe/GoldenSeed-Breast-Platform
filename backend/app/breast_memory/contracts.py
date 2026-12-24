@@ -9,6 +9,12 @@ from . import guard
 Kind = Literal["experience", "observation", "mental_model"]
 
 
+class Preferences(Strict):
+    tone: Literal["default", "warm", "direct", "teacher"] = "default"
+    length: Literal["normal", "short", "full"] = "normal"
+    habits: list[Literal["plain", "steps", "evidence", "polite"]] = Field(default_factory=list, max_length=4)
+
+
 class MemoryInput(Strict):
     @model_validator(mode="before")
     @classmethod

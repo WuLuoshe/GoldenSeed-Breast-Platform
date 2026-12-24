@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import {
   addKbFile, addKbNote, addKbUrl, deleteKbDocument, fetchKbDocument, fetchKbDocuments,
   fileBase64, fileError, searchKb, fetchKbInsights, updateKbDocument, uploadKbFiles, type KbPatch
@@ -33,6 +33,8 @@ function CreateForm({ busy, initialSource = 'note', onCreate, onBatch }: ViewPro
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const upload = useRef<AbortController | null>(null)
+  useEffect(() => () => upload.current?.abort(), [])
   const file = files[0]
   const [scope, setScope] = useState<KbScope>('clinical_staff')
   const [rawTags, setTags] = useState('')
@@ -47,8 +49,10 @@ function CreateForm({ busy, initialSource = 'note', onCreate, onBatch }: ViewPro
     e.preventDefault()
     if (!valid || busy) return
     const base = { title: title.trim() || undefined, scope, tags, confirm_no_phi: true as const }
-    if (source === 'file' && files.length > 1) {
-      onBatch?.(() => uploadKbFiles(files, base), scope)
+    if (source === 'file' && onBatch) {
+      const controller = new AbortController()
+      upload.current = controller
+      onBatch(() => uploadKbFiles(files, base, controller.signal), scope)
       return
     }
     onCreate?.(async () => {
@@ -224,6 +228,7 @@ export function KbPanel(props: Props) {
 function KbSession(props: Props) {
   const [facets, setFacets] = useState<Facets>({})
   const [total, setTotal] = useState(0)
+  const nextOffset = useRef(0)
   const [insights, setInsights] = useState<KbInsights>()
   const [changes, setChanges] = useState(0)
   const [filter, setFilter] = useState<Filter>(canManageKb(props.role) ? '' : 'public')
@@ -252,8 +257,9 @@ function KbSession(props: Props) {
       setTotal(0)
     }
     const page = await fetchKbDocuments({ scope: scope || undefined, limit: 100, offset, ...next })
-    setDocs(previous => offset ? previous.concat(page.items) : page.items)
-    setTotal(page.total)
+    nextOffset.current = offset + page.items.length
+    setDocs(previous => [...new Map((offset ? previous.concat(page.items) : page.items).map(doc => [doc.id, doc])).values()])
+    setTotal(page.items.length && nextOffset.current < page.total ? page.total : 0)
   }
   function changed() {
     props.onChanged?.()
@@ -271,7 +277,7 @@ function KbSession(props: Props) {
 
   return <KbPanelView key={revision} {...props} {...{ docs, filter, hits, detail, busy, error, notice, facets, insights, total }}
     onFacets={next => run(() => list(filter, next))}
-    onMore={() => run(() => list(filter, facets, docs.length))}
+    onMore={() => run(() => list(filter, facets, nextOffset.current))}
     onEdit={(id, patch, close) => run(async () => {
       await updateKbDocument(id, patch)
       close()

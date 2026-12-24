@@ -56,6 +56,26 @@ def transaction(action, *args):
     fail(503, "MEMORY_UNAVAILABLE", "Memory unavailable")
 
 
+def preferences(actor, data=None):
+    from .contracts import Preferences
+
+    def access(db):
+        db.execute("""CREATE TABLE IF NOT EXISTS communication_preferences(
+            role TEXT, owner TEXT, settings TEXT NOT NULL, PRIMARY KEY(role,owner))""")
+        key = (actor.role, str(actor.id))
+        if data is not None:
+            if data == Preferences():
+                db.execute("DELETE FROM communication_preferences WHERE role=? AND owner=?", key)
+            else:
+                db.execute("INSERT OR REPLACE INTO communication_preferences VALUES(?,?,?)",
+                           (*key, data.model_dump_json()))
+            return data
+        row = db.execute("SELECT settings FROM communication_preferences WHERE role=? AND owner=?", key).fetchone()
+        return Preferences.model_validate_json(row[0]) if row else Preferences()
+
+    return transaction(access)
+
+
 def now():
     return datetime.now(timezone.utc).isoformat()
 
@@ -122,9 +142,11 @@ def delete(actor, key):
     authorize([], allowed)
 
     def remove(db):
-        row = db.execute("SELECT bank_id FROM memory_items WHERE id=?", (key,)).fetchone()
+        row = db.execute("SELECT bank_id, kind FROM memory_items WHERE id=?", (key,)).fetchone()
         if not row or row[0] not in allowed:
             fail(404, "MEMORY_NOT_FOUND", "Memory item unavailable")
+        if row["kind"] == "experience":
+            store.invalidate_models(db, row["bank_id"], key, now())
         db.execute("DELETE FROM memory_items WHERE id=?", (key,))
         return {"deleted": True}
 
@@ -146,8 +168,7 @@ def similarity(a, b):
 
 
 def consolidate(db, actor, bank):
-    rows = db.execute("""SELECT * FROM memory_items WHERE bank_id=? AND status='active'
-                         AND kind='experience' ORDER BY id""", (bank,)).fetchall()
+    rows = store.recent_experiences(db, bank)
     clusters = []
     for row in rows:
         terms = tokens(guard.clean(row["content"]))
@@ -168,9 +189,13 @@ def consolidate(db, actor, bank):
             continue
         ids = [r["id"] for r in group]
         digest = hashlib.sha256((bank + ":v1:" + ",".join(ids)).encode()).hexdigest()
-        if db.execute("SELECT 1 FROM memory_items WHERE bank_id=? AND source_fingerprint=?",
-                      (bank, digest)).fetchone():
-            continue
+        prior = db.execute("SELECT status FROM memory_items WHERE bank_id=? AND source_fingerprint=?",
+                           (bank, digest)).fetchone()
+        if prior:
+            if prior["status"] == "active":
+                continue
+            db.execute("UPDATE memory_items SET source_fingerprint=NULL WHERE bank_id=? AND source_fingerprint=?",
+                       (bank, digest))
         sources = set(ids)
         previous = max(models, key=lambda m: similarity(sources, provenance[m["id"]]), default=None)
         parent, version = None, 1
@@ -183,7 +208,10 @@ def consolidate(db, actor, bank):
         topic = "、".join(tags) or "记录核对"
         content = (f"去标识化经验模式 v{version}：基于 {len(ids)} 条相似经验，"
                    f"常见主题：{topic}。仅作提示，需结合当前证据。")
-        if guard.BLOCK.search(guard.normalize(content)) or guard.BLOCK.search(guard.normalize(content).replace(" ", "")):
+        try:
+            guard.clean(topic)
+            guard.clean(content)
+        except Problem:
             tags = []
             content = (f"去标识化经验模式 v{version}：基于 {len(ids)} 条相似经验，"
                        f"常见主题：记录核对。仅作提示，需结合当前证据。")

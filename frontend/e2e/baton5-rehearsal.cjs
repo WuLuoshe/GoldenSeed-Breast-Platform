@@ -120,7 +120,8 @@ async function scan(page, ready) {
 
 async function visit(page, route, title) {
   await page.goto(base + route)
-  await scan(page, heading(page, title))
+  const scope = route.endsWith('/timeline') ? page.locator('[data-directory="timeline"] section.pt-panel') : page
+  await scan(page, heading(scope, title))
   assert.equal(new URL(page.url()).pathname, route)
 }
 
@@ -146,14 +147,15 @@ async function login(browser, nature) {
     await scan(page, page.locator('h1').filter({ hasText: '乳腺肿瘤' }))
   }
   await page.goto(base + (patient ? '/patient/login' : '/staff/login'))
-  const label = patient ? (nature === 'benign' ? '良性路径患者演示' : '恶性路径患者演示') : '医生工作台演示'
+  if (patient) await page.getByLabel('演示病例').selectOption(nature)
+  const label = patient ? '患者工作台演示' : '医生工作台演示'
   const entry = button(page, label)
   await scan(page, entry)
   const session = await submit(page, '/v1/demo-session', entry)
   assert.equal(session.role, patient ? 'patient' : 'clinician')
   assert.ok(session.demo && session.access_token && !session.localDemo && !session.access_token.startsWith('demo-fallback-'))
   await page.waitForURL(base + (patient ? '/patient/workspace' : '/doctor/workspace'))
-  await scan(page, heading(page, patient ? '您好，关注今天的健康' : '当前患者档案快照'))
+  await scan(page, page.locator('[data-directory="workspace"]'))
   async function get(url) {
     const response = await page.request.get(base + url, { headers: { Authorization: 'Bearer ' + session.access_token } })
     assert.equal(response.status(), 200, url + ' HTTP ' + response.status())
@@ -327,7 +329,7 @@ async function followup(doctor, patient, route) {
   assert.equal(advanced.clinical_summary, summary)
   assert.equal(advanced.birads, birads)
   await page.waitForURL(base + root + 'stage3')
-  await scan(page, heading(page, '第三阶段随访与康复'))
+  await scan(page, heading(page, '随访与康复'))
   const title = benign ? '每半年复查一次乳腺超声' : '每月症状自查并反馈'
   await page.getByLabel(title).check()
   await page.getByLabel('首次执行日期').fill(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 16))
@@ -338,7 +340,7 @@ async function followup(doctor, patient, route) {
   await panel(page, '已下发随访计划').getByText(title).waitFor()
 
   const p = patient.page
-  await visit(p, '/patient/followup', '随访打卡与康复反馈')
+  await visit(p, '/patient/followup', '症状反馈')
   const task = '.patient-checkin-card[data-task-id="' + plan.id + '"]'
   await p.locator(task).getByText(title).waitFor()
   const symptoms = '【虚构】完成本次随访 ' + nature + run
@@ -351,7 +353,7 @@ async function followup(doctor, patient, route) {
   await button(p.locator(task), '已完成').waitFor()
   await p.reload()
   await scan(p, button(p.locator(task), '已完成'))
-  await p.getByText(symptoms, { exact: true }).waitFor()
+  await p.locator('[data-directory="followup"]').getByText(symptoms, { exact: true }).waitFor()
 
   await button(page, '刷新反馈').click()
   const card = page.locator('article.bw-event').filter({ hasText: symptoms })
@@ -361,8 +363,10 @@ async function followup(doctor, patient, route) {
   const review = await submit(page, events, button(card, '保存复评'), 'POST', 201)
   assert.equal(review.kind, 'task_complete')
   assert.equal(review.detail.related_id, feedback.id)
+  await card.locator('summary').click()
   await card.getByText(conclusion, { exact: false }).waitFor()
   await page.reload()
+  await card.locator('summary').click()
   await scan(page, card.getByText(conclusion, { exact: false }))
   await p.reload()
   await scan(p, p.getByText('医生复评：' + conclusion, { exact: true }))
@@ -374,11 +378,11 @@ async function verifyFreshLogin(browser, route, saved, fields, mark) {
   const { pid, nature, root, summary, birads, workflow } = route
   const patient = await login(browser, nature)
   assert.equal(patient.pid, pid)
-  await visit(patient.page, '/patient/followup', '随访打卡与康复反馈')
+  await visit(patient.page, '/patient/followup', '症状反馈')
   await button(patient.page.locator(saved.task), '已完成').waitFor()
   await scan(patient.page, patient.page.getByText('医生复评：' + saved.conclusion, { exact: true }))
-  await visit(patient.page, '/patient/patient/' + pid + '/timeline', '诊疗时间线 · 医患共享')
-  await patient.page.getByText(saved.conclusion, { exact: true }).waitFor()
+  await visit(patient.page, '/patient/patient/' + pid + '/timeline', '诊疗时间线')
+  await patient.page.locator('[data-directory="timeline"]').getByText(saved.conclusion, { exact: true }).waitFor()
   await patient.context.close()
 
   const doctor = await login(browser)

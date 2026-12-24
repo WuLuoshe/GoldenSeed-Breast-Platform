@@ -1,3 +1,4 @@
+import asyncio
 import os
 from copy import deepcopy
 from pydantic import ValidationError
@@ -11,6 +12,7 @@ from .guardrails import classify_kb, KB_REFUSALS
 from .tools import KB_TOOL
 from . import runtime, cache, tool_loop
 from .profiles import resolve_profile
+from .next_prompts import suggest_prompts
 from ..domain import fail, record
 from ..schema_v8 import breast_clinical_profile
 from . import llm, reasoning
@@ -115,7 +117,12 @@ def compose(results, probe, patient):
 
 
 async def recheck(conn, pid, snapshot):
-    if await compute_snapshot(conn, pid) != snapshot:
+    if conn.closed:  # The optional selector released the initial read connection.
+        async with engine.connect() as fresh:
+            conn_snapshot = await compute_snapshot(fresh, pid)
+    else:
+        conn_snapshot = await compute_snapshot(conn, pid)
+    if conn_snapshot != snapshot:
         fail(409, "AGENT_SNAPSHOT_CHANGED", "查询期间档案已更新")
 
 
@@ -123,18 +130,22 @@ async def _rewrite_context(actor, profile, *, kb=False):
     if not profile:
         return {}
     hints = []
+    options = {}
     if (llm.kb_config if kb else llm.config)():
         try:
             from ..breast_memory import service as memory_service
             if not memory_service.enabled():
                 return dict(role=actor.role, workspace_tab=profile.workspace_tab, memory_hints=[])
+            prefs = await asyncio.to_thread(memory_service.preferences, actor)
+            if prefs.model_dump(exclude_defaults=True):
+                options["preferences"] = prefs
             # Match the static workspace topic without sending any patient text.
             recalled = await memory_service.recall_hints(actor, profile.prompt_focus,
                                                          workspace_tab=profile.workspace_tab, limit=3)
             hints = [h for h in recalled[:3] if isinstance(h, str) and 0 < len(h) <= 300]
         except Exception:
             pass
-    return dict(role=actor.role, workspace_tab=profile.workspace_tab, memory_hints=hints)
+    return dict(role=actor.role, workspace_tab=profile.workspace_tab, memory_hints=hints, **options)
 
 
 async def _evidence(conn, actor, person, snapshot, data, analysis, profile):
@@ -203,7 +214,8 @@ async def query(actor, data):
         if kb and kb.citations:
             answer = _append_kb(kb, patient, answer, sections, citations)
         else:
-            enhanced, fallback = await llm.rewrite(data.question, probe.facts, patient,
+            facts = llm.patient_facts(probe.facts) if patient else probe.facts
+            enhanced, fallback = await llm.rewrite(data.question, facts, patient,
                                                    **await _rewrite_context(actor, profile))
     tools = [r.name for r in results]
     if kb and kb.citations:
@@ -216,14 +228,14 @@ async def query(actor, data):
         navigation=navigation, guardrail=dict(decision="refuse" if code else "pass", code=code,
             manual_review_required=False if code else probe.facts["需人工复核"]),
         disclaimer=disclaimer(patient) + (KB_DISCLAIMER if KB_TOOL in tools else ""), generated_at=now())
-    async with engine.connect() as conn:
-        await recheck(conn, pid, snapshot)
+    final = reasoning.finish(response, data, patient, analysis, results, probe, kb)
+    final.suggested_prompts = await suggest_prompts(actor, data, final, probe, results, kb, profile)
     async with engine.begin() as conn:
+        await recheck(conn, pid, snapshot)
         await record(conn, actor, "agent_query", "patient", pid,
                      request_id=data.request_id, snapshot_id=snapshot, outcome="refused" if code else "answered",
                      mode=response.mode, tools=response.tools, source=response.source, fallback_reason=fallback,
                      refusal_code=code, citation_count=len(citations), llm_used=bool(enhanced))
-    final = reasoning.finish(response, data, patient, analysis, results, probe, kb)
     if pending and not code:
         cache.cache_set(*pending)
     return final
@@ -244,7 +256,8 @@ def compose_kb(result, patient, offset=0):
 async def _search_kb(actor, data):
     stage = runtime.Stage1Plan(tools=(KB_TOOL,), kb=True, source="explicit")
     runtime.validate_stage1_plan(stage, actor, patient_context=False)
-    return await runtime.execute_tool(KB_TOOL, None, actor, None, data.question, query_mode=data.query_mode)
+    return await runtime.execute_tool(KB_TOOL, None, actor, None, data.question,
+                                      query_mode=data.query_mode, kb_doc_ids=data.kb_doc_ids)
 
 
 def _append_kb(kb, patient, answer, sections, citations):
@@ -263,7 +276,15 @@ async def query_kb(actor, data):
     combined = data.query_mode == "combined"
     pid = snapshot = probe = enhanced = fallback = None
     results = []
-    code, analysis = reasoning.analyze_query(data, classify_kb)
+
+    def combined_guard(question):
+        kb_code = classify_kb(question)
+        if kb_code:
+            return kb_code
+        code = classify(question)
+        return None if code == "UNGROUNDED_REQUEST" else code
+
+    code, analysis = reasoning.analyze_query(data, combined_guard if combined else classify_kb)
     kb = None
     if combined:
         async with engine.connect() as conn:
@@ -302,14 +323,14 @@ async def query_kb(actor, data):
     details = dict(request_id=data.request_id, query_mode=data.query_mode, outcome="refused" if code else "answered",
                    mode=mode, tools=tools, source=response.source, fallback_reason=fallback, refusal_code=code,
                    citation_count=len(citations), kb_hit_count=hit_count, llm_used=bool(enhanced))
-    if combined:
-        async with engine.connect() as conn:
-            await recheck(conn, pid, snapshot)
-        details["snapshot_id"] = snapshot
+    final = reasoning.finish(response, data, patient, analysis, results, probe, kb)
+    final.suggested_prompts = await suggest_prompts(actor, data, final, probe, results, kb, profile)
     async with engine.begin() as conn:
+        if combined:
+            await recheck(conn, pid, snapshot)
+            details["snapshot_id"] = snapshot
         await record(conn, actor, "agent_query", "patient" if combined else "knowledge_base",
                      pid if combined else uid(), **details)
-    final = reasoning.finish(response, data, patient, analysis, results, probe, kb)
     if pending and not code:
         cache.cache_set(*pending)
     return final

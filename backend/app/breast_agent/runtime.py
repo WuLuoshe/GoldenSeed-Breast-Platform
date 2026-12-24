@@ -81,11 +81,11 @@ def validate_tool_result(name, actor, result):
     return result
 
 
-async def execute_tool(name, conn, actor, person, question, *, query_mode="kb"):
+async def execute_tool(name, conn, actor, person, question, *, query_mode="kb", kb_doc_ids=None):
     if name not in TOOL_BY_NAME or actor.role not in TOOL_BY_NAME[name].roles:
         fail(403, "AGENT_TOOL_FORBIDDEN", "当前身份无法使用该工具")
     if name == KB_TOOL:
-        result = await KB_TOOLS[name](actor, question, query_mode=query_mode)
+        result = await KB_TOOLS[name](actor, question, query_mode=query_mode, kb_doc_ids=kb_doc_ids)
     else:
         result = await TOOLS[name](conn, actor, person, question)
     return validate_tool_result(name, actor, result)

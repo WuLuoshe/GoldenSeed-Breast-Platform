@@ -39,7 +39,19 @@ async def _post(url, headers, payload):
         timeout = float(os.getenv("AGENT_LLM_TIMEOUT", "8"))
     except ValueError:
         timeout = 8.0
-    return await client.post(url, headers=headers, json=payload, timeout=timeout if timeout > 0 else 8.0)
+    if not 0 < timeout < float("inf"):
+        timeout = 8.0
+    async with asyncio.timeout(timeout):
+        async with client.stream("POST", url, headers={**headers, "Accept-Encoding": "identity"},
+                                 json=payload, timeout=timeout) as response:
+            if response.headers.get("content-encoding", "identity").lower() != "identity":
+                raise httpx.DecodingError("Unexpected compressed LLM response")
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                if len(body) + len(chunk) > 2 * 1024 * 1024:
+                    raise httpx.DecodingError("LLM response exceeds 2 MiB")
+                body.extend(chunk)
+            return httpx.Response(response.status_code, content=bytes(body))
 
 
 async def close_clients():
@@ -100,7 +112,7 @@ async def _call_structured_json(settings: tuple[str, str, str], *, system: str, 
         if not guard(answer):
             return None, "LLM_GUARDRAIL_REJECTED"
         return answer.strip(), None
-    except httpx.TimeoutException:
+    except (httpx.TimeoutException, TimeoutError):
         return None, "LLM_TIMEOUT"
     except httpx.ConnectError:
         return None, "LLM_CONNECT_ERROR"
@@ -121,6 +133,25 @@ def build_system_prompt(kind, role=None, workspace_tab=None):
     if not profile:
         return base
     return "\n".join((CORE_PERSONA, ROLE_LENS[role], profile.prompt_focus, base))
+
+
+def style_prompt(base, preferences):
+    if not preferences:
+        return base
+    styles = {
+        "warm": "语气温和亲切，像耐心的陪伴者，不作安慰性保证",
+        "direct": "直截了当，先说重点，省略寒暄",
+        "teacher": "像耐心的讲解员，分层解释证据之间的关系",
+        "short": "用尽量少的短句概括",
+        "full": "分段展开已有依据和不确定之处",
+        "plain": "优先用日常用语解释术语",
+        "steps": "按事项分行，使用短句",
+        "evidence": "先交代记录依据再概括",
+        "polite": "称呼对方为您",
+    }
+    keys = [preferences.tone, preferences.length, *preferences.habits]
+    return base + "\n仅调整表达，保留全部安全限制、事实和输出格式：" + "；".join(
+        styles[key] for key in keys if key in styles)
 
 
 def _user(memory_hints, **fields):
@@ -155,11 +186,19 @@ async def choose_next_tool(role, workspace_tab, gap_flags, allowed_tools):
         return None
 
 
-async def rewrite(question, facts, patient, role=None, workspace_tab=None, memory_hints=()):
+def patient_facts(facts):
+    return {key: facts.get(key) for key in ("需人工复核", "档案已建立", "已有随访计划", "医生说明摘要")}
+
+
+async def rewrite(question, facts, patient, role=None, workspace_tab=None, memory_hints=(), preferences=None):
     settings = config()
     if not settings:
         return None, None
-    return await _call_structured_json(settings, system=build_system_prompt("patient", role, workspace_tab),
+    if patient:
+        # Preserve the provider schema without forwarding clinical fields.
+        facts = patient_facts(facts)
+        facts.update({"病变性质": None, "管理阶段": None, "医生说明标题": None})
+    return await _call_structured_json(settings, system=style_prompt(build_system_prompt("patient", role, workspace_tab), preferences),
         user=_user(memory_hints, question=question, evidence=facts), max_tokens=500, max_chars=600,
         guard=lambda answer: not any(h in answer for h in memory_hints) and safe_answer(answer, facts, patient))
 
@@ -169,7 +208,7 @@ def kb_config():
         return config()
 
 
-async def rewrite_kb(question, hits, patient, role=None, workspace_tab=None, memory_hints=()):
+async def rewrite_kb(question, hits, patient, role=None, workspace_tab=None, memory_hints=(), preferences=None):
     from .guardrails import safe_kb_answer
 
     settings = kb_config()
@@ -177,6 +216,6 @@ async def rewrite_kb(question, hits, patient, role=None, workspace_tab=None, mem
         return None, None
     excerpts = [dict(ref=f"k{i}", title=h.title, locator=h.locator, text=h.snippet[:600])
                 for i, h in enumerate(hits, 1)]
-    return await _call_structured_json(settings, system=build_system_prompt("kb", role, workspace_tab),
+    return await _call_structured_json(settings, system=style_prompt(build_system_prompt("kb", role, workspace_tab), preferences),
         user=_user(memory_hints, question=question, excerpts=excerpts), max_tokens=400, max_chars=500,
         guard=lambda answer: not any(h in answer for h in memory_hints) and safe_kb_answer(answer, hits, patient))

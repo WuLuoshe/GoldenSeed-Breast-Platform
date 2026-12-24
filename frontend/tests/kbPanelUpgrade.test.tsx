@@ -79,7 +79,37 @@ it('continues sequential uploads after PHI rejection and summarizes partial succ
   })
   const files = ['a.txt', 'b.txt', 'c.txt'].map(name => new File(['a'], name))
   expect(await uploadKbFiles(files, { scope: 'public', tags: [], confirm_no_phi: true })).toEqual({
-    success: 2, notice: '成功 2 份，失败 1 份（资料疑似包含个人隐私信息，请脱敏后再导入）'
+    success: 2, notice: '成功 2 份，失败 1 份（b.txt：资料疑似包含个人隐私信息，请脱敏后再导入）'
   })
   expect(peak).toBe(1)
+})
+
+it('stops the batch when the account changes during file reading', async () => {
+  const request = mockApi()
+  vi.stubGlobal('FileReader', class {
+    result = 'data:text/plain;base64,YQ=='
+    onload = () => {}
+    readAsDataURL() {
+      vi.stubGlobal('sessionStorage', { getItem: () => JSON.stringify({ access_token: 'new' }) })
+      this.onload()
+    }
+  })
+  const result = await uploadKbFiles(['a.txt', 'b.txt'].map(name => new File(['a'], name)),
+    { scope: 'public', tags: [], confirm_no_phi: true })
+  expect(request).not.toHaveBeenCalled()
+  expect(result.success).toBe(0)
+  expect(result.notice).toContain('b.txt：未上传')
+})
+
+it('preserves a new login after an old 401 and retains non-JSON error status', async () => {
+  const request = mockApi()
+  const removeItem = vi.fn()
+  request.mockImplementationOnce(async () => {
+    vi.stubGlobal('sessionStorage', { getItem: () => JSON.stringify({ access_token: 'new' }), removeItem })
+    return new Response('expired', { status: 401 })
+  })
+  await expect(fetchKbDocuments({})).rejects.toMatchObject({ status: 401 })
+  expect(removeItem).not.toHaveBeenCalled()
+  request.mockResolvedValueOnce(new Response('too large', { status: 413 }))
+  await expect(fetchKbDocuments({})).rejects.toMatchObject({ status: 413 })
 })

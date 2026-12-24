@@ -8,21 +8,24 @@ import re
 from ..breast_text import normalize, tokenize
 from collections import Counter
 from dataclasses import dataclass
-from typing import Protocol
+from . import embeddings
+from .embeddings import EmbeddingProvider
 
 from . import contracts as C
 from .parsers import safe_source_url
 from .contracts import KbSearchHit as SearchHit
 
 
-class EmbeddingProvider(Protocol):
-    model_id: str
-    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...
-    def embed_query(self, text: str) -> list[float]: ...
-
-
 def get_embedding_provider() -> EmbeddingProvider | None:
-    return None
+    return embeddings.get_embedding_provider()
+
+
+def _hit_fields(chunk):
+    row = dict(chunk)
+    row.pop("embedding", None)
+    row.pop("embedding_model", None)
+    row["source_url"] = safe_source_url(row.get("source_url"))
+    return row
 
 
 @dataclass
@@ -93,8 +96,7 @@ def hybrid_search(chunks, query, limit=5):
     order = sorted(scores, key=lambda i: (-fused[i], -scores[i][0], -scores[i][1], chunks[i]["chunk_id"]))
     hits = []
     for i in order[:limit]:
-        row = dict(chunks[i])
-        row["source_url"] = safe_source_url(row.get("source_url"))
+        row = _hit_fields(chunks[i])
         body = row.pop("text")
         hits.append(SearchHit(**row, snippet=snippet(body, query), score=round(fused[i], 6)))
     return hits
@@ -133,6 +135,9 @@ class CorpusIndex:
     titles: list
     locators: list
     compact: list
+    embedding_model: str | None
+    dense: np.ndarray | None
+    mask: np.ndarray | None
 
 
 def _tokens(text):
@@ -152,7 +157,30 @@ def _cosines(query, idf, vectors):
         yield float(np.array([d.get(t, 0.) for t in q]) @ vec)
 
 
-def build_index(chunks):
+def _dense_index(chunks, model):
+    if not model:
+        return None, None
+    valid = {}
+    for i, row in enumerate(chunks):
+        if row.get("embedding_model") != model:
+            continue
+        try:
+            valid[i] = embeddings.normalize(embeddings.unpack(row.get("embedding")))
+        except (TypeError, ValueError, OverflowError):
+            continue
+    if not valid:
+        return None, None
+    dimension = Counter(v.size for v in valid.values()).most_common(1)[0][0]
+    matrix = np.zeros((len(chunks), dimension), dtype=np.float32)
+    mask = np.zeros(len(chunks), dtype=bool)
+    for i, vector in valid.items():
+        if vector.size == dimension:
+            matrix[i] = vector
+            mask[i] = True
+    return matrix, mask
+
+
+def build_index(chunks, embedding_model=None):
     raw = [r["title"]+"\n"+r["text"] for r in chunks]
     docs = [expand_synonyms(d) for d in raw]
     n = len(docs)
@@ -166,18 +194,20 @@ def build_index(chunks):
         [1.5*(.25+.75*f.total()/avg) for f in freqs], idf, [_unit(row, idf) for row in counts],
         [_tokens(d) for d in docs], [set(tokenize(normalize_model_text(d))) for d in raw],
         [active_groups(d) for d in raw], [_tokens(expand_synonyms(r["title"])) for r in chunks],
-        [_tokens(expand_synonyms(r["locator"])) for r in chunks], [compact_text(d) for d in docs])
+        [_tokens(expand_synonyms(r["locator"])) for r in chunks], [compact_text(d) for d in docs],
+        embedding_model, *_dense_index(chunks, embedding_model))
 
 
 def enhanced_search(chunks, query, limit):
     return enhanced_search_indexed(build_index(chunks), query, limit)
 
 
-def enhanced_search_indexed(index, query, limit):
+def enhanced_search_indexed(index, query, limit, query_vector=None, embedding_model=None,
+                            min_similarity=None):
     chunks, docs, n, df = index.chunks, index.docs, index.n, index.df
     q = expand_synonyms(query)
     terms = set(tokenize(q))
-    if not terms or not chunks:
+    if not chunks or (not terms and query_vector is None):
         return []
     bm = []
     for f, penalty in zip(index.freqs, index.penalties):
@@ -207,10 +237,26 @@ def enhanced_search_indexed(index, query, limit):
         rerank = .35*overlap(index.titles[i])+.25*overlap(index.locators[i])+.25*coverage+.15*phrase
         score = min(1., .50*bm[i]/scale+.15*jac+.25*cosine+.10*rerank)
         ranked.append((-score,-bm[i]/scale,-cosine,row["chunk_id"],i))
+    if (index.dense is not None and index.embedding_model == embedding_model
+            and query_vector is not None and os.getenv("AGENT_KB_RETRIEVER_MODE") != "basic"):
+        try:
+            vector = embeddings.normalize(query_vector)
+        except (ValueError, TypeError, OverflowError):
+            vector = None
+        if vector is not None and vector.size == index.dense.shape[1]:
+            threshold = embeddings.min_similarity() if min_similarity is None else min_similarity
+            lexical = {i: -neg for neg, _, _, _, i in ranked}
+            ranked = []
+            for i, similarity in enumerate(index.dense @ vector):
+                cosine = float(similarity)
+                if i not in lexical and not (index.mask[i] and cosine >= threshold):
+                    continue
+                score = lexical.get(i, 0.)
+                fused = .65 * score + .35 * min(1., max(0., cosine))
+                ranked.append((-fused, -score, -cosine, chunks[i]["chunk_id"], i))
     hits = []
     for neg, _, _, _, i in sorted(ranked)[:limit]:
-        row = dict(chunks[i])
-        row["source_url"] = safe_source_url(row.get("source_url"))
+        row = _hit_fields(chunks[i])
         body = row.pop("text")
         hits.append(SearchHit(**row,snippet=snippet(body,q),score=round(-neg,6),match_score=round(-neg,6)))
     return hits
@@ -243,7 +289,7 @@ def put_cached_index(key, index):
             _indexes.move_to_end(key)
             return _indexes[key]
         for old in list(_indexes):
-            if old[:2] == key[:2]:
+            if old[:-1] == key[:-1]:
                 del _indexes[old]
                 _stats["evictions"] += 1
         _indexes[key] = index

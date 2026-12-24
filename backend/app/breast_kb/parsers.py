@@ -16,6 +16,7 @@ from urllib.parse import urlsplit, urljoin, quote
 from xml.etree import ElementTree as ET
 
 from ..domain import Problem, fail
+from .phi_guard import scan_url_phi
 from .contracts import KB_MAX_FILE_BYTES, KB_MAX_TEXT_CHARS
 
 
@@ -71,12 +72,31 @@ def sections(lines):
     return blocks
 
 
+def _link_text(line):
+    parts = []
+    start = cursor = 0
+    while (left := line.find("[", cursor)) >= 0:
+        right = line.find("]", left + 1)
+        if right < 0:
+            break
+        cursor = right + 1
+        if not line.startswith("(", cursor):
+            continue
+        end = line.find(")", cursor + 1)
+        if end < 0:
+            break
+        prefix = left - 1 if left > start and line[left - 1] == "!" else left
+        parts.extend((line[start:prefix], line[left + 1:right]))
+        start = cursor = end + 1
+    return "".join(parts) + line[start:]
+
+
 def markdown(text):
     for line in clean(text).splitlines():
         if line.strip().startswith((chr(96)*3, "~~~")):
             continue
         heading = re.match(r"^#{1,6}\s+", line)
-        line = re.sub(r"!?\[([^]]*)\]\([^)]*\)", r"\1", line[heading.end():] if heading else line)
+        line = _link_text(line[heading.end():] if heading else line)
         yield bool(heading), re.sub(r"\*+|__|~~|\x60", "", line)
 
 
@@ -100,18 +120,26 @@ def docx(data):
         fail(422, "KB_PARSE_FAILED", "不支持该 XML 格式")
     root = ET.fromstring(xml)
     lines = []
+    length = 0
     for para in root.iterfind(".//{*}p"):
         if len(lines) >= 5000:
             fail(413, "KB_CONTENT_TOO_LARGE", "段落过多")
         style = para.find("./{*}pPr/{*}pStyle")
         heading = style is not None and any(v.startswith(("Heading", "标题")) for v in style.attrib.values())
         parts = []
-        for el in para.iter():
+        pending = list(reversed(para))
+        while pending:
+            el = pending.pop()
             tag = el.tag.split("}")[-1]
-            if tag == "t":
-                parts.append(el.text or "")
-            elif tag in ("tab", "br"):
-                parts.append("\t" if tag == "tab" else "\n")
+            if tag == "p":
+                continue  # Nested paragraphs are processed separately.
+            pending.extend(reversed(el))
+            if tag in ("t", "tab", "br"):
+                part = (el.text or "") if tag == "t" else ("\t" if tag == "tab" else "\n")
+                length += len(part)
+                if length > KB_MAX_TEXT_CHARS:
+                    fail(413, "KB_CONTENT_TOO_LARGE", "正文过长")
+                parts.append(part)
         lines.append((heading, "".join(parts)))
     return sections(lines)
 
@@ -188,6 +216,8 @@ def _validate_url(url):
     if (not expected or u.username is not None or port not in (None, expected) or "%" in host
             or host == "localhost" or host.endswith((".localhost", ".local", ".internal"))):
         fail(400, "KB_URL_BLOCKED", "仅允许公开网页")
+    scan_url_phi(u.path)
+    scan_url_phi(u.query)
     return u, host, expected
 
 
@@ -217,12 +247,10 @@ REDIRECTS = {301, 302, 303, 307, 308}
 
 def _request_once(u, host, port, ip, deadline):
     conn = http.client.HTTPConnection(host, port, timeout=remaining(deadline))
-    timer = None
+    timer = sock = None
     try:
         conn.sock = socket.create_connection((ip, port), timeout=remaining(deadline))
-        if u.scheme == "https":
-            conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=host)
-        # Interrupt trickle reads even when every individual recv succeeds.
+        # Only the raw TCP socket supports dup. Keep it for deadline cancellation.
         sock = conn.sock.dup()
 
         def abort():
@@ -233,6 +261,8 @@ def _request_once(u, host, port, ip, deadline):
 
         timer = threading.Timer(remaining(deadline), abort)
         timer.start()
+        if u.scheme == "https":
+            conn.sock = ssl.create_default_context().wrap_socket(conn.sock, server_hostname=host)
         conn.sock.settimeout(remaining(deadline))
         path = quote(u.path or "/", safe="/%:@!$&'()*+,;=-._~")
         if u.query:
@@ -247,12 +277,17 @@ def _request_once(u, host, port, ip, deadline):
             headers = response.headers
             if response.status in REDIRECTS or not 200 <= response.status < 300:
                 return response.status, headers, b""
-            if int(headers.get("Content-Length", "0")) > KB_MAX_FILE_BYTES:
+            declared = 0 if response.chunked else int(headers.get("Content-Length", "0"))
+            if declared > KB_MAX_FILE_BYTES:
                 fail(413, "KB_URL_TOO_LARGE", "网页过大")
-            return response.status, headers, response.read(KB_MAX_FILE_BYTES+1)
+            raw = response.read(KB_MAX_FILE_BYTES+1)
+            if len(raw) < declared:
+                fail(422, "KB_URL_FETCH_FAILED", "网页响应不完整")
+            return response.status, headers, raw
     finally:
         if timer:
             timer.cancel()
+        if sock is not None:
             sock.close()
         conn.close()
 

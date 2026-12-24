@@ -1,16 +1,15 @@
 import { chartColor } from '../../components/chartColors'
 import { Segments } from '../../components/DistributionChart'
 import { doctorStats, distribution } from '../../services/workspaceStats'
-import { useDirectoryActivation } from '../../hooks/useDirectoryActivation'
+import { useState } from 'react'
 import { followupStatus } from '../../services/followupModel'
 import { DoctorDesk } from './DoctorDesk'
-import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowClockwise, ArrowRight, MagnifyingGlass, ChatsCircle, FileText, Stethoscope, Heartbeat } from '@phosphor-icons/react'
 import { Panel, Empty } from '../../components/patient/PatientUi'
 import { useRoleWorkflow } from '../../layouts/WorkflowLayout'
 import { natureLabels, stageLabels } from '../../services/breastApi'
-import { doctorPending, loadDoctorRecord } from '../../services/doctorWorklist'
+import { doctorPending, hasDocuments } from '../../services/doctorWorklist'
 import type { DoctorRecord } from '../../services/doctorWorklist'
 import { doctorTabs, patientDisplayName, roles } from '../../layouts/workflowConfig'
 import { CopilotVisibilitySwitch } from '../../components/agent/CopilotVisibility'
@@ -51,13 +50,9 @@ const descriptions: Partial<Record<Mode, string>> = {
   account: '管理当前登录会话与个人工作入口。'
 }
 export default function DoctorHub({ mode }: { mode: Mode }) {
-  const { patients, refreshPatients, logout, session } = useRoleWorkflow()
-  const [loaded, setRecords] = useState<DoctorRecord[]>([])
-  const [failed, setFailed] = useState<string[]>([])
-  const [loading, setLoading] = useState(mode!=='account')
-  const [showTasks,setShowTasks] = useState(false)
-  const [revision, setRevision] = useState(0)
-  useDirectoryActivation(() => setRevision(n=>n+1))
+  const { patients, refreshPatients, logout, session, doctorRecords } = useRoleWorkflow()
+  const { records, failed, loading } = doctorRecords
+  const [showTasks, setShowTasks] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
   // Keep search terms out of URLs while supporting browser Back.
@@ -65,38 +60,13 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   const filter: string = location.state?.filter ?? 'all'
   const searchWith = (query: string, filter: string) =>
     navigate(location.pathname, { replace: true, state: { query, filter } })
-  useEffect(() => {
-    if (mode === 'account') return
-    let current = true
-    setLoading(true)
-    // Retained sections must keep their height during background refresh.
-    // Clearing rows here makes the next section jump under the viewport and
-    // can oscillate the active route as each section refreshes on activation.
-    setRecords(previous => previous.filter(row => patients.some(patient => patient.id === row.id)))
-    setFailed([])
-    void (async () => {
-      const good: DoctorRecord[] = [], bad: string[] = []
-      // Bound requests and discard old results after navigation or account changes.
-      for (let offset = 0; offset < patients.length; offset += 4) {
-        const batch = patients.slice(offset, offset + 4)
-        const responses = await Promise.allSettled(batch.map(p => loadDoctorRecord(p.id)))
-        if (!current) return
-        responses.forEach((response, i) => response.status === 'fulfilled'
-          ? good.push({ id: batch[i].id, record: response.value }) : bad.push(batch[i].id))
-      }
-      if (current) { setRecords(good); setFailed(bad); setLoading(false) }
-    })()
-    return () => { current = false }
-  }, [patients, revision, mode])
-  const allowed = new Set(patients.map(p=>p.id))
-  const records = loaded.filter(r=>allowed.has(r.id))
   const title = doctorTabs.find(t => t.path === mode)?.label || '医生工作台'
   const href = (id: string, page: string) => `/doctor/patient/${id}/${page}`
   const searched = records.filter(({ id, record: w }) => {
     const pending = doctorPending(w)
     const match = [patientDisplayName(w.patient), id, w.patient.age, natureLabels[w.profile.lesion_nature], w.patient.attending_doctor].join(' ').toLowerCase().includes(query.trim().toLowerCase())
     const status = filter === 'all' || filter === w.profile.lesion_nature ||
-      filter === 'docs' && w.events.some(e=>e.kind==='document') ||
+      filter === 'docs' && hasDocuments(w) ||
       filter === 'past' && followupStatus(w.events).past.length > 0 ||
       filter === 'pending_feedback' && pending.feedback.length > 0 || filter === 'awaiting_reply' && Boolean(pending.awaitingReply)
     return match && status
@@ -128,7 +98,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     feedback: records.reduce((n, r) => n + doctorPending(r.record).feedback.length, 0),
     reply: records.filter(r => doctorPending(r.record).awaitingReply).length,
     pending: records.filter(r => r.record.profile.lesion_nature === 'pending').length,
-    docs: records.reduce((n,r) => n + r.record.events.filter(e => e.kind === 'document').length, 0)
+    docs: records.filter(row => hasDocuments(row.record)).length
   }
   const search = (
       <div className="record-search">
@@ -144,7 +114,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
   )
   const overview = mode === 'workspace' || mode === 'account'
   const refreshButton = <button className="button button-secondary" disabled={loading} onClick={async () => {
-      if (await refreshPatients()) setRevision(n => n + 1)
+      await refreshPatients()
     }}><ArrowClockwise />{loading ? '正在刷新…' : '刷新工作列表'}</button>
   const greeting = <div className={overview ? 'doctor-hub-heading' : 'dd-tools'}>
     {overview ? <div><h1>{title}</h1><p>{descriptions[mode]}</p></div> : search}
@@ -176,7 +146,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     {!!failed.length && <p role="alert" className="pt-error">{failed.length} 份档案读取失败，以下结果不完整。请刷新重试。失败档案 {failed.map(id => id.slice(0,8)).join('、')}</p>}
     {mode === 'workspace' && <div className="doctor-hub-kpis">
       {[['待复评反馈', counts.feedback, Heartbeat, 'followup', 'pending_feedback'], ['待回复患者', counts.reply, ChatsCircle, 'messages', 'awaiting_reply'],
-        ['诊断待明确', counts.pending, Stethoscope, 'screening', 'pending'], ['已上传资料', counts.docs, FileText, 'patients', 'docs']].map(([label, count, Icon, target, preset]) => {
+        ['诊断待明确', counts.pending, Stethoscope, 'screening', 'pending'], ['已上传资料的患者', counts.docs, FileText, 'patients', 'docs']].map(([label, count, Icon, target, preset]) => {
           const Symbol = Icon as typeof Heartbeat
           return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{noData ? '—' : count as number}</strong></Link>
         })}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
 import { ChatCircleText, Minus, PaperPlaneRight, X } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
@@ -11,7 +11,7 @@ import {
 } from './agentModel'
 import type { PanelBox, ResizeDir } from './agentModel'
 import type { AgentResponse, AgentStatus, QueryMode, Scope, Turn } from './agentModel'
-import { MemoryPanel } from './MemoryPanel'
+import { PreferencesPanel } from './PreferencesPanel'
 import { fetchMemoryStatus, sendFeedback } from '../../services/memoryApi'
 import type { MemoryStatus } from '../../services/memoryApi'
 import { KbPanel } from './KbPanel'
@@ -270,10 +270,18 @@ type ViewProps = Scope & {
   onMinimize?: () => void
 }
 
+function suggestions(r?: AgentResponse) {
+  if (!r || r.mode === 'refusal' || r.guardrail.decision === 'refuse') return []
+  return Array.isArray(r.suggested_prompts)
+    ? [...new Set(r.suggested_prompts.filter(q => typeof q === 'string' && q.trim() && q.length <= 1000))].slice(0, 3)
+    : []
+}
+
 function Answer({ response: r, view, rating, rate }: {
   response: AgentResponse; view: ViewProps; rating?: Rating; rate: (signal: 'helpful' | 'needs_review') => void
 }) {
   const refused = r.mode === 'refusal' || r.guardrail.decision === 'refuse'
+  const prompts = suggestions(r)
   function link(key: string, tab: string | undefined, label: string, title?: string) {
     const path = tab && resolveNavigation(view.role, view.patientId, tab)
     return path
@@ -319,6 +327,13 @@ function Answer({ response: r, view, rating, rate }: {
         })}
         {r.navigation.map(n => link(n.tab, n.tab, n.label + ' →', n.reason || undefined))}
       </div>
+      {prompts.length > 0 && <div className="bc-copilot-suggestions" role="group" aria-label="猜你想问">
+        <b>猜你想问</b>
+        {prompts.map(q => <button type="button" key={q} disabled={view.busy} onClick={() => {
+          view.onDraft(q)
+          if (view.input && typeof view.input !== 'function') view.input.current?.focus()
+        }}>{q}</button>)}
+      </div>}
       {view.memory?.enabled === true && <div className="bc-feedback">
         <button disabled={rating === 'pending' || rating === 'sent'} onClick={() => rate('helpful')}>有帮助</button>
         <button disabled={rating === 'pending' || rating === 'sent'} onClick={() => rate('needs_review')}>需核对</button>
@@ -338,7 +353,7 @@ export function CareCopilotView(v: ViewProps) {
   const label = workspaceLabel(v.role, v.workspaceTab)
   const memoryEnabled = v.memory?.enabled === true
   const kbEnabled = v.status?.kb_enabled === true
-  const tabs = { chat: '问答', kb: '知识库', memory: '记忆' } as const
+  const tabs = { chat: '问答', kb: '知识库', memory: '人设与记忆' } as const
   const active = (view === 'kb' && !kbEnabled) || (view === 'memory' && !memoryEnabled) ? 'chat' : view
   async function rate(turn: ChatTurn, signal: 'helpful' | 'needs_review') {
     if (!turn.response) return
@@ -355,6 +370,8 @@ export function CareCopilotView(v: ViewProps) {
   const mode = kbEnabled ? v.mode ?? (v.patientId ? 'patient' : 'kb') : 'patient'
   const reason = v.localDemo ? demoMessage : !v.patientId && mode !== 'kb' ? patientMessage : v.status?.enabled === false ? unavailable : ''
   const disabled = Boolean(reason || v.busy)
+  const completion = !disabled && !v.draft && !v.error && !v.retry
+    ? suggestions(v.turns.at(-1)?.response)[0] : undefined
   const review = v.status?.review_status
   return <>
     {!v.hidden && <button className="bc-copilot-launcher" ref={drag.attach} aria-label="打开乳护智伴" aria-expanded={v.open}
@@ -390,7 +407,7 @@ export function CareCopilotView(v: ViewProps) {
             <button key={key} role="tab" className="bc-copilot-tab"
               aria-selected={active === key} onClick={() => setView(key)}>{tabs[key]}</button>)}
         </div>}
-        {active === 'memory' && v.memory ? <MemoryPanel role={v.role} status={v.memory}/> :
+        {active === 'memory' && v.memory ? <PreferencesPanel role={v.role} status={v.memory}/> :
           active === 'kb' ? <KbPanel role={v.role} localDemo={v.localDemo} onChanged={v.onKbChanged}/> : <>
         {kbEnabled && <div className="bc-copilot-modes" role="group" aria-label="问答范围">
           {(['patient', 'kb', 'combined'] as const).map((value, i) => <button key={value}
@@ -422,9 +439,15 @@ export function CareCopilotView(v: ViewProps) {
         </div>
         <div className="bc-copilot-compose">
           {v.busy && <div role="status">{mode === 'patient' ? '正在核对已保存记录…' : '正在检索依据…'}</div>}
-          <textarea ref={v.input} aria-label="向乳护智伴提问" placeholder={mode === 'patient' ? '询问已保存的记录' : mode === 'combined' ? '联合档案与知识库提问' : '向知识库提问'} rows={2}
+          <textarea ref={v.input} aria-label="向乳护智伴提问" placeholder={completion ? '按 Tab 填入第一条推荐问题' : mode === 'patient' ? '询问已保存的记录' : mode === 'combined' ? '联合档案与知识库提问' : '向知识库提问'} rows={2}
             disabled={disabled} maxLength={1000} value={v.draft} onChange={e => v.onDraft(e.target.value)}
             onKeyDown={e => {
+              if (completion && e.key === 'Tab' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey &&
+                !e.nativeEvent.isComposing && !e.currentTarget.value && !e.repeat) {
+                e.preventDefault()
+                v.onDraft(completion)
+                return
+              }
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
                 v.onSend(v.draft)
@@ -451,7 +474,7 @@ export default function CareCopilot(scope: Scope) {
 function ScopedCopilot(scope: Scope) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [activated, setActivated] = useState(false)
+  const [activation, setActivation] = useState(0)
   const [mobile, setMobile] = useState(false)
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState('')
@@ -475,7 +498,7 @@ function ScopedCopilot(scope: Scope) {
 
   function openTab(value: PanelTab) {
     setTab(previous => ({ value, seq: previous.seq + 1 }))
-    setActivated(true)
+    if (!status && !busy) setActivation(value => value + 1)
     setOpen(true)
   }
 
@@ -487,7 +510,7 @@ function ScopedCopilot(scope: Scope) {
     'divider',
     { label: '问答 · 循证提问', onSelect: () => openTab('chat') },
     { label: '知识库', onSelect: () => openTab('kb') },
-    { label: '记忆', onSelect: () => openTab('memory') },
+    { label: '人设与记忆', onSelect: () => openTab('memory') },
     'divider',
     { label: '恢复默认位置', onSelect: () => setResetSeq(n => n + 1) },
     { label: '隐藏悬浮图标', hint: '设置可恢复', onSelect: () => setCopilotHidden(true) },
@@ -497,6 +520,17 @@ function ScopedCopilot(scope: Scope) {
 
   const [selected, setSelected] = useState<QueryMode>(() => initialMode(scope))
   const mode = status?.kb_enabled === true ? selected : 'patient'
+
+  // Keep the drawer open during continuous navigation, but discard the old workspace context.
+  useLayoutEffect(() => {
+    sequence.current++
+    setTurns([])
+    setDraft('')
+    setRetry('')
+    setError('')
+    setBusy(false)
+    setSelected(initialMode(scope))
+  }, [scope.workspaceTab])
 
   function dismiss() {
     setOpen(false)
@@ -509,7 +543,7 @@ function ScopedCopilot(scope: Scope) {
     const resize = () => setMobile(media.matches)
     resize()
     function keydown(e: KeyboardEvent) {
-      if (e.isComposing) return
+      if (e.defaultPrevented || e.isComposing) return
       handleEscape(e.key, dismiss)
       if (!media.matches || e.key !== 'Tab') return
       const controls = close.current?.closest('aside')?.querySelectorAll<HTMLElement>(
@@ -557,7 +591,7 @@ function ScopedCopilot(scope: Scope) {
   }
 
   useEffect(() => {
-    if (!activated || localDemo) return
+    if (!activation || localDemo) return
     const id = ++sequence.current
     setBusy(true)
     setError('')
@@ -568,7 +602,7 @@ function ScopedCopilot(scope: Scope) {
       if (isCurrent(sequence, id)) setBusy(false)
     })
     return () => { sequence.current++ }
-  }, [activated, localDemo, patientId])
+  }, [activation, localDemo, patientId, scope.workspaceTab])
 
   async function send(value: string) {
     const question = value.trim()
@@ -594,9 +628,11 @@ function ScopedCopilot(scope: Scope) {
       if (!isCurrent(sequence, id)) return
       const e = failure as Error & { status?: number; code?: string }
       setError(e.message)
+      setTurns(previous => previous.at(-1)?.response ? previous : previous.slice(0, -1))
+      setDraft(question)
       setRetry(question)
       if (!kbOnly && staleSnapshot(e)) {
-        setStatus(undefined)
+        setStatus(previous => previous && { ...previous, snapshot_id: null })
         try { await refresh(id) } catch {
           if (isCurrent(sequence, id)) setError(e.message + '。' + unavailable)
         }
@@ -621,7 +657,7 @@ function ScopedCopilot(scope: Scope) {
     onKbChanged={() => { void refresh(sequence.current).catch(() => undefined) }}
     onDraft={setDraft} onSend={send} onToggle={() => {
       if (open) return dismiss()
-      setActivated(true)
+      if (!status && !busy) setActivation(value => value + 1)
       setOpen(true)
     }}
     onNavigate={path => { navigate(path); if (mobile) dismiss() }}/>

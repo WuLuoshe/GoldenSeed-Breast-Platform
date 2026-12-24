@@ -25,6 +25,20 @@ CREATE TABLE IF NOT EXISTS memory_feedback(
 """
 
 
+def recent_experiences(db, bank):
+    return db.execute("""SELECT * FROM (
+        SELECT * FROM memory_items WHERE bank_id=? AND status='active' AND kind='experience'
+        ORDER BY created_at DESC, id LIMIT 200
+    ) ORDER BY id""", (bank,)).fetchall()
+
+
+def invalidate_models(db, bank, key, stamp):
+    db.execute("""UPDATE memory_items SET status='superseded', updated_at=?, source_fingerprint=NULL
+                  WHERE bank_id=? AND kind='mental_model' AND status='active'
+                  AND EXISTS (SELECT 1 FROM json_each(provenance_ids) WHERE value=?)""",
+               (stamp, bank, key))
+
+
 def db_path():
     path = Path(os.getenv("AGENT_MEMORY_PATH") or
                 Path(os.getenv("RUNTIME_DIR", "runtime")) / "agent_memory.db").resolve()
@@ -45,6 +59,7 @@ def connection(write=False, initialize=False):
         db.execute("PRAGMA busy_timeout=5000")
         version = db.execute("PRAGMA user_version").fetchone()[0]
         tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        tables.discard("communication_preferences")
         if tables - _TABLES or version not in (0, 1) or (version == 1 and tables != _TABLES):
             raise OSError("Unexpected memory database")
         if write or initialize:

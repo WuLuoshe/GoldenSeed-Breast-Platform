@@ -37,17 +37,26 @@ export const addKbUrl = (body: Create & { url: string }) => call<KbDocument>('/d
 export const searchKb = (body: { query: string; scopes?: KbScope[]; limit?: number }) =>
   call<KbSearchResult>('/search', 'POST', body)
 
-export async function uploadKbFiles(files: File[], base: Create) {
+export async function uploadKbFiles(files: File[], base: Create, signal?: AbortSignal) {
+  const token = readBreastSession()?.access_token
+  const active = () => !signal?.aborted && token && token === readBreastSession()?.access_token
   const failures: string[] = []
   for (const file of files) {
     try {
-      await addKbFile({ ...base, filename: file.name, content_base64: await fileBase64(file) })
+      if (!active()) throw new Error('上传已中止，请重新确认登录身份')
+      const content_base64 = await fileBase64(file)
+      if (!active()) throw new Error('上传已中止，请重新确认登录身份')
+      await addKbFile({ ...base, filename: file.name, content_base64 })
     } catch (error) {
-      failures.push((error as Error).message)
+      failures.push(file.name + '：' + (error as Error).message)
+      if (!active() || (error as { status?: number }).status === 401) {
+        for (const rest of files.slice(files.indexOf(file) + 1)) failures.push(rest.name + '：未上传')
+        break
+      }
     }
   }
   const success = files.length - failures.length
-  const reason = failures.length ? '（' + [...new Set(failures)].slice(0, 2).join('、') + '）' : ''
+  const reason = failures.length ? '（' + failures.join('、') + '）' : ''
   return { success, notice: `成功 ${success} 份，失败 ${failures.length} 份${reason}` }
 }
 

@@ -3,6 +3,10 @@ import { cancelledPlanIds } from './followupModel'
 import type { Workflow, WorkflowEvent } from './breastApi'
 
 export type DoctorRecord = { id: string; record: Workflow }
+export function hasDocuments(record: Workflow) {
+  return record.events.some(event => event.kind === 'document')
+}
+
 export function doctorPending(record: Workflow) {
   const reviews = new Set(record.events.filter(e => e.kind === 'task_complete').map(e => e.detail.related_id))
   const cancelled = cancelledPlanIds(record.events)

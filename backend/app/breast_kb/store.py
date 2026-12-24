@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS kb_chunks (
   locator TEXT NOT NULL,
   text TEXT NOT NULL,
   char_start INTEGER, char_end INTEGER,
-  embedding BLOB, embedding_model TEXT,   -- nullable; reserved for pluggable provider
+  embedding BLOB, embedding_model TEXT,   -- nullable; populated by explicit reindex
   UNIQUE (doc_id, ordinal)
 );
 CREATE INDEX IF NOT EXISTS ix_kb_documents_scope_created ON kb_documents(scope, created_at DESC);
@@ -127,6 +127,7 @@ def update_document(doc_id, prepare):
         if not found:
             fail(404, "NOT_FOUND", "资料不存在")
         doc = found[0]
+        previous_title = doc["title"]
         chunks = prepare(doc)
         if db.execute("""SELECT 1 FROM kb_documents
                          WHERE scope=:scope AND content_sha256=:content_sha256 AND id<>:id""", doc).fetchone():
@@ -136,6 +137,8 @@ def update_document(doc_id, prepare):
             if db.execute("SELECT count(*) FROM kb_chunks").fetchone()[0] + len(chunks) > C.KB_MAX_TOTAL_CHUNKS:
                 fail(409, "KB_LIMIT_EXCEEDED", "知识库容量已满")
             _insert_chunks(db, doc, chunks)
+        elif previous_title != doc["title"]:
+            db.execute("UPDATE kb_chunks SET embedding=NULL, embedding_model=NULL WHERE doc_id=?", (doc["id"],))
         db.execute("""UPDATE kb_documents SET title=:title, scope=:scope, tags=:tags,
                       content_sha256=:content_sha256, chunk_count=:chunk_count,
                       char_count=:char_count, byte_size=:byte_size WHERE id=:id""",
@@ -179,6 +182,17 @@ def get_document(doc_id, scopes):
         return found[0] if found else None
 
 
+def get_document_with_chunks(doc_id, scopes, limit=5):
+    with connection() as db:
+        args = [str(doc_id), *scopes]
+        found = rows(db, "SELECT * FROM kb_documents WHERE id=? AND " + scope_filter(scopes), args)
+        if not found:
+            return None, []
+        chunks = rows(db, "SELECT c.*" + _JOIN + "c.doc_id=? AND " + scope_filter(scopes)
+                      + " ORDER BY c.ordinal LIMIT ?", [*args, limit])
+        return found[0], chunks
+
+
 def get_chunks(doc_id, limit=5):
     with connection() as db:
         return rows(db, "SELECT * FROM kb_chunks WHERE doc_id=? ORDER BY ordinal LIMIT ?", (str(doc_id), limit))
@@ -192,10 +206,79 @@ def delete_document(doc_id):
             return found[0]
 
 
-def all_chunks(scopes):
+def _doc_predicate(doc_filter):
+    if doc_filter is None:
+        return "", ()
+    if not doc_filter:
+        return " AND 0", ()
+    return " AND d.id IN (" + ",".join("?" for _ in doc_filter) + ")", tuple(map(str, doc_filter))
+
+
+def authorized_doc_ids(requested, scopes):
+    if not requested or not scopes:
+        return ()
+    clause, ids = _doc_predicate(requested)
     with connection() as db:
-        return rows(db, """SELECT c.id chunk_id,doc_id,locator,text,title,filename,scope,source_url,tags,created_at
-            FROM kb_chunks c JOIN kb_documents d ON d.id=c.doc_id WHERE """+scope_filter(scopes), scopes)
+        return tuple(r[0] for r in db.execute(
+            "SELECT d.id FROM kb_documents d WHERE " + scope_filter(scopes) + clause + " ORDER BY d.id",
+            (*scopes, *ids)))
+
+
+_JOIN = " FROM kb_chunks c JOIN kb_documents d ON d.id=c.doc_id WHERE "
+
+
+def _chunks(db, scopes, doc_filter, embedding_model):
+    clause, ids = _doc_predicate(doc_filter)
+    fields = "SELECT c.id chunk_id,doc_id,locator,text,title,filename,scope,source_url,tags,created_at"
+    if embedding_model:
+        fields += ",embedding,embedding_model"
+    return rows(db, fields + _JOIN + scope_filter(scopes) + clause, (*scopes, *ids))
+
+
+def all_chunks(scopes, doc_filter=None, embedding_model=None):
+    with connection() as db:
+        return _chunks(db, scopes, doc_filter, embedding_model)
+
+
+_STALE = "(embedding IS NULL OR embedding_model IS NULL OR embedding_model<>? OR length(embedding)=0)"
+
+
+def stale_chunks(model_id, limit, doc_ids=None):
+    clause, ids = _doc_predicate(doc_ids)
+    with connection() as db:
+        return rows(db, "SELECT c.id chunk_id,title,text" + _JOIN + _STALE + clause +
+                    " ORDER BY d.created_at,d.id,c.ordinal LIMIT ?", (model_id, *ids, limit))
+
+
+def set_chunk_embedding(db, chunk_id, blob, model_id, title):
+    return db.execute("UPDATE kb_chunks SET embedding=?,embedding_model=? WHERE id=? AND " + _STALE +
+                      " AND doc_id IN (SELECT id FROM kb_documents WHERE title=?)",
+                      (blob, model_id, chunk_id, model_id, title)).rowcount
+
+
+def existing_model_dim(model_id):
+    with connection() as db:
+        return _model_dim(db, model_id)
+
+
+def _model_dim(db, model_id):
+    row = db.execute(
+        "SELECT length(embedding) FROM kb_chunks WHERE embedding_model=? "
+        "AND embedding IS NOT NULL AND length(embedding)>0 LIMIT 1",
+        (model_id,),
+    ).fetchone()
+    if not row or row[0] % 4 != 0:
+        return None
+    return row[0] // 4
+
+
+def set_embeddings(rows, model_id):
+    with connection(True) as db:
+        dim = _model_dim(db, model_id)
+        if dim is None and rows:
+            dim = len(rows[0][1]) // 4
+        return sum(set_chunk_embedding(db, chunk_id, blob, model_id, title)
+                   for chunk_id, blob, title in rows if dim and len(blob) == dim * 4)
 
 
 def _canonical_scopes(scopes):
@@ -209,27 +292,34 @@ def _digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def _version(db, scopes):
+def _version(db, scopes, doc_filter=None, embedding_model=None):
+    clause, ids = _doc_predicate(doc_filter)
+    where = scope_filter(scopes) + clause
+    args = (*scopes, *ids)
     # A heading-only edit replaces chunk IDs and locators even when the body hash is unchanged.
     docs = db.execute("""SELECT id, content_sha256, char_count, created_at, scope, title, tags, chunk_count,
-                         (SELECT id FROM kb_chunks WHERE doc_id=kb_documents.id ORDER BY ordinal LIMIT 1)
-                         FROM kb_documents WHERE """
-                      + scope_filter(scopes), scopes).fetchall()
+                         (SELECT id FROM kb_chunks WHERE doc_id=d.id ORDER BY ordinal LIMIT 1)
+                         FROM kb_documents d WHERE """ + where, args).fetchall()
+    metadata = []
+    if embedding_model:
+        metadata = [tuple(r) for r in db.execute(
+            "SELECT c.id,embedding_model,length(embedding)" + _JOIN + where + " ORDER BY c.id", args)]
     path = db.execute("PRAGMA database_list").fetchone()[2]
-    return _digest(dict(path=str(Path(path).resolve()), scopes=scopes, count=len(docs),
-                        latest=max((r[3] for r in docs), default=None), chars=sum(r[2] for r in docs),
+    return _digest(dict(path=str(Path(path).resolve()), scopes=scopes, embeddings=metadata,
                         documents=_digest(sorted(tuple(r) for r in docs))))
 
 
-def corpus_version(scopes):
+def corpus_version(scopes, doc_filter=None, embedding_model=None):
     scopes = _canonical_scopes(scopes)
     with connection() as db:
-        return _version(db, scopes)
+        return _version(db, scopes, doc_filter, embedding_model)
 
 
-def corpus_snapshot(scopes):
+def corpus_snapshot(scopes, doc_filter=None, embedding_model=None):
     scopes = _canonical_scopes(scopes)
     with connection() as db:
-        version = _version(db, scopes)
-        return version, rows(db, """SELECT c.id chunk_id,doc_id,locator,text,title,filename,scope,source_url,tags,created_at
-            FROM kb_chunks c JOIN kb_documents d ON d.id=c.doc_id WHERE """+scope_filter(scopes), scopes)
+        if doc_filter is None and embedding_model is None:
+            version = _version(db, scopes)
+        else:
+            version = _version(db, scopes, doc_filter, embedding_model)
+        return version, _chunks(db, scopes, doc_filter, embedding_model)

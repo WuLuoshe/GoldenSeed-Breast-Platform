@@ -10,8 +10,12 @@ from copy import deepcopy
 from . import router_model
 
 
-def kb_key(path, scopes, version, query_mode, query, limit, retriever_mode):
-    return ("kb", str(path), tuple(sorted(set(scopes))), version, query_mode, query, limit, retriever_mode)
+def kb_key(path, scopes, version, query_mode, query, limit, retriever_mode,
+           doc_filter=None, embedding_model=None):
+    if doc_filter is not None:
+        doc_filter = tuple(sorted(set(map(str, doc_filter))))
+    return ("kb", str(path), tuple(sorted(set(scopes))), version, query_mode, query, limit, retriever_mode,
+            doc_filter, embedding_model)
 
 
 _artifact_lock = threading.Lock()

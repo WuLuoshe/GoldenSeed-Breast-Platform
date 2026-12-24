@@ -32,7 +32,7 @@ _ALIASES = dict(viewer="screening", ocr="screening", stage2="treatment", stage3=
 _SUMMARY = (OVERVIEW, PROFILE, FOLLOWUP, TIMELINE)
 _TASKS = (OVERVIEW, FOLLOWUP, TIMELINE)
 _TEMPLATES = {
-    "workspace": ("概览", "当前状态、资料缺口与下一步", _SUMMARY, ("当前最需要关注什么？", "有哪些资料缺口？")),
+    "workspace": ("概览", "当前状态、资料缺口与下一步", _SUMMARY, ("随访计划是否完整？", "有哪些资料缺口？")),
     "patients": ("患者管理", "当前状态与资料缺口", _SUMMARY, ("综合梳理当前病例", "哪些资料待复核？")),
     "profile": ("健康档案", "完整性与冲突", (PROFILE, OVERVIEW), ("核对档案资料完整性", "哪些字段待复核？")),
     "screening": ("检查与评估", "分诊、BI-RADS 与复核状态", (OVERVIEW, PROFILE, TRIAGE, PATHOLOGY, TIMELINE),
@@ -58,7 +58,9 @@ def _make(role, tab):
     if role == "patient":
         banks = ("public_education",)
         tools = tuple(t for t in tools if t not in STAFF_ONLY)
-        if tab == "reports":
+        if tab == "workspace":
+            questions = ("我的下一步是什么？", "我的随访安排", "最近有哪些记录？")
+        elif tab == "reports":
             tools = (PROFILE, FOLLOWUP, TIMELINE)
             focus, questions = "报告说明与复查安排", ("报告有哪些医生说明？", "下次复查安排")
         elif tab == "screening":

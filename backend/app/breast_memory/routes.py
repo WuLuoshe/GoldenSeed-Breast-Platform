@@ -22,6 +22,16 @@ async def status(actor=Depends(principal)):
     return await asyncio.to_thread(service.status, actor)
 
 
+@router.get("/preferences")
+async def preferences(actor=Depends(principal)) -> C.Preferences:
+    return await asyncio.to_thread(service.preferences, actor)
+
+
+@router.post("/preferences")
+async def save_preferences(data: C.Preferences, actor=Depends(principal)) -> C.Preferences:
+    return await asyncio.to_thread(service.preferences, actor, data)
+
+
 @router.get("/items")
 async def items(bank_id: str | None = None, kind: C.Kind | None = None,
                 limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),

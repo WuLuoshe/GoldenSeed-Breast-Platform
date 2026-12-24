@@ -36,6 +36,29 @@ function setSession(value: BreastSession) {
 }
 
 export default function BreastLogin() {
+  const [localDemo, setLocalDemo] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetch('/v1/workflow/capabilities')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.local_demo === 'boolean') {
+          setLocalDemo(data.local_demo)
+        }
+      })
+      .catch(() => {
+        /* Default to real-auth mode when capabilities endpoint is unreachable */
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  return <LoginForm localDemo={localDemo} />
+}
+
+export function LoginForm({ localDemo }: { localDemo: boolean }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [audience, setAudience] = useState<Audience | null>(() => {
@@ -44,6 +67,7 @@ export default function BreastLogin() {
     return null
   })
   const [error, setError] = useState('')
+  const [scenario, setScenario] = useState('malignant')
   const [busy, setBusy] = useState(false)
 
   async function enter(action: () => Promise<BreastSession>) {
@@ -99,7 +123,7 @@ export default function BreastLogin() {
         : audience === 'staff'
           ? '工作人员登录'
           : '选择登录入口'
-    document.title = title + ' · 乳腺智护'
+    document.title = title + ' · 乳腺智护 V1.1'
   }, [audience])
 
   return (
@@ -164,6 +188,7 @@ export default function BreastLogin() {
                   required
                   maxLength={64}
                   autoComplete="username"
+                  placeholder={audience === 'staff' ? '例如 admin / clinician / screener' : '例如 pt_xxxxxxxx'}
                 />
               </label>
               <label>
@@ -174,6 +199,7 @@ export default function BreastLogin() {
                   type="password"
                   maxLength={256}
                   autoComplete="current-password"
+                  placeholder="请输入登录密码"
                 />
               </label>
               {error && (
@@ -187,59 +213,80 @@ export default function BreastLogin() {
               </button>
             </form>
 
-            <div className="login-demo">
-              <div className="login-demo-heading">
-                <strong>演示入口</strong>
-                <small>病例均为虚构样例，仅在本机演示环境开放。</small>
+            {localDemo ? (
+              <div className="login-demo">
+                <div className="login-demo-heading">
+                  <strong>本地免密演示入口</strong>
+                  <small>仅限本机调试环境开放。</small>
+                </div>
+                <div className="login-demo-grid">
+                  {audience === 'staff' ? (
+                    <>
+                      <button
+                        className="button button-secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void enter(() =>
+                            breastApi('/demo-session', 'POST', {
+                              role: 'clinician'
+                            })
+                          )
+                        }
+                      >
+                        医生工作台演示
+                      </button>
+                      <button
+                        className="button button-secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void enter(() =>
+                            breastApi('/demo-session', 'POST', {
+                              role: 'screener'
+                            })
+                          )
+                        }
+                      >
+                        病理 / 影像工作台演示
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <label className="demo-scenario">演示病例
+                        <select disabled={busy} value={scenario} onChange={event => setScenario(event.target.value)}>
+                          <option value="benign">良性病例</option>
+                          <option value="malignant">恶性病例</option>
+                        </select>
+                      </label>
+                      <button
+                        className="button button-secondary"
+                        disabled={busy}
+                        onClick={() =>
+                          void enter(() =>
+                            breastApi('/demo-session', 'POST', {
+                              role: 'patient',
+                              scenario
+                            })
+                          )
+                        }
+                      >
+                        患者工作台演示
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
-              <div className="login-demo-grid">
-                {audience === 'staff' ? (
-                  <>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'clinician'
-                          })
-                        )
-                      }
-                    >
-                      医生工作台演示
-                    </button>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'screener'
-                          })
-                        )
-                      }
-                    >
-                      病理 / 影像工作台演示
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    className="button button-secondary"
-                    disabled={busy}
-                    onClick={() =>
-                      void enter(() =>
-                        breastApi('/demo-session', 'POST', {
-                          role: 'patient',
-                          scenario: 'malignant'
-                        })
-                      )
-                    }
-                  >
-                    患者工作台演示
-                  </button>
-                )}
+            ) : (
+              <div className="login-demo">
+                <div className="login-demo-heading">
+                  <strong>{audience === 'staff' ? '管理员演示说明' : '试用账号说明'}</strong>
+                  <small>
+                    {audience === 'staff'
+                      ? '当前为真实鉴权试用模式。负责演示的管理员请使用 admin 账号密码登录，进入工作台后可在「个人中心」一键切换医生、影像或患者演示视角，或为试用者生成患者门户账号。'
+                      : '当前为真实鉴权试用模式，请使用演示管理员分配的患者账号（pt_ 开头）与密码登录。'}
+                  </small>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         ) : (
           <div className="login-role-empty">

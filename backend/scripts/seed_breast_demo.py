@@ -92,13 +92,21 @@ def seed_case(
     }
 
 
+def _default_cases_path() -> Path:
+    for parent_index in (2, 1):
+        candidate = Path(__file__).resolve().parents[parent_index] / "docs" / "demo-cases-breast-v1.json"
+        if candidate.is_file():
+            return candidate
+    return Path(__file__).resolve().parents[2] / "docs" / "demo-cases-breast-v1.json"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument(
         "--cases",
         type=Path,
-        default=Path(__file__).resolve().parents[2] / "docs" / "demo-cases-breast-v1.json",
+        default=_default_cases_path(),
     )
     args = parser.parse_args()
 

@@ -33,6 +33,7 @@ from .breast_pcr_routes import router as pcr_router
 from .breast_workflow import router as breast_workflow_router
 from .breast_kb.routes import router as breast_kb_router
 from .breast_agent.routes import router as breast_agent_router
+from .breast_agent.session_routes import router as breast_agent_sessions_router
 from .breast_memory.routes import router as breast_memory_router
 from .ct_routes import router as ct_router
 from .v1_routes import router as v1_router
@@ -59,6 +60,7 @@ app.include_router(triage_router)
 app.include_router(breast_workflow_router)
 app.include_router(pcr_router)
 app.include_router(breast_agent_router)
+app.include_router(breast_agent_sessions_router)
 app.include_router(breast_memory_router)
 app.include_router(breast_kb_router)
 All = Annotated[Actor, Depends(roles("screener","clinician","admin"))]

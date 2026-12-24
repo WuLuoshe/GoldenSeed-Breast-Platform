@@ -17,6 +17,7 @@ Intent = Literal["auto", "get_patient_overview", "get_clinical_profile",
                  "get_followup_status", "get_care_timeline"]
 
 class AgentQueryIn(Strict):
+    kb_doc_ids: list[UUID] | None = Field(default=None, max_length=20)
     request_id: Annotated[str, Field(min_length=8, max_length=100,
                                      pattern=r"^[A-Za-z0-9_.:-]+$")]
     patient_id: UUID | None = None           # patient: defaults to self; staff: required
@@ -110,6 +111,7 @@ class ReasoningStep(Strict):
 
 
 class AgentResponse(Strict):
+    suggested_prompts: list[str] | None = None
     confidence: Confidence | None = None
     confidence_reason: Annotated[str, Field(max_length=120)] | None = None
     reasoning_trace: list[ReasoningStep] | None = None

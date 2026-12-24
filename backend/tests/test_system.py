@@ -1184,3 +1184,36 @@ def test_seed_repairs_missing_portal_without_overwriting_profile(system):
     repaired = seed(cases[0])
     assert repaired["patient_id"] == pid and repaired["portal_username"]
     assert repaired["lesion_nature"] == "excluded"
+
+
+def test_workflow_capabilities_and_admin_demo_impersonation(system):
+    from pathlib import Path
+    from scripts.seed_breast_demo import seed_case
+
+    client, actors = system
+    caps = client.get("/v1/workflow/capabilities")
+    assert caps.status_code == 200
+    assert caps.json() == {"local_demo": False, "admin_demo": True}
+
+    assert client.post("/v1/admin/demo-impersonate", json={"role": "clinician"}).status_code == 401
+    assert client.post("/v1/admin/demo-impersonate", headers=actors["clinician"],
+                       json={"role": "clinician"}).status_code == 403
+
+    cases = json.loads((Path(__file__).parents[2] / "docs/demo-cases-breast-v1.json").read_bytes())["cases"]
+    seeded = [seed_case(client, actors["screener"], actors["clinician"], actors["admin"], case) for case in cases]
+
+    doc_demo = client.post("/v1/admin/demo-impersonate", headers=actors["admin"],
+                           json={"role": "clinician", "scenario": "malignant"})
+    assert doc_demo.status_code == 200, doc_demo.text
+    assert doc_demo.json()["role"] == "clinician"
+    assert doc_demo.json()["demo"] is True
+    doc_me = client.get("/v1/workflow/me", headers={"Authorization": f"Bearer {doc_demo.json()['access_token']}"})
+    assert doc_me.status_code == 200 and doc_me.json()["role"] == "clinician"
+
+    pt_demo = client.post("/v1/admin/demo-impersonate", headers=actors["admin"],
+                          json={"role": "patient", "patient_id": seeded[0]["patient_id"]})
+    assert pt_demo.status_code == 200, pt_demo.text
+    assert pt_demo.json()["role"] == "patient"
+    assert pt_demo.json()["patient_id"] == seeded[0]["patient_id"]
+    pt_me = client.get("/v1/workflow/me", headers={"Authorization": f"Bearer {pt_demo.json()['access_token']}"})
+    assert pt_me.status_code == 200 and pt_me.json()["patient_id"] == seeded[0]["patient_id"]

@@ -1,0 +1,26 @@
+{
+  "name": "乳腺智护 · 乳腺肿瘤全程管理平台",
+  "short_name": "乳腺智护",
+  "description": "面向肿瘤全周期的医护工作台与患者随访协同平台",
+  "lang": "zh-CN",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#165dd8",
+  "background_color": "#f5f7fa",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

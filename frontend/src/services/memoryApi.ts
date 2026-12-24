@@ -58,3 +58,11 @@ type Feedback = {
 export function sendFeedback({ signal, workspace_tab, query_mode, tools, request_id }: Feedback) {
   return call<unknown>('/feedback', 'POST', { signal, workspace_tab, query_mode, tools, request_id, confirm_no_phi: true })
 }
+
+export type Preferences = {
+  tone: 'default' | 'warm' | 'direct' | 'teacher'
+  length: 'normal' | 'short' | 'full'
+  habits: ('plain' | 'steps' | 'evidence' | 'polite')[]
+}
+export const fetchPreferences = () => call<Preferences>('/preferences')
+export const savePreferences = (data: Preferences) => call<Preferences>('/preferences', 'POST', data)

@@ -34,6 +34,7 @@ export type AgentQuery = {
 export type Confidence = 'high' | 'medium' | 'low'
 export type ReasoningStep = { step: string; status: 'done' | 'skipped' | 'fallback'; summary: string }
 export type AgentResponse = {
+  suggested_prompts?: string[] | null
   confidence?: Confidence | null
   confidence_reason?: string | null
   reasoning_trace?: ReasoningStep[] | null
@@ -89,7 +90,7 @@ export function kbQuickQuestions(role: string) {
 }
 // Display hints only. The server selects the prompt and tools.
 const profiles: Record<string, [string, QueryMode, ...string[]]> = {
-  workspace: ['健康概览', 'patient', '当前最需要关注什么？', '有哪些资料缺口？'],
+  workspace: ['健康概览', 'patient', '随访计划是否完整？', '有哪些资料缺口？'],
   patients: ['患者管理', 'patient', '当前病例有哪些资料缺口？'],
   profile: ['健康档案', 'patient', '核对档案完整性', '哪些字段待复核？'],
   screening: ['检查与评估', 'patient', '分诊与复核状态如何？', '哪些检查待复核？'],
@@ -121,9 +122,10 @@ export function initialMode({ role, patientId, workspaceTab }: Scope): QueryMode
 }
 
 const patientTabQuestions: Record<string, string[]> = {
+  workspace: ['我的下一步是什么？', '我的随访安排', '最近有哪些记录？'],
   profile: ['我的健康档案有哪些记录？', '有哪些待医生确认的说明？'],
-  screening: ['已保存的检查资料有哪些？', '我的下一步是什么？'],
-  reports: ['我的检查与报告记录有哪些？', '最近保存了哪些报告？']
+  screening: ['我的检查记录有哪些？', '我的下一步是什么？'],
+  reports: ['我的检查与报告记录有哪些？', '最近有哪些记录？']
 }
 
 export function quickQuestions(role: string, mode: QueryMode = 'patient', workspaceTab?: string) {

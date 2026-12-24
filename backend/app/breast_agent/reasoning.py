@@ -1,14 +1,18 @@
 """Evidence checks and public, template-only stage summaries."""
+import re
+
 from . import router_model
+from .guardrails import CLINICAL, compact, visible
 from .contracts import ReasoningStep
 from .tools import PATHOLOGY, PROFILE, STAFF_ONLY
 
 
 def analyze_query(data, classify):
-    hard = classify(data.question)
+    question = visible(data.question)
+    hard = classify(question)
     if hard:
         return hard, {}
-    analysis = router_model.analyze(data.question, data.intent == "auto")
+    analysis = router_model.analyze(question, data.intent == "auto")
     return analysis.get("code"), analysis
 
 
@@ -65,6 +69,8 @@ def self_verify(response, patient, probe=None):
     if any(cid not in ids for s in response.sections for cid in s.citation_ids):
         return False
     if patient:
+        if response.source == "llm" and re.search(CLINICAL, compact(response.answer)):
+            return False
         if any(c.tool in STAFF_ONLY or (c.source_type == "kb_chunk" and c.kb_scope != "public")
                or (c.tool == PROFILE and c.source_type != "patient_guidance") for c in refs):
             return False

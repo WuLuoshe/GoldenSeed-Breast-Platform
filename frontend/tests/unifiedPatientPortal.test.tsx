@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
-import BreastLogin from '../src/pages/BreastLogin'
+import BreastLogin, { LoginForm } from '../src/pages/BreastLogin'
 import PatientContextBar from '../src/components/PatientContextBar'
 import PatientTreatment from '../src/pages/patient/PatientTreatment'
 import Stage2 from '../src/pages/doctor/Stage2'
@@ -11,10 +11,20 @@ import { getMockWorkflow, MOCK_BENIGN_PATIENT_ID, MOCK_MALIGNANT_PATIENT_ID } fr
 afterEach(() => vi.unstubAllGlobals())
 
 it('患者登录仅提供一个演示入口，账号登录继续保留', () => {
-  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/patient/login']}><BreastLogin /></MemoryRouter>)
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/patient/login']}><LoginForm localDemo /></MemoryRouter>)
   expect(html.match(/患者工作台演示/g)).toHaveLength(1)
+  expect(html).toContain('value="benign"')
+  expect(html).toContain('value="malignant"')
   expect(html).not.toContain('良性路径患者演示')
   expect(html).not.toContain('恶性路径患者演示')
+  expect(html).toContain('name="username"')
+  expect(html).toContain('name="password"')
+})
+
+it('keeps demo login hidden before capabilities are confirmed', () => {
+  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/patient/login']}><BreastLogin /></MemoryRouter>)
+  expect(html).not.toContain('演示病例')
+  expect(html).not.toContain('login-demo-grid')
   expect(html).toContain('name="username"')
   expect(html).toContain('name="password"')
 })

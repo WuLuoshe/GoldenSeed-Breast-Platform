@@ -18,12 +18,11 @@ async def mirror(item, *, transport=None):
         content = guard.clean(item["content"])
         bank = quote(item["bank_id"], safe="")
         async with httpx.AsyncClient(timeout=3, trust_env=False, transport=transport) as client:
-            response = await client.post(
+            async with client.stream("POST",
                 f"{url}/v1/default/banks/{bank}/memories",
                 json={"items": [{"content": content, "document_id": item["id"]}]},
-            )
-            response.raise_for_status()
-            response.json()
+            ) as response:
+                response.raise_for_status()
     except Exception:
         # Never include payloads or remote error bodies in logs.
         return

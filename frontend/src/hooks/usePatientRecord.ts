@@ -1,9 +1,19 @@
 import { useDirectoryActivation } from './useDirectoryActivation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useCallback, useEffect, useRef, useState } from 'react'
 import { breastApi } from '../services/breastApi'
 import type { BreastProfile, Workflow } from '../services/breastApi'
 
+type SharedRecord = { patientId: string; record: ReturnType<typeof useLocalRecord> }
+export const PatientRecordContext = createContext<SharedRecord | null>(null)
+
 export function usePatientRecord(patientId?: string) {
+  const shared = useContext(PatientRecordContext)
+  const match = shared && shared.patientId === patientId
+  const local = useLocalRecord(match ? undefined : patientId)
+  return match ? shared.record : local
+}
+
+function useLocalRecord(patientId?: string) {
   const [data, setData] = useState<Workflow | null>(null)
   const [loading, setLoading] = useState(Boolean(patientId))
   const [error, setError] = useState('')
@@ -50,7 +60,7 @@ export function usePatientRecord(patientId?: string) {
     }
   }, [patientId, reload])
 
-  useDirectoryActivation(() => { void reload() })
+  useDirectoryActivation(() => { if (patientId) void reload() })
 
   function applyProfile(profile: BreastProfile) {
     setData(previous => previous?.patient.id === profile.patient_id

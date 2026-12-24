@@ -1,0 +1,167 @@
+name: breastcare-production
+x-backend: &backend
+  image: breastcare-production-api:local
+  build: ./backend
+x-runtime: &runtime
+  DATABASE_URL: postgresql+psycopg://breastcare_app:${POSTGRES_APP_PASSWORD:?Set in root .env}@postgres:5432/breastcare
+  BROKER_URL: redis://redis:6379/0
+  STORAGE_BACKEND: minio
+  MINIO_ENDPOINT: minio:9000
+  MINIO_ROOT_USER: ${MINIO_ROOT_USER:-breastcare-local}
+  MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set in root .env}
+  INFERENCE_PROVIDER: ${INFERENCE_PROVIDER:-local_stub}
+  OBJECT_MAP_KEY: ${OBJECT_MAP_KEY:-}
+  OBJECT_MAP_KEY_FILE: /secrets/object-map
+  UPLOAD_MAX_BYTES: ${UPLOAD_MAX_BYTES:-5242880}
+  UPLOADS_PER_MIN: ${UPLOADS_PER_MIN:-10}
+  TASKS_PER_ACCOUNT: ${TASKS_PER_ACCOUNT:-30}
+  TASK_TIMEOUT_SECONDS: ${TASK_TIMEOUT_SECONDS:-15}
+  TASK_MAX_RETRIES: ${TASK_MAX_RETRIES:-2}
+  TASK_RETRY_DELAY_SECONDS: ${TASK_RETRY_DELAY_SECONDS:-2}
+  AUDIT_RETENTION_YEARS: ${AUDIT_RETENTION_YEARS:-3}
+  APPROVED_PUBLIC_IMAGE_SHA256: ${APPROVED_PUBLIC_IMAGE_SHA256:-}
+  APPROVED_CT_ARCHIVE_SHA256: ${APPROVED_CT_ARCHIVE_SHA256:-}
+  CT_UPLOAD_MAX_BYTES: ${CT_UPLOAD_MAX_BYTES:-25165824}
+  POST_TREATMENT_DAYS: ${POST_TREATMENT_DAYS:-14}
+  SURVEILLANCE_DAYS: ${SURVEILLANCE_DAYS:-90}
+  RECALL_DAYS: ${RECALL_DAYS:-180}
+services:
+  postgres:
+    restart: unless-stopped
+    image: postgres:17
+    # JSONB error context and SQL statements can include private request data.
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    environment:
+      POSTGRES_DB: breastcare
+      POSTGRES_USER: breastcare_owner
+      POSTGRES_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?Set in root .env}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set in root .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/infra/postgres-init.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U breastcare_owner -d breastcare"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    restart: unless-stopped
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb",
+              "--maxmemory-policy", "noeviction"]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  minio:
+    restart: unless-stopped
+    build: ./backend/infra/minio
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-breastcare-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set in root .env}
+    volumes: [objects:/data]
+    networks: [backend]
+  bootstrap:
+    <<: *backend
+    user: "0:0"
+    command: ["python", "-m", "scripts.bootstrap"]
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-breastcare-local}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set in root .env}
+    volumes: [secrets:/secrets]
+    networks: [backend]
+    depends_on:
+      minio: {condition: service_started}
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql+psycopg://breastcare_owner:${POSTGRES_OWNER_PASSWORD:?Set in root .env}@postgres:5432/breastcare
+      OBJECT_MAP_KEY: ${OBJECT_MAP_KEY:-}
+      OBJECT_MAP_KEY_FILE: /secrets/object-map
+    volumes: [secrets:/secrets:ro]
+    networks: [backend]
+    depends_on:
+      postgres: {condition: service_healthy}
+      bootstrap: {condition: service_completed_successfully}
+  api:
+    restart: unless-stopped
+    <<: *backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips=*"]
+    environment:
+      <<: *runtime
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_SECRET_FILE: /secrets/jwt
+      SCREENER_PASSWORD: ${SCREENER_PASSWORD:?Set in root .env}
+      SCREENER2_PASSWORD: ${SCREENER2_PASSWORD:?Set in root .env}
+      CLINICIAN_PASSWORD: ${CLINICIAN_PASSWORD:?Set in root .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set in root .env}
+      GENBIO_HE_URL: ${GENBIO_HE_URL:-}
+      WSI_DATA_DIR: ${WSI_DATA_DIR:-/slides}
+    volumes:
+      - secrets:/secrets:ro
+      - ./docs/demo-cases-breast-v1.json:/srv/breastcare/docs/demo-cases-breast-v1.json:ro
+      - "${HOST_WSI_DIR:-empty-slides}:${WSI_DATA_DIR:-/slides}:ro"
+    networks: [backend, ingress]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      bootstrap: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 4s
+      timeout: 3s
+      retries: 10
+  seed:
+    <<: *backend
+    command: ["python", "-m", "scripts.seed_breast_demo", "--url", "http://api:8000"]
+    environment:
+      SCREENER_PASSWORD: ${SCREENER_PASSWORD:?Set in root .env}
+      SCREENER2_PASSWORD: ${SCREENER2_PASSWORD:?Set in root .env}
+      CLINICIAN_PASSWORD: ${CLINICIAN_PASSWORD:?Set in root .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set in root .env}
+    volumes:
+      - ./docs/demo-cases-breast-v1.json:/srv/breastcare/docs/demo-cases-breast-v1.json:ro
+    networks: [backend]
+    depends_on:
+      api: {condition: service_healthy}
+  web:
+    restart: unless-stopped
+    build: ./frontend
+    ports: ["${WEB_PORT:-80}:80"]
+    networks: [ingress]
+    depends_on:
+      api: {condition: service_healthy}
+      seed: {condition: service_completed_successfully}
+  worker:
+    restart: unless-stopped
+    <<: *backend
+    command: ["celery", "-A", "app.worker:celery", "worker", "--loglevel=INFO", "--concurrency=2"]
+    environment: *runtime
+    volumes: [secrets:/secrets:ro]
+    networks: [backend]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      bootstrap: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  beat:
+    restart: unless-stopped
+    <<: *backend
+    command: ["celery", "-A", "app.worker:celery", "beat", "--loglevel=INFO", "--schedule=/tmp/breastcare-beat"]
+    environment:
+      BROKER_URL: redis://redis:6379/0
+    networks: [backend]
+    depends_on:
+      worker: {condition: service_started}
+networks:
+  backend: {internal: true}
+  ingress: {}
+volumes:
+  pgdata: {}
+  objects: {}
+  secrets: {}
+  empty-slides: {}

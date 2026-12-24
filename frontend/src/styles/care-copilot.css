@@ -130,6 +130,19 @@
 .bc-copilot-reasoning li + li { margin-top: 6px; }
 .bc-copilot-reasoning b { margin-inline-end: 8px; }
 .bc-copilot-reasoning li[data-status=skipped], .bc-copilot-reasoning li[data-status=fallback] { color: #586e80; }
+.bc-copilot-suggestions {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--primary);
+  font-size: 13px;
+}
+.bc-copilot-suggestions button {
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: var(--primary-light);
+}
 .bc-copilot-links { font-size: 13px; }
 .bc-copilot-links span { color: #50667a; }
 .bc-copilot-compose {

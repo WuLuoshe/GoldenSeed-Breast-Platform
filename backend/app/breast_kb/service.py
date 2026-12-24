@@ -6,12 +6,11 @@ import logging
 import os
 import sqlite3
 import unicodedata
-from urllib.parse import unquote
 
-from .phi_guard import scan_kb_phi
+from .phi_guard import scan_kb_phi, scan_url_phi
 from ..db import engine, now, uid
 from ..domain import fail, record
-from . import contracts as C, parsers, retriever, store
+from . import contracts as C, embeddings, parsers, retriever, store
 
 
 def disabled():
@@ -84,8 +83,9 @@ def prepare_content(parsed):
 
 
 def save(actor, data, parsed, kind, byte_size):
-    url_check = unquote(parsed.source_url) if parsed.source_url else ""
-    for field in (data.title or parsed.title, parsed.filename or "", url_check, *data.tags):
+    if parsed.source_url:
+        scan_url_phi(parsed.source_url)
+    for field in (data.title or parsed.title, parsed.filename or "", *data.tags):
         scan_kb_phi(field)
     if kind == "note":
         scan_kb_phi(data.content)
@@ -175,10 +175,13 @@ def document(actor, doc_id):
 
 
 def detail(actor, doc_id):
-    result = output(actor, document(actor, doc_id))
+    doc, chunks = store.get_document_with_chunks(doc_id, allowed_scopes(actor))
+    if not doc:
+        fail(404, "NOT_FOUND", "资料不存在")
+    result = output(actor, doc)
     result.chunks = [C.KbChunkPreview(chunk_id=c["id"], ordinal=c["ordinal"], locator=c["locator"],
                                      preview=c["text"][:500], char_count=len(c["text"]))
-                     for c in store.get_chunks(doc_id)]
+                     for c in chunks]
     return result
 
 
@@ -192,40 +195,121 @@ async def delete(actor, doc_id):
     return C.KbDeleteOut(deleted=True, doc_id=doc_id)
 
 
-def _cached_search(scopes, query, limit, query_mode):
+def resolve_doc_filter(scopes, kb_doc_ids):
+    if not kb_doc_ids:
+        return None
+    return store.authorized_doc_ids(tuple(sorted(set(map(str, kb_doc_ids)))), scopes)
+
+
+def _search(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
     from ..breast_agent import cache
 
-    path = str(store.db_path())
-    scopes = store._canonical_scopes(scopes)
+    doc_filter = resolve_doc_filter(scopes, kb_doc_ids)
     mode = os.getenv("AGENT_KB_RETRIEVER_MODE", "enhanced")
-    version = store.corpus_version(scopes)
-    key = cache.kb_key(path, scopes, version, query_mode, query, limit, mode)
-    cached = cache.cache_get(key)
-    if cached is not None:
-        return cached
     basic = mode == "basic"
-    index = None if basic else retriever.get_cached_index((path, scopes, version))
-    if index is None:
-        version, chunks = store.corpus_snapshot(scopes)
-        key = cache.kb_key(path, scopes, version, query_mode, query, limit, mode)
+    provider = None if basic else retriever.get_embedding_provider()
+    model = provider.model_id if provider else None
+    threshold = embeddings.min_similarity() if model else None
+    options = {}
+    if doc_filter is not None:
+        options["doc_filter"] = doc_filter
+    if model:
+        options["embedding_model"] = model
+
+    index = None
+    if use_cache:
+        scopes = store._canonical_scopes(scopes)
+        path = str(store.db_path())
+        prefix = (path, scopes, doc_filter, model)
+        version = store.corpus_version(scopes, **options)
+
+        def result_key(stamp):
+            return cache.kb_key(path, scopes, stamp, query_mode, query, limit,
+                                (mode, threshold) if model else mode, doc_filter, model)
+
+        cached = cache.cache_get(result_key(version))
+        if cached is not None:
+            return cached
         if not basic:
-            index = retriever.put_cached_index((path, scopes, version), retriever.build_index(chunks))
-    hits = (retriever.hybrid_search(chunks, query, limit) if basic else
-            retriever.enhanced_search_indexed(index, query, limit))
-    if hits and version == store.corpus_version(scopes):
-        cache.cache_set(key, hits)
+            index = retriever.get_cached_index((*prefix, version))
+        if index is None:
+            version, chunks = store.corpus_snapshot(scopes, **options)
+            if not basic:
+                index = retriever.put_cached_index((*prefix, version), retriever.build_index(chunks, model))
+    else:
+        chunks = store.all_chunks(scopes, **options)
+        if model:
+            index = retriever.build_index(chunks, model)
+
+    if index is None:
+        hits = retriever.hybrid_search(chunks, query, limit)
+    else:
+        vector = None
+        if provider and index.dense is not None:
+            try:
+                vector = embeddings.normalize(provider.embed_query(query))
+                if vector.size != index.dense.shape[1]:
+                    raise ValueError("Embedding dimension changed")
+            except Exception:
+                # A transient provider failure must never populate the dense result cache.
+                return retriever.enhanced_search_indexed(index, query, limit)
+        hits = retriever.enhanced_search_indexed(index, query, limit, vector, model, threshold)
+    if use_cache and hits and version == store.corpus_version(scopes, **options):
+        cache.cache_set(result_key(version), hits)
     return hits
 
 
-async def search_hits(actor, query, limit=5, scopes=None, use_cache=False, query_mode="kb"):
+async def search_hits(actor, query, limit=5, scopes=None, use_cache=False, query_mode="kb", kb_doc_ids=None):
     require_enabled()
     resolved = scopes_for(actor, scopes)
-    if use_cache and os.getenv("AGENT_CACHE_ENABLED", "1") == "1":
-        return await asyncio.to_thread(_cached_search, resolved, query, limit, query_mode)
-    chunks = await asyncio.to_thread(store.all_chunks, resolved)
-    return await asyncio.to_thread(retriever.hybrid_search, chunks, query, limit)
+    return await asyncio.to_thread(_search, resolved, query, limit, query_mode, kb_doc_ids,
+                                   use_cache and os.getenv("AGENT_CACHE_ENABLED", "1") == "1")
 
 
 async def search_documents(actor, data):
-    hits = await search_hits(actor, data.query, data.limit, data.scopes)
+    hits = await search_hits(actor, data.query, data.limit, data.scopes, kb_doc_ids=data.kb_doc_ids)
     return C.KbSearchOut(query=data.query, scope_filter=scopes_for(actor, data.scopes), results=hits, total=len(hits))
+
+
+def _reindex(actor, data):
+    from ..breast_agent import cache
+
+    provider = retriever.get_embedding_provider()
+    if not provider:
+        fail(503, "KB_EMBEDDING_UNAVAILABLE", "向量服务不可用")
+    model = provider.model_id
+    ids = resolve_doc_filter(allowed_scopes(actor), data.doc_ids)
+    batch = store.stale_chunks(model, data.limit, ids)
+    if not batch:
+        return C.KbReindexOut(embedded=0, skipped=0, failed=0, model_id=model)
+    try:
+        vectors = provider.embed_documents([r["title"] + "\n" + r["text"] for r in batch])
+        if len(vectors) != len(batch):
+            raise embeddings.EmbeddingUnavailable
+    except Exception:
+        fail(503, "KB_EMBEDDING_UNAVAILABLE", "向量服务不可用")
+    expected_dim = store.existing_model_dim(model)
+    valid = []
+    for row, vector in zip(batch, vectors):
+        try:
+            packed = embeddings.normalize(vector)
+            if expected_dim is None:
+                expected_dim = int(packed.size)
+            elif int(packed.size) != expected_dim:
+                raise ValueError("Embedding dimension mismatch")
+            blob = packed.tobytes()
+        except (ValueError, TypeError, OverflowError):
+            continue
+        valid.append((row["chunk_id"], blob, row["title"]))
+    count = store.set_embeddings(valid, model) if valid else 0
+    if count:
+        cache.reset_cache()
+        retriever.clear_index_cache()
+    return C.KbReindexOut(embedded=count, skipped=len(valid)-count, failed=len(batch)-len(valid), model_id=model)
+
+
+async def reindex_embeddings(actor, data):
+    require_enabled()
+    if actor.role not in ("admin", "clinician", "screener"):
+        fail(403, "KB_FORBIDDEN", "无权重建索引")
+    return await asyncio.to_thread(_reindex, actor, data)

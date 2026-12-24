@@ -10,7 +10,7 @@ from ..schema_v2 import triage_override
 from ..schema_v9 import workflow_event
 from ..schema_v10 import followup_plan
 from .contracts import AgentCitation
-from .guardrails import JARGON, compact
+from .guardrails import CLINICAL, JARGON, compact
 from .snapshot import event_query
 
 OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE = (
@@ -65,8 +65,8 @@ async def events(conn, pid, patient, kinds=None, limit=20):
 
 
 def title(event, patient):
-    if patient and re.search(JARGON + "|_|分诊|复发风险|分型|免疫组化", compact(event.title), re.I):
-        return "已保存记录"
+    if patient and re.search(JARGON + "|" + CLINICAL + "|确诊|_|分诊|复发风险|分型|免疫组化", compact(event.title), re.I):
+        return "诊疗记录更新"
     return event.title
 
 
@@ -279,10 +279,10 @@ TOOLS = {fn.__name__: fn for fn in (get_patient_overview, get_clinical_profile, 
 KB_TOOL = "search_knowledge_base"
 
 
-async def search_knowledge_base(actor, question, limit=5, query_mode="kb"):
+async def search_knowledge_base(actor, question, limit=5, query_mode="kb", kb_doc_ids=None):
     from ..breast_kb import service
 
-    hits = await service.search_hits(actor, question, limit, use_cache=True, query_mode=query_mode)
+    hits = await service.search_hits(actor, question, limit, use_cache=True, query_mode=query_mode, kb_doc_ids=kb_doc_ids)
     result = Result(KB_TOOL, [], facts={"hits": hits})
     for hit in hits:
         result.lines.append(f"《{hit.title}》{hit.locator}：{hit.snippet}")

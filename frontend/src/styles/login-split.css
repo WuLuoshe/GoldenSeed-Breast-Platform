@@ -174,6 +174,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
 }
+.demo-scenario { display:flex; align-items:center; gap:8px; font-size:14px; min-width:0; }
+.demo-scenario select { flex:1; min-width:0; min-height:44px; border:1px solid #bdcfe4; border-radius:10px; padding:0 8px; background:white; color:#233f63; font-size:16px; }
 .login-demo-grid .button { min-height: 44px; font-size: 13px; }
 .login-role-empty {
   display: grid;

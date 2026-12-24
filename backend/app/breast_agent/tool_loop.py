@@ -2,6 +2,7 @@
 import os
 from dataclasses import dataclass
 
+from ..db import engine
 from . import llm, runtime
 from .tools import FOLLOWUP, OVERVIEW, PATHOLOGY, TIMELINE, TRIAGE
 
@@ -54,6 +55,7 @@ def _gaps(probe, results):
 
 async def run_loop(conn, actor, person, data, profile, probe, results, limits=LIMITS):
     """Append validated patient results and return whether service should add KB."""
+    released = False
     visited = {r.name for r in results}
     total = call_count(results, data.query_mode)
     steps = 0
@@ -66,13 +68,21 @@ async def run_loop(conn, actor, person, data, profile, probe, results, limits=LI
             break
         name = allowed[0]
         if signature(limits)[1]:
+            if conn is not None and not released:
+                await conn.close()
+                released = True
             choice = await llm.choose_next_tool(actor.role, profile.workspace_tab,
                                                 [gaps[t] for t in allowed], allowed)
             if choice in allowed:
                 name = choice
         stage = runtime.Stage1Plan(tools=(name,), kb=False, source="hybrid")
         runtime.validate_stage1_plan(stage, actor, patient_context=True)
-        results.append(await runtime.execute_tool(name, conn, actor, person, data.question))
+        if released:
+            async with engine.connect() as fresh:
+                result = await runtime.execute_tool(name, fresh, actor, person, data.question)
+        else:
+            result = await runtime.execute_tool(name, conn, actor, person, data.question)
+        results.append(result)
         visited.add(name)
         steps += 1
         total += 1

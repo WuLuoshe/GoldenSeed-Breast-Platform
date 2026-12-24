@@ -1,6 +1,6 @@
 import { followupStatus } from '../src/services/followupModel'
 import { expect, it } from 'vitest'
-import { doctorPending, doctorAppointments, doctorTasks, doctorSchedule } from '../src/services/doctorWorklist'
+import { hasDocuments, doctorPending, doctorAppointments, doctorTasks, doctorSchedule } from '../src/services/doctorWorklist'
 import { canOpenTab, doctorSection, doctorTabs, patientTabs } from '../src/layouts/workflowConfig'
 import { getMockWorkflow, MOCK_BENIGN_PATIENT_ID } from '../src/services/mockDemoData'
 import type { WorkflowEvent } from '../src/services/breastApi'
@@ -67,4 +67,10 @@ it('首页只将未反馈的有效计划作为安排，区分到期和未来时�
   expect(state.past.map(e=>e.id)).toEqual(['past'])
   expect(state.open.map(e=>e.id)).toEqual(['past','next','later'])
   expect(followupStatus([plans[1],event('f','feedback','patient','done')]).open).toHaveLength(0)
+})
+
+it('多份资料只计一位患者，没有资料不计入', () => {
+  const record = getMockWorkflow(MOCK_BENIGN_PATIENT_ID)
+  record.events = [event('d1','document'), event('d2','document')]
+  expect([record, { ...record, events: [] }].filter(hasDocuments)).toHaveLength(1)
 })

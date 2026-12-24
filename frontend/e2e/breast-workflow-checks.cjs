@@ -21,9 +21,11 @@ async function requestOn(page, pathname, method, status, action) {
   return response.json()
 }
 
-async function login(page, role, label) {
+async function login(page, role, nature) {
   const patient = role === 'patient'
   await page.goto(base + (patient ? '/patient/login' : '/staff/login'))
+  if (patient) await page.getByLabel('演示病例').selectOption(nature)
+  const label = patient ? '患者工作台演示' : '医生工作台演示'
   const session = await requestOn(page, '/v1/demo-session', 'POST', 200,
     () => page.getByRole('button', { name: label, exact: true }).click())
   assert.equal(session.role, role)
@@ -40,18 +42,19 @@ function panel(page, title) {
 
 async function visitCase(page, patientBase, route, heading) {
   await page.goto(base + patientBase + route)
-  await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+  const scope = route === 'timeline' ? page.locator('[data-directory="timeline"] section.pt-panel') : page
+  await scope.getByRole('heading', { name: heading, exact: typeof heading === 'string' }).waitFor()
 }
 
 async function saveEvent(page, eventsPath, button) {
   return requestOn(page, eventsPath, 'POST', 201, () => button.click())
 }
 
-async function verifyPath(browser, doctor, doctorSession, nature, label, errors) {
+async function verifyPath(browser, doctor, doctorSession, nature, errors) {
   const patientContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   const patient = await patientContext.newPage()
   collectErrors(patient, errors)
-  const session = await login(patient, 'patient', label)
+  const session = await login(patient, 'patient', nature)
   const pid = session.patient_id
   const patientBase = '/patient/patient/' + pid + '/'
   const doctorBase = '/doctor/patient/' + pid + '/'
@@ -131,7 +134,7 @@ async function verifyPath(browser, doctor, doctorSession, nature, label, errors)
   assert.equal(plan.kind, 'followup_plan')
   console.log('PASS', nature, 'doctor profile, treatment and follow-up plan')
 
-  await patient.getByRole('link', { name: '随访与康复', exact: true }).click()
+  await patient.goto(base + '/patient/followup')
   const task = patient.locator('.patient-checkin-card[data-task-id="' + plan.id + '"]')
   await task.waitFor()
   assert.ok((await task.innerText()).includes(title))
@@ -143,7 +146,7 @@ async function verifyPath(browser, doctor, doctorSession, nature, label, errors)
   await patient.reload()
   await task.getByRole('button', { name: '已完成' }).waitFor()
 
-  await visitCase(doctor, doctorBase, benign ? 'followup' : 'stage3', benign ? '历史反馈与医生复评' : '患者反馈记录')
+  await visitCase(doctor, doctorBase, benign ? 'followup' : 'stage3', benign ? /^待复评反馈 · / : '患者反馈记录')
   const feedbackCard = doctor.locator(benign ? 'form.bw-inline-review' : 'article.bw-event')
   let review
   if (benign) {
@@ -162,13 +165,13 @@ async function verifyPath(browser, doctor, doctorSession, nature, label, errors)
   const newContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const fresh = await newContext.newPage()
   collectErrors(fresh, errors)
-  const newSession = await login(fresh, 'patient', label)
+  const newSession = await login(fresh, 'patient', nature)
   assert.equal(newSession.patient_id, pid)
-  await visitCase(fresh, patientBase, 'timeline', '诊疗时间线 · 医患共享')
-  await fresh.getByText(reviewText, { exact: true }).waitFor()
+  await visitCase(fresh, patientBase, 'timeline', '诊疗时间线')
+  await fresh.locator('[data-directory="timeline"]').getByText(reviewText, { exact: true }).waitFor()
   assert.equal(await fresh.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
   await fresh.screenshot({ path: path.join(output, nature + '-timeline.png'), fullPage: true })
-  await fresh.getByRole('link', { name: '随访与康复', exact: true }).click()
+  await fresh.goto(base + '/patient/followup')
   const freshTask = fresh.locator('.patient-checkin-card[data-task-id="' + plan.id + '"]')
   await freshTask.getByRole('button', { name: '已完成' }).waitFor()
   await fresh.getByText('医生复评：' + reviewText, { exact: true }).waitFor()
@@ -202,12 +205,13 @@ function collectErrors(page, errors) {
     const errors = []
     collectErrors(doctor, errors)
     await doctor.goto(base + '/')
+    await doctor.locator('h1').first().waitFor()
     await doctor.evaluate(() => document.fonts.ready)
     assert(!/口腔|牙龈|舌头/.test(await doctor.locator('body').innerText()))
     await doctor.screenshot({ path: path.join(output, 'home.png'), fullPage: true })
-    const doctorSession = await login(doctor, 'clinician', '医生工作台演示')
-    await verifyPath(browser, doctor, doctorSession, 'benign', '良性路径患者演示', errors)
-    await verifyPath(browser, doctor, doctorSession, 'malignant', '恶性路径患者演示', errors)
+    const doctorSession = await login(doctor, 'clinician')
+    await verifyPath(browser, doctor, doctorSession, 'benign', errors)
+    await verifyPath(browser, doctor, doctorSession, 'malignant', errors)
     assert.deepEqual(errors, [])
     console.log('PASS shared workflow in Edge with no browser errors')
   } finally {

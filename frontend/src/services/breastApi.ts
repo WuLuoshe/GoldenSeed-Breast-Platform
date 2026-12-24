@@ -145,6 +145,7 @@ export const eventLabels: Record<string, string> = {
   task_complete: '随访闭环确认'
 }
 export const BREAST_SESSION = 'breastcare.workflow.session'
+export const BREAST_ADMIN_SESSION = 'breastcare.workflow.adminSession'
 export type BreastSession = {
   access_token: string
   role: string
@@ -156,6 +157,14 @@ export function readBreastSession(): BreastSession | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(BREAST_SESSION) || 'null')
     return value && typeof value.access_token === 'string' ? value : null
+  } catch {
+    return null
+  }
+}
+export function readAdminReturnSession(): BreastSession | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(BREAST_ADMIN_SESSION) || 'null')
+    return value && value.role === 'admin' && typeof value.access_token === 'string' ? value : null
   } catch {
     return null
   }
@@ -225,10 +234,10 @@ export async function breastApi<T>(
       },
       body: body === undefined ? undefined : JSON.stringify(body)
     })
-    if (response.status === 401 && !mockSession)
+    if (response.status === 401 && !mockSession && token && token === readBreastSession()?.access_token)
       sessionStorage.removeItem(BREAST_SESSION)
     if (path.startsWith('/wsi/')) await checkWsiResponse(response)
-    const result = await response.json()
+    const result = response.ok ? await response.json() : await response.json().catch(() => null)
     if (!response.ok) {
       const labels: Record<number, string> = {
         401: '登录已过期，请重新登录',
@@ -240,7 +249,7 @@ export async function breastApi<T>(
         429: '操作过于频繁，请稍后重试'
       }
       throw Object.assign(
-        new Error(labels[response.status] || result.detail?.message || '服务暂时不可用'),
+        new Error(labels[response.status] || result?.detail?.message || '服务暂时不可用'),
         { status: response.status, code: result?.detail?.code }
       )
     }
@@ -262,7 +271,7 @@ export async function breastApi<T>(
       error instanceof TypeError ||
       (error instanceof DOMException && error.name === 'AbortError')
     )
-      throw new Error('连接后端失败，请检查本地 8000 端口服务')
+      throw new Error('连接后端服务失败，请检查网络或确认后台服务已启动')
     throw error
   } finally {
     clearTimeout(timeout)

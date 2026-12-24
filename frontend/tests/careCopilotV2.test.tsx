@@ -22,6 +22,18 @@ function chat(fields: Partial<AgentResponse> = {}) {
     turns={[{ question: '随访', response: { ...base, ...fields } }]}/>)
 }
 
+it('renders at most three distinct suggestions and suppresses them on refusal', () => {
+  const suggested_prompts = ['追问甲', '', '追问甲', '追问乙', '追问丙', '追问丁']
+  const html = chat({ suggested_prompts })
+  expect(html).toContain('按 Tab 填入第一条推荐问题')
+  expect(chat({ suggested_prompts, mode: 'refusal' })).not.toContain('按 Tab')
+  expect(chat({ suggested_prompts: [] })).not.toContain('按 Tab')
+  expect(html.match(/追问./g)).toEqual(['追问甲', '追问乙', '追问丙'])
+  expect(chat({ suggested_prompts: null })).not.toContain('猜你想问')
+  expect(chat({ suggested_prompts, mode: 'refusal' })).not.toContain('追问甲')
+  expect(chat({ suggested_prompts, guardrail: { ...base.guardrail, decision: 'refuse' } })).not.toContain('追问甲')
+})
+
 const steps = ['analyze_query', 'plan_evidence', 'execute_and_crosscheck', 'synthesize', 'self_verify']
 const labels = ['解析问题', '规划依据', '核对证据', '生成回答', '自查']
 

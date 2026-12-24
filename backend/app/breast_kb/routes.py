@@ -15,7 +15,7 @@ staff = roles("clinician", "admin", "screener")
 @router.get("/documents", response_model_exclude_unset=True)
 async def documents(scope: C.KbScope | None = None, q: str | None = None,
                     tag: str | None = None, source_type: C.KbSourceType | None = None,
-                    limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                    limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=10000),
                     actor=Depends(principal)) -> C.KbDocumentListOut:
     return await asyncio.to_thread(service.listing, actor, scope, q, limit, offset, tag, source_type)
 
@@ -43,6 +43,11 @@ async def delete(doc_id: UUID, data: C.KbConfirmation, actor=Depends(staff)) -> 
 @router.post("/search")
 async def search(data: C.KbSearchIn, actor=Depends(principal)) -> C.KbSearchOut:
     return await service.search_documents(actor, data)
+
+
+@router.post("/embeddings/reindex")
+async def reindex(data: C.KbReindexIn | None = None, actor=Depends(staff)) -> C.KbReindexOut:
+    return await service.reindex_embeddings(actor, data or C.KbReindexIn())
 
 
 @router.post("/documents/note", status_code=201, response_model_exclude_unset=True)

@@ -1,6 +1,6 @@
 import re
-import unicodedata
 
+from ..breast_kb.phi_guard import _SEPS, contains_phi, normalize_phi_text
 from ..domain import fail
 
 BANNED = set("""
@@ -29,14 +29,14 @@ def confirm(data):
 
 
 def normalize(value):
-    text = unicodedata.normalize("NFKC", value)
-    return " ".join("".join(c for c in text if unicodedata.category(c) != "Cf").split())
+    return normalize_phi_text(value)
 
 
 def clean(value, maximum=500):
     text = normalize(value)
-    collapsed = re.sub(r"[\s._-]+", "", text)
-    if not text or len(text) > maximum or BLOCK.search(text) or BLOCK.search(text.replace(" ", "")) or BLOCK.search(collapsed):
+    collapsed = _SEPS.sub("", text)
+    if (not text or len(text) > maximum or contains_phi(text) or BLOCK.search(text)
+            or BLOCK.search(text.replace(" ", "")) or BLOCK.search(collapsed)):
         reject()
     return text
 
