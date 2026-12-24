@@ -70,6 +70,7 @@ export default function WorkflowLayout({
   const [expanded, setExpanded] = useState(false)
   useEffect(() => setExpanded(false), [location.pathname])
   const nav = useRef<HTMLElement>(null)
+  const [thumb, setThumb] = useState({ top: 10, height: 22, visible: false })
   const entry = roleBase(session?.role || '')
   const allowed = session && entry === base && canOpenTab(session.role, route.tab) &&
     (!patientRole || !route.patientId || session.patient_id === route.patientId)
@@ -171,6 +172,35 @@ export default function WorkflowLayout({
       nav.current.scrollTo({left:active.offsetLeft-nav.current.offsetWidth/2+active.offsetWidth/2,behavior:'smooth'})
   },[location.pathname])
 
+  // 侧栏小竖条：位置与当前一级目录对齐，点击/滑动/直链都会触发
+  const measureThumb = useCallback(() => {
+    const host = nav.current
+    const active = host?.querySelector<HTMLElement>('a.active')
+    if (!host || !active) {
+      setThumb(previous => ({ ...previous, visible: false }))
+      return
+    }
+    const height = Math.min(28, Math.max(18, Math.round(active.offsetHeight / 2)))
+    setThumb({ top: active.offsetTop + (active.offsetHeight - height) / 2, height, visible: true })
+  }, [])
+
+  useEffect(() => { measureThumb() }, [measureThumb, location.pathname, navigation.length])
+
+  useEffect(() => {
+    const host = nav.current
+    if (!host) return
+    const onScroll = () => measureThumb()
+    window.addEventListener('resize', onScroll)
+    host.addEventListener('scroll', onScroll, { passive: true })
+    const observer = new ResizeObserver(onScroll)
+    observer.observe(host)
+    return () => {
+      window.removeEventListener('resize', onScroll)
+      host.removeEventListener('scroll', onScroll)
+      observer.disconnect()
+    }
+  }, [measureThumb])
+
   if (!session)
     return (
       <Navigate
@@ -220,6 +250,9 @@ export default function WorkflowLayout({
           </div>
         </div>
         <nav ref={nav} aria-label="工作台导航" data-expanded={expanded}>
+          <span className="pt-nav-track" aria-hidden="true"/>
+          <span className="pt-nav-thumb" aria-hidden="true" data-visible={thumb.visible}
+            style={{ top: thumb.top, height: thumb.height }}/>
           {patientRole && <button type="button" className="care-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded ? '收起' : '全部'}</button>}
           {visibleNavigation.map((item) => (
             <NavLink
