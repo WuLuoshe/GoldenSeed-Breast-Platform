@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import RolePreview from '../components/home/RolePreview'
 import HomeBackdrop from '../components/home/HomeBackdrop'
+import FlowField from '../components/home/FlowField'
 import { Link } from 'react-router-dom'
 import {
   ArrowDown,
@@ -92,6 +94,8 @@ function JourneyRow({
 }
 
 export default function Home() {
+  const [ipOpen, setIpOpen] = useState(false)
+  const [ipWiggle, setIpWiggle] = useState(false)
   const journeyHead = useScrollReveal<HTMLDivElement>()
   const anatomyReveal = useScrollReveal<HTMLDivElement>()
   const rolesReveal = useScrollReveal<HTMLDivElement>()
@@ -103,6 +107,32 @@ export default function Home() {
         <div className="home-hero-grid" aria-hidden="true" />
         <div className="home-hero-veil" aria-hidden="true" />
         <HomeBackdrop/>
+        <button
+          type="button"
+          className={
+            'home-hero-ip' +
+            (ipOpen ? ' is-open' : '') +
+            (ipWiggle ? ' is-wiggle' : '')
+          }
+          aria-label="和乳腺智护小助手打招呼"
+          aria-expanded={ipOpen}
+          onClick={() => {
+            setIpOpen((open) => !open)
+            setIpWiggle(true)
+          }}
+          onAnimationEnd={() => setIpWiggle(false)}
+        >
+          <span className="home-hero-ip-bubble" aria-live="polite">
+            你好呀，我是乳腺智护小助手。点击「进入演示体验」可以查看筛查、诊断与随访的完整流程。
+          </span>
+          <img
+            className="home-hero-ip-img"
+            src="/first-screen-ip.png"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+        </button>
         <div className="home-hero-content">
           <p className="home-hero-eyebrow">
             AI-POWERED BREAST ONCOLOGY CARE PLATFORM
@@ -134,6 +164,9 @@ export default function Home() {
           <ArrowDown size={19} />
         </a>
       </section>
+
+      <div className="home-below">
+        <FlowField/>
 
       <section id="section-journey" className="home-act home-journey">
         <div className="home-shell">
@@ -343,6 +376,7 @@ export default function Home() {
           </aside>
         </div>
       </section>
+      </div>
     </main>
   )
 }

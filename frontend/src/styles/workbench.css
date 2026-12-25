@@ -1,4 +1,4 @@
-/* 工作台视觉层：仅覆盖壳层与通用业务卡片，不改变旧页面结构。 */
+﻿/* 工作台视觉层：仅覆盖壳层与通用业务卡片，不改变旧页面结构。 */
 .bw-app {
   min-height: 100vh;
   background: var(--bg-page);
@@ -46,7 +46,7 @@
   display: block;
   color: var(--text-main);
   font-size: 14px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-workspace-identity small {
   display: block;
@@ -86,7 +86,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-size: 14px;
-  font-weight: 500;
+  font-weight:400;
   transition: color .16s ease-out, background-color .16s ease-out, border-color .16s ease-out;
 }
 .bw-app .pt-sidebar nav a:hover {
@@ -98,7 +98,7 @@
   color: #0f4c8a;
   background: #d7e8fb;
   border-color: #b9d4f2;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-sidebar nav a svg {
   color: currentColor;
@@ -137,7 +137,7 @@
 .bw-app .pt-topbar strong {
   color: #18385e;
   font-size: 18px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-topbar-user {
   gap: 10px;
@@ -153,7 +153,7 @@
 }
 .bw-app .pt-user-meta strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-user-meta small {
   color: var(--text-muted);
@@ -220,7 +220,7 @@
   border: 1px solid rgb(255 255 255 / 90%);
   border-radius: var(--radius-full);
   font-size: 12px;
-  font-weight: 600;
+  font-weight:700;
 }
 
 /* 通用内容卡片与表单 */
@@ -251,7 +251,7 @@
 .bw-app .pt-eyebrow {
   color: var(--primary);
   font-size: 11px;
-  font-weight: 600;
+  font-weight:700;
   letter-spacing: .12em;
 }
 .bw-app .pt-panel {
@@ -309,7 +309,7 @@
 .bw-app .pt-form-grid label {
   color: var(--text-main);
   font-size: 13px;
-  font-weight: 500;
+  font-weight:400;
 }
 .bw-app .pt-form input:not([type='checkbox']):not([type='radio']),
 .bw-app .pt-form select,
@@ -466,7 +466,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   font-size: 12px;
-  font-weight: 600;
+  font-weight:700;
   line-height: 1.5;
 }
 .bw-app .bw-status--benign {
@@ -492,7 +492,7 @@
   color: var(--primary);
   background: var(--primary-light);
   border-color: var(--primary-soft);
-  font-weight: 500;
+  font-weight:400;
 }
 .bw-app .bw-case-side label {
   display: grid;
@@ -580,7 +580,7 @@
   display: block;
   color: var(--text-muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .workflow-step-copy span {
   display: block;

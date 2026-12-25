@@ -1,4 +1,4 @@
-.bw-app .pt-sidebar nav a.active {
+﻿.bw-app .pt-sidebar nav a.active {
   background: #edf3fe;
   color: #165dd8;
 }
@@ -183,7 +183,7 @@
   border: 1px solid var(--status-benign);
   border-radius: var(--radius-full);
   font-size: 12px;
-  font-weight: 600;
+  font-weight:700;
 }
 
 /* 患者端打卡任务卡片 */
@@ -257,7 +257,7 @@
   border: 1px solid var(--primary);
   border-radius: var(--radius-full);
   font-size: 13px;
-  font-weight: 600;
+  font-weight:700;
   transition: background .18s, color .18s, border-color .18s;
 }
 .bw-app .patient-checkin-action:hover {
@@ -308,7 +308,7 @@
   background: var(--status-benign);
   border-color: var(--status-benign);
   font-size: 15px;
-  font-weight: 600;
+  font-weight:700;
   box-shadow: var(--shadow-md);
 }
 .bw-app .patient-feedback-submit:hover {

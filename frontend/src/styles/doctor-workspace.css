@@ -1,4 +1,4 @@
-/* 乳腺智护 · 医生工作台：外壳、导航、顶栏、抽屉、规划中面板与共享基础样式（第一批）。
+﻿/* 乳腺智护 · 医生工作台：外壳、导航、顶栏、抽屉、规划中面板与共享基础样式（第一批）。
    所有类以 dw- 开头，只使用 tokens.css 已有变量，不修改 tokens.css / global.css。
    首页内容样式在第二、三批的 doctor-home.css 中提供。 */
 
@@ -85,7 +85,7 @@
   padding: 0 12px;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 500;
+  font-weight:400;
   letter-spacing: .06em;
   line-height: 1.8;
 }
@@ -105,7 +105,7 @@
   color: #485f77;
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight:400;
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
@@ -138,7 +138,7 @@
   background: #f3f0fb;
   color: #54449b;
   font-size: 12px;
-  font-weight: 500;
+  font-weight:400;
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -224,7 +224,7 @@
 }
 .dw-topbar-start,
 .dw-topbar-end { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.dw-location { color: var(--ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.dw-location { color: var(--ink); font-size: 15px; font-weight:700; overflow-wrap: anywhere; }
 .dw-menu-button { display: none; }
 .dw-mode-mobile .dw-menu-button { display: inline-flex; min-width: 44px; min-height: 44px; }
 .dw-demo-badge {
@@ -237,7 +237,7 @@
   background: #f8fbff;
   color: #405f85;
   font-size: 12px;
-  font-weight: 500;
+  font-weight:400;
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -289,8 +289,8 @@
   border-radius: var(--radius);
   background: #fff;
 }
-.dw-page-title { margin: 0; color: var(--ink); font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1.4; }
-.dw-panel-title { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+.dw-page-title { margin: 0; color: var(--ink); font-size: 28px; font-weight:700; letter-spacing: -.02em; line-height: 1.4; }
+.dw-panel-title { margin: 0; color: var(--ink); font-size: 16px; font-weight:700; letter-spacing: 0; line-height: 1.5; }
 .dw-caption { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .dw-note { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
 .dw-note svg { flex-shrink: 0; margin-top: 2px; color: var(--blue); }

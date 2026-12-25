@@ -3,7 +3,7 @@
  * 所有选择器限定在 .public-site 内，不改变登录、确认资料和工作台的共享布局。
  * 目标：辅助文字不小于 12px，正文 15–16px，并保持标题 / 正文 / 辅助三级层级。
  */
-.public-site .site-header .brand small { font-size: 10px; letter-spacing: .14em; }
+.public-site .site-header .brand small { font-size: 10px; letter-spacing: 0; }
 .public-site .site-header .nav-link { min-height: 44px; display: inline-flex; align-items: center; }
 
 /* ---------- Hero ---------- */

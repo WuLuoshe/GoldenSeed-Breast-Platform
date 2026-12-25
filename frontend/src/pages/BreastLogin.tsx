@@ -45,6 +45,8 @@ export default function BreastLogin() {
   })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [ipOpen, setIpOpen] = useState(false)
+  const [ipWiggle, setIpWiggle] = useState(false)
 
   async function enter(action: () => Promise<BreastSession>) {
     if (busy) return
@@ -107,6 +109,33 @@ export default function BreastLogin() {
       <Link className="login-split-back" to="/">
         返回平台首页
       </Link>
+
+      <button
+        type="button"
+        className={
+          'login-ip' +
+          (ipOpen ? ' is-open' : '') +
+          (ipWiggle ? ' is-wiggle' : '')
+        }
+        aria-label="查看选择身份的小提醒"
+        aria-expanded={ipOpen}
+        onClick={() => {
+          setIpOpen((open) => !open)
+          setIpWiggle(true)
+        }}
+        onAnimationEnd={() => setIpWiggle(false)}
+      >
+        <span className="login-ip-bubble" aria-live="polite">
+          记得先在上方选择身份哦：医护 / 影像人员进入诊疗工作台，患者进入个人随访空间。
+        </span>
+        <img
+          className="login-ip-img"
+          src="/login-page-ip.png"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+        />
+      </button>
 
       <section className="login-split-card" onPointerDown={rippleAt}>
         <header className="login-split-head">

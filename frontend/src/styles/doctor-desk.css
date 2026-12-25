@@ -1,4 +1,4 @@
-.dd-tools,.dd h2,.dd nav,.dd-line { display:flex;align-items:center;gap:12px;flex-wrap:wrap }
+﻿.dd-tools,.dd h2,.dd nav,.dd-line { display:flex;align-items:center;gap:12px;flex-wrap:wrap }
 .dd-tools { margin-bottom:20px }
 .dd-tools .record-search { flex:1 1 440px;margin:0;flex-wrap:wrap }
 .dd-tools .record-search label { min-width:min(240px,100%) }
@@ -9,13 +9,13 @@
 .dd h2 svg { color:#3167bd;font-size:24px }
 .dd h3 { font-size:16px;margin:22px 0 12px }
 .dd small { display:block;font-size:13px;color:#59708a;font-weight:400;margin-top:4px }
-.dd a { color:#215eb5;font-weight:600 }
+.dd a { color:#215eb5;font-weight:700 }
 .dd a:hover { text-decoration:underline }
 .dd .dd-name { font-size:16px;color:#193f73;display:block }
 .dd .dd-primary { display:inline-block;background:#235dbe;color:white;border-radius:9px;padding:10px 18px;margin-top:16px }
 .dd select { width:auto;max-width:100%;font-size:14px;padding:9px 12px;border:1px solid #cfdded;border-radius:8px;background:white;color:#254569;margin-left:auto }
 .dd nav { gap:8px;margin:12px 0 }
-.dd nav a,.dd button { padding:7px 11px;border-radius:8px;background:#eef5fe;font-size:14px;border:none;color:#245898;font-weight:500;cursor:pointer }
+.dd nav a,.dd button { padding:7px 11px;border-radius:8px;background:#eef5fe;font-size:14px;border:none;color:#245898;font-weight:400;cursor:pointer }
 .dd button:hover,.dd nav a:hover { background:#dfedff }
 .dd button[aria-pressed=true] { background:#275eb6;color:white }
 .dd-directory { display:grid;grid-template-columns:1.1fr 1fr .8fr 1.65fr;gap:12px;align-items:center;padding:16px 12px;border-bottom:1px solid #e7eef7 }
@@ -40,7 +40,7 @@
 .dd-board article { margin-top:10px;padding:16px }
 .dd-board .dd-line { margin-top:16px }
 .dd details { padding:14px 0;border-top:1px solid #e4ecf5 }
-.dd summary { cursor:pointer;color:#214976;font-weight:600 }
+.dd summary { cursor:pointer;color:#214976;font-weight:700 }
 .dd-note { border-left:3px solid #7abaaa;padding:10px 14px;background:#f4f9fc;margin-top:12px;border-radius:6px }
 .dd-calendar { grid-template-columns:1fr 1.25fr }
 .dd-calendar>section:first-child h2 { justify-content:space-between }

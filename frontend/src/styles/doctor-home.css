@@ -1,4 +1,4 @@
-/* 乳腺智护 · 医生工作台首页（第二批）。
+﻿/* 乳腺智护 · 医生工作台首页（第二批）。
    所有规则都限定在 .dw-home 命名空间内，只使用 tokens.css 已有变量，
    以及 doctor-workspace.css / portal-round2.css 里已经在用的琥珀与紫色状态组。
    不修改全局 button 样式，不覆盖门户、登录、患者与影像工作台，也不重写第一批样式。
@@ -28,7 +28,7 @@
   background: #f3f0fb;
   color: #54449b;
   font-size: 12px;
-  font-weight: 500;
+  font-weight:400;
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -82,11 +82,11 @@
 .dw-home__stat-value {
   color: var(--ink);
   font-size: 29px;
-  font-weight: 600;
+  font-weight:700;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
 }
-.dw-home__stat-label { color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.5; }
+.dw-home__stat-label { color: var(--ink); font-size: 13px; font-weight:400; line-height: 1.5; }
 .dw-home__stat-note { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .dw-home__stat-caliber { padding-top: 10px; border-top: 1px solid var(--line); }
 
@@ -103,7 +103,7 @@
 .dw-home__tasks:focus { outline: none; }
 .dw-home__tasks-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dw-home__tasks-count { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-.dw-home__tasks-count strong { color: var(--ink); font-weight: 600; }
+.dw-home__tasks-count strong { color: var(--ink); font-weight:700; }
 .dw-home__meaning-toggle { margin-left: auto; }
 .dw-home__meaning-toggle svg.is-open { transform: rotate(180deg); }
 .dw-home__meaning-toggle svg { transition: transform .18s ease; }
@@ -111,7 +111,7 @@
 .dw-home__meaning { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); }
 .dw-home__meaning ul { display: grid; gap: 10px; }
 .dw-home__meaning li { display: grid; gap: 2px; }
-.dw-home__meaning strong { color: var(--ink); font-size: 13px; font-weight: 600; }
+.dw-home__meaning strong { color: var(--ink); font-size: 13px; font-weight:700; }
 .dw-home__meaning span { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .dw-home__meaning em { color: var(--muted); font-size: 12px; font-style: normal; line-height: 1.7; }
 
@@ -136,7 +136,7 @@
   transition: background .18s, border-color .18s, color .18s;
 }
 .dw-home__chip:hover { border-color: #afc9ed; background: #f1f6fc; color: var(--ink); }
-.dw-home__chip.is-pressed { border-color: var(--blue); background: var(--blue-light); color: var(--blue); font-weight: 500; }
+.dw-home__chip.is-pressed { border-color: var(--blue); background: var(--blue-light); color: var(--blue); font-weight:400; }
 .dw-home__chip-count {
   padding: 0 6px;
   border-radius: 999px;
@@ -194,7 +194,7 @@
 /* 紧急是全页唯一使用错误红的地方，并且带左侧红条与文字，不只靠颜色。 */
 .dw-home__task--urgent { border-left-color: var(--error); background: #fffafb; }
 .dw-home__task--urgent .dw-home__task-priority { border-color: #e6b3ba; background: #fdeff1; color: var(--error); }
-.dw-home__task--urgent .dw-home__task-title { font-weight: 600; }
+.dw-home__task--urgent .dw-home__task-title { font-weight:700; }
 .dw-home__task--high .dw-home__task-priority { border-color: #e6cd96; background: #fff7e8; color: #825b0a; }
 .dw-home__task--low .dw-home__task-priority { color: var(--subtle); font-weight: 400; }
 
@@ -209,11 +209,11 @@
   background: #f4f8fc;
   color: var(--muted);
   font-size: 12px;
-  font-weight: 500;
+  font-weight:400;
   line-height: 1.7;
   white-space: nowrap;
 }
-.dw-home__task-title { margin: 0; min-width: 0; color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.dw-home__task-title { margin: 0; min-width: 0; color: var(--ink); font-size: 14px; font-weight:400; line-height: 1.6; overflow-wrap: anywhere; }
 .dw-home__tag-ai {
   flex-shrink: 0;
   padding: 1px 7px;
@@ -276,19 +276,19 @@
 
 /* ---------- 空状态 ---------- */
 .dw-home__empty { display: grid; justify-items: start; gap: 10px; padding: 22px 16px; border: 1px dashed var(--line); border-radius: var(--radius-small); background: var(--surface); }
-.dw-home__empty-title { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.dw-home__empty-title { margin: 0; color: var(--ink); font-size: 14px; font-weight:700; }
 
 /* ---------- 患者动态 ---------- */
 .dw-home__activity { display: grid; gap: 10px; align-content: start; }
 .dw-home__activity-group { display: grid; gap: 8px; }
-.dw-home__activity-day { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.dw-home__activity-day { margin: 0; color: var(--muted); font-size: 12px; font-weight:700; letter-spacing: .04em; }
 .dw-home__activity-group ul { display: grid; gap: 6px; }
 .dw-home__activity-item { display: grid; gap: 8px; grid-template-columns: auto minmax(0, 1fr); padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .dw-home__activity-group li:last-child { padding-bottom: 0; border-bottom: 0; }
 .dw-home__activity-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--blue-light); color: var(--blue); }
 .dw-home__activity-body { display: grid; gap: 2px; min-width: 0; }
 .dw-home__activity-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
-.dw-home__activity-type { color: var(--ink); font-size: 13px; font-weight: 500; }
+.dw-home__activity-type { color: var(--ink); font-size: 13px; font-weight:400; }
 .dw-home__activity-patient { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dw-home__activity-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .dw-home__activity-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
@@ -332,7 +332,7 @@
 .dw-home__recent-item:last-child { border-bottom: 0; }
 .dw-home__recent-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); color: var(--subtle); }
 .dw-home__recent-main { display: grid; gap: 2px; min-width: 0; }
-.dw-home__recent-name { margin: 0; color: var(--ink); font-size: 13px; font-weight: 500; }
+.dw-home__recent-name { margin: 0; color: var(--ink); font-size: 13px; font-weight:400; }
 .dw-home__recent-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .dw-home__recent-stage { display: inline-flex; align-items: center; gap: 4px; }
 .dw-home__recent-side { display: grid; justify-items: end; gap: 2px; }
@@ -354,8 +354,8 @@
   align-items: center;
 }
 .dw-home__distribution-icon { grid-area: icon; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--surface); color: var(--blue); }
-.dw-home__distribution-name { grid-area: name; color: var(--ink); font-size: 13px; font-weight: 500; }
-.dw-home__distribution-value { grid-area: value; color: var(--ink); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dw-home__distribution-name { grid-area: name; color: var(--ink); font-size: 13px; font-weight:400; }
+.dw-home__distribution-value { grid-area: value; color: var(--ink); font-size: 17px; font-weight:700; font-variant-numeric: tabular-nums; }
 .dw-home__distribution-track { grid-area: track; height: 5px; border-radius: 3px; background: #e8eff7; overflow: hidden; }
 .dw-home__distribution-fill { display: block; height: 100%; border-radius: 3px; background: #8aa9d2; }
 
@@ -378,7 +378,7 @@
 .dw-home__entry:hover { border-color: #afc9ed; background: #f1f6fc; }
 .dw-home__entry-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--blue-light); color: var(--blue); }
 .dw-home__entry-text { display: grid; gap: 2px; min-width: 0; }
-.dw-home__entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight: 500; }
+.dw-home__entry-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; font-weight:400; }
 .dw-home__entry-summary { color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .dw-home__entry-open-tag {
   flex-shrink: 0;
@@ -388,11 +388,11 @@
   background: #eaf7ef;
   color: #1c6b3c;
   font-size: 12px;
-  font-weight: 500;
+  font-weight:400;
   line-height: 1.7;
   white-space: nowrap;
 }
-.dw-home__entry-action { color: var(--blue); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.dw-home__entry-action { color: var(--blue); font-size: 12px; font-weight:400; white-space: nowrap; }
 .dw-home__entry-arrow { color: var(--subtle); }
 .dw-home__entry:hover .dw-home__entry-arrow { color: var(--blue); }
 

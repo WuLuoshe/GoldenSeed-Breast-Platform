@@ -1,4 +1,4 @@
-/* Only the signed-in patient workspace uses these palettes. */
+﻿/* Only the signed-in patient workspace uses these palettes. */
 .bw-app.pt-app--patient {
   --accent:#235bc0;
   --highlight:#6bb7ff;
@@ -29,15 +29,25 @@
   }
   .pt-content { background:transparent }
   .pt-sidebar { background:linear-gradient(175deg,#f5faff,#fff 42%,#edf8fb); border-color:#c9deef }
-  .continuous-heading { border-top-color:transparent }
-  .continuous-heading::after {
-    content:""; flex:1; height:1px; margin-left:6px;
-    background:linear-gradient(90deg,#aac8e6,transparent);
+  .continuous-heading {
+    border-top-color:transparent; border-color:#2b5694; border-radius:15px;
+    background:linear-gradient(112deg,#2f5c9e,#3f6db2 58%,#4a7ec4);
+    box-shadow:0 6px 18px #1d4a8633;
+    min-height:76px; margin-bottom:16px; padding:14px 22px; gap:16px;
   }
+  .continuous-heading::after { content:none }
   .pt-workspace-identity { background:linear-gradient(118deg,#e3efff,#ddf5f5);border-color:#cbdff5 }
   .pt-sidebar nav a.active { background:#dbeaff; color:#144fb6; box-shadow:inset 4px 0 #225ecb }
-  .continuous-heading span { background:#386db4; color:white; font-weight:600 }
-  .continuous-heading h2 { color:#19375e }
+  .continuous-heading span {
+    background:#ffffff; color:#2f5c9e; font-weight:700;
+    min-width:44px; height:40px; border-radius:11px; font-size:17px;
+  }
+  .continuous-heading h2 { color:#ffffff; font-weight:700; font-size:clamp(25px,2vw,29px); line-height:1.35 }
+  @media(max-width:700px) {
+    .continuous-heading { min-height:56px; margin-bottom:12px; padding:10px 14px; gap:10px }
+    .continuous-heading h2 { font-size:clamp(19px,5.5vw,22px) }
+    .continuous-heading span { min-width:36px; height:34px; font-size:15px }
+  }
   .pt-panel, .workflow-stepper { border-color:#d7e3f1;box-shadow:0 4px 14px rgba(38,78,138,.055) }
   .pt-panel-heading h2 svg { color:var(--accent) }
   .pt-panel-heading h2:not(:has(svg))::before {
@@ -82,7 +92,7 @@
     background:linear-gradient(120deg,#fff 0%,var(--wash) 85%);
     border:1px solid color-mix(in srgb,var(--end) 54%,white);
     >span, >span svg, a { color:var(--accent) }
-    >span { font-weight:600 }
+    >span { font-weight:700 }
     >span svg { width:30px; height:30px; padding:5px; border-radius:9px; background:white; box-shadow:0 2px 6px #20396712 }
   }
 }

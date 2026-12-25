@@ -4,8 +4,8 @@ import '../../styles/home-backdrop.css'
 type Particle = { x: number; y: number; r: number; vx: number; vy: number; a: number; tone: number }
 type Blob = { x: number; y: number; r: number; vx: number; vy: number; alpha: number; tone: number }
 
-const palette = ['rgb(56 120 196)', 'rgb(40 148 148)', 'rgb(126 116 196)']
-const toneRgb = ['56,120,196', '40,148,148', '126,116,196']
+const palette = ['rgb(88 140 220)', 'rgb(58 114 200)', 'rgb(122 166 230)']
+const toneRgb = ['64,124,206', '40,98,186', '96,150,224']
 
 // 公共首页底层背景：Canvas 2D 粒子 + 正弦波 + 缓慢光晕，随页面滚动进度平滑联动
 export default function HomeBackdrop() {
@@ -89,10 +89,10 @@ export default function HomeBackdrop() {
         const stroke = context.createLinearGradient(0, 0, width, 0)
         const strong = (line === 0 ? 0.46 : 0.36) + progress * 0.12
         const weak = (line === 0 ? 0.4 : 0.32) + progress * 0.1
-        stroke.addColorStop(0, 'rgba(56,120,196,0)')
-        stroke.addColorStop(0.22, line === 0 ? 'rgba(56,120,196,' + strong + ')' : 'rgba(40,148,148,' + strong + ')')
-        stroke.addColorStop(0.72, line === 0 ? 'rgba(64,132,200,' + weak + ')' : 'rgba(46,150,146,' + weak + ')')
-        stroke.addColorStop(1, 'rgba(126,116,196,0)')
+        stroke.addColorStop(0, 'rgba(46,104,190,0)')
+        stroke.addColorStop(0.22, line === 0 ? 'rgba(46,104,190,' + strong + ')' : 'rgba(30,88,172,' + strong + ')')
+        stroke.addColorStop(0.72, line === 0 ? 'rgba(60,120,204,' + weak + ')' : 'rgba(38,98,182,' + weak + ')')
+        stroke.addColorStop(1, 'rgba(96,150,224,0)')
         context.beginPath()
         for (let x = 0; x <= width; x += 8) {
           const y = baseline + Math.sin((x / Math.max(width, 1)) * Math.PI * 2 * (1.2 + line * 0.5) + phase + line) * amplitude

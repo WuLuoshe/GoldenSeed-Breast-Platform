@@ -1,4 +1,4 @@
-.bw-app .demo-label { display:flex; align-items:center; gap:6px; color:#526b87; font-size:12px; margin-bottom:3px }
+﻿.bw-app .demo-label { display:flex; align-items:center; gap:6px; color:#526b87; font-size:12px; margin-bottom:3px }
 .bw-app .care-start { margin-top:0 }
 .bw-app .care-start h1 { margin:16px 0 22px; font-size:clamp(22px,2vw,30px) }
 .bw-app :is(.care-start,.doctor-greeting) .pt-actions { margin:14px 0 0 }
@@ -9,7 +9,7 @@
 .bw-app .reading h2 { font-size:21px; margin:0 }
 .reading-filter { padding:4px; background:#f0f4fa; border-radius:12px }
 .reading button { background:transparent; border:none; cursor:pointer; color:#57708d; border-radius:9px }
-.reading-filter button { padding:8px 16px; font-weight:600; font-size:14px }
+.reading-filter button { padding:8px 16px; font-weight:700; font-size:14px }
 .reading-filter button[aria-pressed=true] { background:white; color:#185fc9; box-shadow:0 2px 6px #254e821a }
 .reading-grid { display:grid; grid-template-columns: minmax(216px,30%) 1fr; gap:28px; align-items:start }
 .bw-app .reading .guide-cover { position:relative; isolation:isolate; overflow:hidden; padding:32px 26px; min-height:370px; border-radius:14px; background:linear-gradient(145deg,#e8f3ff,#e3f6f4); color:#245cb4 }
@@ -18,7 +18,7 @@
 .bw-app .reading p { font-size:15px; line-height:1.8; color:#455f7a; margin:6px 0 }
 .reading article { position:relative; border-bottom:1px solid #e3ebf5 }
 .reading article:last-child { border:0 }
-.reading .lesson-open { cursor:pointer; padding:16px 58px 16px 4px; gap:16px; font-size:17px; font-weight:600; color:#1b3657 }
+.reading .lesson-open { cursor:pointer; padding:16px 58px 16px 4px; gap:16px; font-size:17px; font-weight:700; color:#1b3657 }
 .reading .lesson-open svg { flex:none }
 .reading .lesson-open svg:first-child { border-radius:12px; padding:9px; color:#2267bc; background:#e9f2ff }
 .reading article:nth-child(2n) summary svg:first-child { color:#0b807d; background:#e1f5f1 }

@@ -1,4 +1,4 @@
-/* Leave the patient portal, public pages and diagnostic image canvas untouched. */
+﻿/* Leave the patient portal, public pages and diagnostic image canvas untouched. */
 .bw-app.pt-app--clinical[data-workspace] {
   --staff-ink:#245caa;
   --staff-secondary:#1a928c;
@@ -28,12 +28,16 @@
   .staff-layers { filter:drop-shadow(0 3px 3px #244d8f25) }
   .pt-topbar > .staff-art { height:56px; width:96px; margin-block:-10px }
   .continuous-heading {
-    background:var(--staff-strip); border:1px solid var(--staff-edge); border-radius:15px;
-    padding:0 16px; margin-bottom:16px; box-shadow:0 4px 14px #204a8310;
+    background:linear-gradient(112deg,#2f5c9e,#3f6db2 58%,#4a7ec4); border:1px solid #2b5694; border-radius:15px;
+    padding:0 16px; margin-bottom:16px; box-shadow:0 6px 18px #1d4a8633;
   }
-  .continuous-heading span { color:white; background:var(--staff-ink); font-weight:600 }
-  .continuous-heading .staff-art { margin-left:auto }
-  .continuous-heading h2 { color:#173c68 }
+  .continuous-heading span { color:#2f5c9e; background:#ffffff; font-weight:700 }
+  .continuous-heading .staff-art {
+    margin-left:auto; color:#1b62b8;
+    --staff-ink:#1b62b8; --staff-light:#ffffff; --staff-secondary:#22b7a5;
+    filter:saturate(1.35) contrast(1.06) drop-shadow(0 6px 12px #0b2f6b4d);
+  }
+  .continuous-heading h2 { color:#ffffff }
   .dd-sheet,.pt-panel,.workflow-stepper,.reading {
     background:var(--staff-panel); border-color:var(--staff-edge);
     box-shadow:0 5px 16px #214a7810;
@@ -100,19 +104,20 @@
     box-shadow:0 2px 8px #3975a408;
     gap:16px;
     padding-inline:22px;
-    h2 { color:#355b81; font-weight:700; font-size:clamp(25px,2vw,29px); line-height:1.35 }
+    h2 { color:#ffffff; font-weight:700; font-size:clamp(25px,2vw,29px); line-height:1.35 }
     span { min-width:44px; height:40px; border-radius:11px; font-size:17px }
     @media(max-width:700px) {
       h2 { font-size:clamp(19px,5.5vw,22px) }
       span { min-width:36px; height:34px; font-size:15px }
     }
-    span { background:#dceeff; color:#345f8c; box-shadow:inset 0 0 0 1px #cde6fa }
+    span { background:#ffffff; color:#2f5c9e; box-shadow:inset 0 0 0 1px #e3edf9 }
     .staff-art {
       width:154px; height:94px;
-      --staff-ink:#92bdf2;
-      --staff-secondary:#90ddd6;
-      --staff-light:#e5f4ff;
-      color:#5e95ce;
+      --staff-ink:#1b62b8;
+      --staff-secondary:#22b7a5;
+      --staff-light:#ffffff;
+      color:#1b62b8;
+      filter:saturate(1.4) contrast(1.08) drop-shadow(0 6px 12px #0b2f6b52);
     }
     .staff-layers { filter:drop-shadow(0 2px 2px #347caf18) }
   }
@@ -121,7 +126,7 @@
     color:#476586;
     box-shadow:0 2px 5px #4178a706;
   }
-  .dd-tools .button-secondary:not(:hover) { background:#f5fbff; font-weight:500 }
+  .dd-tools .button-secondary:not(:hover) { background:#f5fbff; font-weight:400 }
   .dd h2 svg,.pt-panel-heading h2 svg { color:var(--staff-ink) }
   .dd { color:#3a5169 }
   .dd .dd-name,.doctor-hub-patient header strong { color:#305478 }
