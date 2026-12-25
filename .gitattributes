@@ -1,0 +1,2 @@
+agent_eval/*.jsonl text eol=lf
+agent_eval/dataset_manifest.json text eol=lf

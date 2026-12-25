@@ -143,6 +143,21 @@
   overflow-wrap: anywhere;
   background: var(--primary-light);
 }
+.bc-copilot-suggestion-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #d3e2eb;
+  border-radius: 10px;
+  background: #f5f9fc;
+  color: #2f4354;
+  font-size: 12px;
+}
+.bc-copilot-suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .bc-copilot-links { font-size: 13px; }
 .bc-copilot-links span { color: #50667a; }
 .bc-copilot-compose {

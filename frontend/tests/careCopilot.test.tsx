@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
-import { CareCopilotView, handleEscape } from '../src/components/agent/CareCopilot'
+import { CareCopilotView, handleEscape, suggestionAction } from '../src/components/agent/CareCopilot'
 import type { AgentResponse } from '../src/components/agent/agentModel'
 
 type Props = ComponentProps<typeof CareCopilotView>
@@ -82,4 +82,18 @@ it('closes only on Escape', () => {
   handleEscape('Enter', close)
   handleEscape('Escape', close)
   expect(close).toHaveBeenCalledTimes(1)
+})
+it('guards non-empty drafts when picking a suggested prompt', () => {
+  expect(suggestionAction('', '下次复查前需要准备哪些资料？')).toBe('fill')
+  expect(suggestionAction('   ', '下次复查前需要准备哪些资料？')).toBe('fill')
+  expect(suggestionAction(' 下次复查前需要准备哪些资料？ ', '下次复查前需要准备哪些资料？')).toBe('noop')
+  expect(suggestionAction('我自己写的草稿', '下次复查前需要准备哪些资料？')).toBe('confirm')
+})
+it('renders suggested prompt buttons without auto-sending', () => {
+  const html = render({
+    turns: [{ question: '问题', response: { ...response, suggested_prompts: ['下一问'] } }]
+  })
+  expect(html).toContain('猜你想问')
+  expect(html).toContain('下一问')
+  expect(html).not.toContain('bc-copilot-suggestion-confirm')
 })

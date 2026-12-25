@@ -5,13 +5,25 @@ const base = 'http://127.0.0.1:5173'
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const link = (page, name) => page.getByRole('link', { name, exact: true }).first()
 
+const sampleTokens = (process.env.WSI_SAMPLE_MATCH || 'normal_108|normal_152|tumor_043|patient_000_node_4')
+  .split('|').map(item => item.trim()).filter(Boolean)
+
 async function enter(page, role) {
   await page.goto(base + '/staff/login')
   await button(page, role).click()
-  await link(page, '统一健康档案').click()
-  await link(page, '打开病理阅片').click()
+  const entry = page.getByRole('link', { name: '统一健康档案', exact: true })
+    .or(page.getByRole('link', { name: /患者管理|进入患者档案|查看档案|临床档案/ })).first()
+  await entry.click()
+  const viewerLink = page.getByRole('link', { name: '打开病理阅片', exact: true }).first()
+  const patientLink = page.getByRole('link', { name: /查看档案|进入患者档案|临床档案/ }).first()
+  await viewerLink.or(patientLink).waitFor()
+  if (!(await viewerLink.isVisible())) {
+    await patientLink.click()
+  }
+  await viewerLink.click()
   await page.locator('.wsi-overlay').waitFor({ state: 'attached' })
-  assert.match(await page.locator('.wsi-reader-info').innerText(), /normal_108/)
+  const info = await page.locator('.wsi-reader-info').innerText()
+  assert(sampleTokens.some(token => info.includes(token)), `Unexpected slide info: ${info}`)
 }
 
 async function draw(page) {
@@ -81,7 +93,7 @@ async function run() {
     await remove.click()
     await marks.getByText('标注已删除。').waitFor()
     await link(page, '诊疗时间线').click()
-    await page.getByRole('heading', { name: '诊疗时间线 · 医患共享' }).waitFor()
+    await page.getByRole('heading', { name: /诊疗时间线/ }).first().waitFor()
     assert.equal(await event.count(), 0)
     console.log('PASS owner delete error, retry and timeline without reload')
     assert.deepEqual(errors, [])

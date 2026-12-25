@@ -270,6 +270,12 @@ type ViewProps = Scope & {
   onMinimize?: () => void
 }
 
+export function suggestionAction(draft: string, question: string): 'fill' | 'noop' | 'confirm' {
+  const current = draft.trim()
+  if (!current) return 'fill'
+  return current === question.trim() ? 'noop' : 'confirm'
+}
+
 function suggestions(r?: AgentResponse) {
   if (!r || r.mode === 'refusal' || r.guardrail.decision === 'refuse') return []
   return Array.isArray(r.suggested_prompts)
@@ -282,6 +288,31 @@ function Answer({ response: r, view, rating, rate }: {
 }) {
   const refused = r.mode === 'refusal' || r.guardrail.decision === 'refuse'
   const prompts = suggestions(r)
+  const [pendingPrompt, setPendingPrompt] = useState('')
+  const replaceRef = useRef<HTMLButtonElement>(null)
+  const activePending = pendingPrompt && suggestionAction(view.draft, pendingPrompt) === 'confirm' ? pendingPrompt : ''
+  useEffect(() => {
+    if (!view.draft.trim() || view.busy) setPendingPrompt('')
+  }, [view.draft, view.busy])
+  useEffect(() => {
+    if (activePending) replaceRef.current?.focus()
+  }, [activePending])
+  function focusInput() {
+    if (view.input && typeof view.input !== 'function') view.input.current?.focus()
+  }
+  function pickSuggestion(q: string) {
+    const action = suggestionAction(view.draft, q)
+    if (action === 'fill') {
+      setPendingPrompt('')
+      view.onDraft(q)
+      focusInput()
+    } else if (action === 'noop') {
+      setPendingPrompt('')
+      focusInput()
+    } else {
+      setPendingPrompt(q)
+    }
+  }
   function link(key: string, tab: string | undefined, label: string, title?: string) {
     const path = tab && resolveNavigation(view.role, view.patientId, tab)
     return path
@@ -329,10 +360,21 @@ function Answer({ response: r, view, rating, rate }: {
       </div>
       {prompts.length > 0 && <div className="bc-copilot-suggestions" role="group" aria-label="猜你想问">
         <b>猜你想问</b>
-        {prompts.map(q => <button type="button" key={q} disabled={view.busy} onClick={() => {
-          view.onDraft(q)
-          if (view.input && typeof view.input !== 'function') view.input.current?.focus()
-        }}>{q}</button>)}
+        {prompts.map(q => <button type="button" key={q} disabled={view.busy} onClick={() => pickSuggestion(q)}>{q}</button>)}
+        {activePending && <div className="bc-copilot-suggestion-confirm" role="group" aria-label="替换草稿确认">
+          <span aria-live="polite">当前已有草稿，是否替换为该推荐问题？</span>
+          <div className="bc-copilot-suggestion-actions">
+            <button type="button" ref={replaceRef} disabled={view.busy} onClick={() => {
+              view.onDraft(activePending)
+              setPendingPrompt('')
+              focusInput()
+            }}>替换草稿</button>
+            <button type="button" onClick={() => {
+              setPendingPrompt('')
+              focusInput()
+            }}>保留原草稿</button>
+          </div>
+        </div>}
       </div>}
       {view.memory?.enabled === true && <div className="bc-feedback">
         <button disabled={rating === 'pending' || rating === 'sent'} onClick={() => rate('helpful')}>有帮助</button>
@@ -488,6 +530,7 @@ function ScopedCopilot(scope: Scope) {
   const input = useRef<HTMLTextAreaElement>(null)
   const messages = useRef<HTMLDivElement>(null)
   const sequence = useRef(0)
+  const retryMode = useRef<QueryMode | undefined>(undefined)
   const { patientId, localDemo } = scope
   const [hidden, setHidden] = useState(isCopilotHidden)
   const [menu, setMenu] = useState<{ x: number; y: number }>()
@@ -524,6 +567,7 @@ function ScopedCopilot(scope: Scope) {
   // Keep the drawer open during continuous navigation, but discard the old workspace context.
   useLayoutEffect(() => {
     sequence.current++
+    retryMode.current = undefined
     setTurns([])
     setDraft('')
     setRetry('')
@@ -604,26 +648,31 @@ function ScopedCopilot(scope: Scope) {
     return () => { sequence.current++ }
   }, [activation, localDemo, patientId, scope.workspaceTab])
 
-  async function send(value: string) {
+  async function send(value: string, overrideMode?: QueryMode) {
     const question = value.trim()
-    const kbOnly = mode === 'kb'
-    if (!question || busy || (!kbOnly && !patientId) || localDemo) return
+    const intendedMode = overrideMode ?? selected
+    const initialKbOnly = (status?.kb_enabled === true ? intendedMode : 'patient') === 'kb'
+    if (!question || busy || (!initialKbOnly && !patientId) || localDemo) return
     const id = ++sequence.current
     setBusy(true)
     setError('')
     setRetry('')
+    let requestMode: QueryMode = intendedMode
     try {
-      const current = status && (kbOnly || status.snapshot_id) ? status : await refresh(id)
+      const current = status && (initialKbOnly || status.snapshot_id) ? status : await refresh(id)
       if (!isCurrent(sequence, id)) return
-      if (!current.enabled || (!kbOnly && !current.snapshot_id)) throw new Error(unavailable)
+      requestMode = current.kb_enabled === true ? intendedMode : 'patient'
+      const requestKbOnly = requestMode === 'kb'
+      if (!current.enabled || (!requestKbOnly && !current.snapshot_id)) throw new Error(unavailable)
       const request_id = crypto.randomUUID()
       setTurns(previous => [...previous, { question }])
       if (value === draft) setDraft('')
-      const response = await queryAgent(buildQuery(mode, request_id, question, patientId, current.snapshot_id, scope.workspaceTab))
+      const response = await queryAgent(buildQuery(requestMode, request_id, question, patientId, current.snapshot_id, scope.workspaceTab))
       if (!isCurrent(sequence, id)) return
-      if (response.request_id !== request_id || (!kbOnly &&
+      if (response.request_id !== request_id || (!requestKbOnly &&
         (response.patient_id !== current.patient_id || response.snapshot_id !== current.snapshot_id))) throw new Error(unavailable)
-      setTurns(previous => [...previous.slice(0, -1), { question, response, mode, workspaceTab: scope.workspaceTab?.trim() || undefined }])
+      retryMode.current = undefined
+      setTurns(previous => [...previous.slice(0, -1), { question, response, mode: requestMode, workspaceTab: scope.workspaceTab?.trim() || undefined }])
     } catch (failure) {
       if (!isCurrent(sequence, id)) return
       const e = failure as Error & { status?: number; code?: string }
@@ -631,7 +680,8 @@ function ScopedCopilot(scope: Scope) {
       setTurns(previous => previous.at(-1)?.response ? previous : previous.slice(0, -1))
       setDraft(question)
       setRetry(question)
-      if (!kbOnly && staleSnapshot(e)) {
+      retryMode.current = requestMode
+      if (requestMode !== 'kb' && staleSnapshot(e)) {
         setStatus(previous => previous && { ...previous, snapshot_id: null })
         try { await refresh(id) } catch {
           if (isCurrent(sequence, id)) setError(e.message + '。' + unavailable)
@@ -648,6 +698,7 @@ function ScopedCopilot(scope: Scope) {
     onMinimize={() => setOpen(false)}
     mode={mode} onMode={next => {
       if (next === mode) return
+      retryMode.current = undefined
       setSelected(next)
       setDraft('')
       setTurns([])
@@ -655,7 +706,7 @@ function ScopedCopilot(scope: Scope) {
       setRetry('')
     }}
     onKbChanged={() => { void refresh(sequence.current).catch(() => undefined) }}
-    onDraft={setDraft} onSend={send} onToggle={() => {
+    onDraft={setDraft} onSend={value => send(value, value === retry ? retryMode.current : undefined)} onToggle={() => {
       if (open) return dismiss()
       if (!status && !busy) setActivation(value => value + 1)
       setOpen(true)
