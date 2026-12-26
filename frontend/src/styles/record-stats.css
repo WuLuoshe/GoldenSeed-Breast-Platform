@@ -1,0 +1,117 @@
+.rs-box {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));
+  gap:16px 28px; margin:14px 0 20px; padding:18px 22px; border-radius:16px;
+  border:1px solid #d7e6f8; background:linear-gradient(112deg,#fff,#f6faff);
+  box-shadow:0 5px 14px #35578308; color:#274567; font-size:14px;
+}
+.rs-box > *, .rs-group { min-width:0; overflow-wrap:anywhere }
+.rs-group { display:grid; gap:9px; align-content:start }
+.rs-group small { font-size:13px; color:#4e657f }
+.rs-head,.rs-keys,.rs-phase { display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap }
+.rs-head strong { font-size:16px; color:#23446d }
+.rs-keys button,.rs-keys a,.rs-head button,button.desk-legend {
+  display:flex; align-items:center; gap:6px; padding:5px 6px; border:0; border-radius:7px;
+  background:transparent; color:#425975; font-size:13px; min-height:30px; cursor:pointer;
+}
+.rs-keys { gap:3px 6px }
+.rs-head button { margin-left:auto; color:#305db3 }
+.rs-box a { color:#275bac }
+.rs-keys i { width:9px; height:9px; border-radius:50%; flex:none }
+.rs-keys button:disabled { opacity:1; cursor:default; color:#63748a }
+.rs-keys button:enabled:hover,.rs-keys a:hover,.rs-head button:hover,
+.rs-keys [aria-pressed=true],button.desk-legend:hover,button.desk-legend[aria-pressed=true] {
+  color:#1e4f9a; background:#e4efff; box-shadow:inset 0 0 0 1px #bcd5f8;
+}
+button.desk-legend { width:100%; padding:2px 5px }
+.rs-phase { font-size:13px; color:#435875; gap:4px }
+.rs-phase span { padding:5px; border-bottom:3px solid #dbe6f3 }
+.rs-phase [aria-current] { border-color:#3876cd; font-weight:700 }
+.rs-box p { margin-block:6px; font-size:14px }
+@media(max-width:700px){
+  .rs-box { padding:13px; grid-template-columns:minmax(0,1fr) }
+  .rs-keys button,.rs-keys a { min-height:36px }
+
+  .rs-phase span { font-size:12px; padding:3px }
+}
+@media(prefers-reduced-motion:reduce){
+  .rs-box button,button.desk-legend { transition:none; animation:none }
+}
+
+.desk-ring { position:relative }
+.desk-ring .rs-ring { position:absolute; inset:0; width:100%; transform:rotate(-90deg); pointer-events:none }
+.desk-ring .rs-ring circle { pointer-events:visiblePainted; cursor:pointer }
+.desk-ring .rs-ring circle:hover { stroke:#ffffff45 }
+
+.rs-dashboard {
+  padding:0; background:none; border:0; box-shadow:none; gap:16px;
+}
+.rs-dashboard > .rs-group {
+  padding:clamp(13px,1.45vw,22px); border-radius:16px; border:1px solid #d4e3f6;
+  background:linear-gradient(125deg,#fff 50%,#f6faff); box-shadow:0 4px 16px #28569a0a;
+}
+.rs-group { container-type:inline-size; font-variant-numeric:tabular-nums }
+.rs-switch { margin-left:auto; display:flex; padding:3px; background:#edf3fb; border-radius:9px }
+.rs-head .rs-switch button { padding:4px 8px; color:#566f8e; min-height:27px }
+.rs-switch button[aria-pressed=true] { background:white; color:#265dc3; box-shadow:0 2px 5px #3157861c }
+.rs-switch button:hover { color:#244faf }
+.rs-plot .rs-keys,.rs-coverage .rs-keys { display:grid; grid-template-columns:minmax(0,1fr); gap:3px }
+.rs-plot button[data-highlight=true] { background:#edf4ff }
+.rs-plot button { width:100%; text-align:left; line-height:1.4 }
+.rs-plot b,.rs-coverage b { color:#324e70; margin-left:auto; white-space:nowrap }
+.rs-plot button small { text-align:right; min-width:3.3em; font-size:12px }
+.rs-label { display:flex; align-items:center; gap:7px }
+.rs-bars .rs-label { width:8.4em; max-width:44% }
+.rs-lane { flex:1; height:9px; border-radius:6px; background:#eaf0f9 }
+.rs-lane span { display:block; height:100%; border-radius:inherit }
+.rs-bars button b { min-width:3em; text-align:right }
+.rs-columns .rs-keys { display:flex; flex-wrap:nowrap; align-items:end; gap:0;
+  background:repeating-linear-gradient(to top,#e9eff8 0 1px,transparent 1px 33px) 0 0/100% calc(100% - 28px) no-repeat }
+.rs-columns button { flex:1; flex-direction:column; padding:4px 0; font-size:12px; gap:6px; text-align:center }
+.rs-column { height:124px; display:flex; flex-direction:column; align-items:center; justify-content:end; width:100%; padding-top:24px }
+.rs-column b { flex:none; margin:0 0 5px; color:#305891; font-size:13px }
+.rs-column i { width:44%; max-width:36px; border-radius:6px 6px 1px 1px; background:linear-gradient(#90b7e9,#cedff4) }
+.rs-column i, .rs-column b { flex-shrink:0 }
+.rs-columns button:is(:hover,[aria-pressed=true]) i { background:linear-gradient(#80aadb,#c2dbf5) }
+.rs-plot:is(.rs-ring,.rs-arcs),.rs-coverage { display:grid; grid-template-columns:min(36%,148px) minmax(0,1fr); align-items:center; gap:4% }
+.rs-donut { position:relative; display:grid; place-items:center; aspect-ratio:1 }
+.rs-donut svg { width:100%; transform:rotate(-90deg) }
+.rs-donut circle[stroke-dasharray] { cursor:pointer; pointer-events:visibleStroke }
+.rs-donut div { position:absolute; text-align:center; pointer-events:none }
+.rs-donut div b { display:block; margin:0; color:#203e66; font-size:clamp(18px,6cqi,26px); line-height:1.25 }
+.rs-donut div small { font-size:12px }
+.rs-table-head { display:flex; padding:5px 7px; background:#edf4fc; font-size:12px; border-radius:5px }
+.rs-table-head span:first-child { flex:1 }
+.rs-table-head span+span { text-align:right; min-width:4em }
+.rs-table button { border-bottom:1px solid #e7edf6 }
+.rs-empty { padding:14px; text-align:center; background:#f2f7fc; border-radius:10px }
+@container (max-width:360px) {
+  .rs-plot:is(.rs-ring,.rs-arcs) { grid-template-columns:min(30%,94px) minmax(0,1fr); gap:2% }
+  .rs-plot button { font-size:12px; padding-inline:2px; gap:4px }
+  .rs-donut div b { font-size:16px }
+  .rs-plot:is(.rs-ring,.rs-arcs) .rs-label { gap:4px }
+  .rs-donut div small { font-size:10px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .rs-plot circle { transition:opacity .16s,stroke-width .16s }
+  .rs-lane span { transition:width .22s }
+}
+.dd-calendar .dd-days button[data-load] { min-height:46px; padding:4px 0; display:grid; place-content:center; gap:1px }
+.dd-days [data-load] small { display:block; color:inherit; font-size:11px; line-height:1.1 }
+.dd-calendar .dd-days button[data-load="1"],.rs-heat-key i { background:#e4f1ff; color:#204b86 }
+.dd-calendar .dd-days button[data-load="2"],.rs-heat-key i:nth-child(2) { background:#bdd9f5; color:#173b6a }
+.dd-calendar .dd-days button[data-load="3"],.rs-heat-key i:nth-child(3) { background:#86b1e5; color:#193e68 }
+.dd-calendar .dd-days button[data-load="0"][aria-pressed=true] { background:#f6f9fd; color:#204b86 }
+.dd-calendar .dd-days button[aria-pressed=true] { outline:2px solid #638fbe; outline-offset:-2px }
+.rs-heat-key { display:flex; gap:5px; align-items:center; flex-wrap:wrap; font-size:12px }
+.rs-heat-key i { width:12px; height:12px; border-radius:3px; margin-left:4px }
+
+
+.rs-head .rs-topic { font:inherit; font-size:16px; font-weight:650; color:#23446d; border:0; background:transparent; cursor:pointer; width:auto; padding:2px 0 }
+
+.rs-stack-key { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:#435b78; margin-bottom:10px }
+.rs-stack-key span { display:flex; align-items:center; gap:5px }
+.rs-stack-key i { width:8px; height:8px; border-radius:50% }
+.rs-column i { display:flex; flex-direction:column-reverse; overflow:hidden }
+.rs-column i span { background-image:linear-gradient(#ffffff08,#ffffff52) }
+.rs-columns button[aria-pressed=true] i { outline:2px solid #688eb8; outline-offset:2px }
+.rs-dashboard .rs-ring { align-self:stretch; flex:1 }

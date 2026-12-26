@@ -7,6 +7,7 @@ import type {
 } from 'react'
 import {
   Link,
+  NavLink,
   useLocation,
   useNavigate,
   useParams,
@@ -319,7 +320,6 @@ export default function PatientLayout() {
   const filteredEvents = events
     .filter(
       (item) =>
-        (kindFilter === 'all' || item.kind === kindFilter) &&
         (item.title + item.detail.notes + formatDate(item.created_at)).includes(
           query.trim()
         )
@@ -359,6 +359,8 @@ export default function PatientLayout() {
     return (
       <EventCard
         key={item.id}
+        compact={/\/(timeline|treatment|stage2)\/?$/.test(location.pathname) && role.patientRole}
+        notification={location.pathname.endsWith('/notifications')}
         event={item}
         patientId={patientId}
         onError={setActionError}
@@ -366,6 +368,7 @@ export default function PatientLayout() {
     )
   }
 
+  const followupView = role.clinician && /\/(followup|stage3)\/?$/.test(location.pathname)
   const patientBase = patientBasePath(role.base, patientId)
   const currentError = actionError || error
   const currentStage = profile
@@ -427,9 +430,25 @@ export default function PatientLayout() {
         profile={profile || caseItem?.profile || null}
         patients={role.patients}
         disabled={role.patientRole || busy}
+        patientRole={role.patientRole}
       />
-      <WorkflowStepper currentStage={currentStage} />
-      {canOpenTab(role.session.role, 'ocr') && (
+      {role.clinician && <nav className="doctor-patient-tabs" aria-label="当前患者功能">
+        <Link to="/doctor/patients">‹ 患者管理</Link>
+        {[
+          ['profile', '临床档案'], ['screening', '诊断评估'], ['reports', '检查资料'],
+          ['timeline', '诊疗时间线'], ['treatment', '治疗记录'], ['followup', '随访计划'],
+          ['appointments', '就诊记录'], ['messages', '患者留言'], ['education', '患者宣教资料']
+        ].map(([path, label]) => <NavLink key={path} to={patientBase + path}>{label}</NavLink>)}
+      </nav>}
+      {followupView ? <details className="review-tools">
+        <summary>当前诊疗阶段与检查工具</summary>
+        <WorkflowStepper currentStage={currentStage} />
+        {canOpenTab(role.session.role, 'ocr') && <div className="pt-actions">
+          <Link to={patientBase + 'viewer'}>打开病理阅片</Link>
+          <Link to={patientBase + 'ocr'}>报告文字提取</Link>
+        </div>}
+      </details> : <WorkflowStepper currentStage={currentStage} />}
+      {!followupView && canOpenTab(role.session.role, 'ocr') && (
         <div className="pt-actions">
           <Link
             className="button button-secondary"
