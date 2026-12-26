@@ -13,6 +13,7 @@ import { natureLabels, stageLabels } from '../../services/breastApi'
 import { doctorPending, loadDoctorRecord } from '../../services/doctorWorklist'
 import type { DoctorRecord } from '../../services/doctorWorklist'
 import { doctorTabs, patientDisplayName, roles } from '../../layouts/workflowConfig'
+import { CopilotVisibilitySwitch } from '../../components/agent/CopilotVisibility'
 import '../../styles/doctor-hub.css'
 import '../../styles/doctor-overview.css'
 
@@ -156,6 +157,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
     <div className="pt-actions"><Link className="button button-secondary" to="/doctor/patients">患者管理</Link>
       <button className="button" onClick={logout}>退出当前账号</button></div>
     <p className="pt-caption">密码与身份由现有认证服务管理，个人设置不提供修改医生诊断权限的操作。</p>
+    <CopilotVisibilitySwitch />
   </Panel></>
 
   return <>{mode === 'workspace' ? (

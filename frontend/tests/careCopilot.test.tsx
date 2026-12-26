@@ -29,6 +29,31 @@ it('links launcher and drawer', () => {
   expect(html).toContain('aria-controls="bc-copilot"')
   expect(html).not.toContain('role="dialog"')
 })
+it('launcher shows only the IP image with an accessible name', () => {
+  const html = render({ open: false })
+  expect(html).toContain('aria-label="打开乳护智伴"')
+  expect(html).toMatch(/<img class="bc-copilot-ip bc-copilot-ip-launcher"[^>]*alt="乳护智伴"/)
+  expect(html).not.toMatch(/bc-copilot-launcher[^>]*>乳护智伴/)
+  expect(html).not.toContain('box-shadow: var(--shadow-md)')
+})
+it('disables native image dragging on the launcher icon', () => {
+  const html = render({ open: false })
+  expect(html).toMatch(/bc-copilot-ip-launcher"[^>]*draggable="false"/)
+})
+it('floating window header exposes minimize and close controls', () => {
+  const html = render({ open: true })
+  expect(html).toContain('class="bc-copilot-head-actions"')
+  expect(html).toContain('aria-label="收起乳护智伴"')
+  expect(html).toContain('aria-label="关闭乳护智伴"')
+  expect(html).not.toContain('data-dragging="true"')
+})
+it('renders eight resize grips on desktop and none on mobile', () => {
+  const desktop = render({ open: true })
+  for (const dir of ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'])
+    expect(desktop).toContain(`bc-copilot-grip-${dir}"`)
+  expect(desktop.match(/bc-copilot-grip bc-copilot-grip-/g)?.length).toBe(8)
+  expect(render({ open: true, mobile: true })).not.toContain('bc-copilot-grip-')
+})
 it('shows scope, mode, limits, disclaimer and live loading state', () => {
   const html = render({ busy: true, mobile: true })
   for (const text of ['aria-expanded="true"', 'role="dialog"', 'aria-modal="true"', '乳护智伴 · 证据助手',

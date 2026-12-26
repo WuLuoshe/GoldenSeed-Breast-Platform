@@ -160,3 +160,63 @@ export const isCurrent = (sequence: { current: number }, request: number) => seq
 export const demoMessage = '本地演示模式暂不支持证据助手'
 export const patientMessage = '请先打开一位患者档案'
 export const unavailable = '证据助手暂不可用，请稍后重试'
+
+export const dragThreshold = 6
+export const launcherMargin = 8
+
+// 位移超过阈值才算拖动，否则视为点击
+export const isDrag = (dx: number, dy: number) => Math.hypot(dx, dy) > dragThreshold
+
+// 把悬浮入口限制在视口内，四周留安全边距
+export function clampLauncher(left: number, top: number, width: number, height: number,
+  viewportWidth: number, viewportHeight: number, margin = launcherMargin) {
+  const maxLeft = Math.max(margin, viewportWidth - width - margin)
+  const maxTop = Math.max(margin, viewportHeight - height - margin)
+  return { left: Math.min(Math.max(margin, left), maxLeft), top: Math.min(Math.max(margin, top), maxTop) }
+}
+
+export const panelMinWidth = 360
+export const panelMinHeight = 420
+export type PanelBox = { left: number; top: number; width: number; height: number }
+export type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
+// 窗口尺寸与位置一起夹取，保证整窗在视口内且不小于最小尺寸
+export function clampPanelBox(box: PanelBox, viewportWidth: number, viewportHeight: number,
+  margin = launcherMargin): PanelBox {
+  const maxWidth = Math.max(panelMinWidth, viewportWidth - margin * 2)
+  const maxHeight = Math.max(panelMinHeight, viewportHeight - margin * 2)
+  const width = Math.min(Math.max(panelMinWidth, box.width), maxWidth)
+  const height = Math.min(Math.max(panelMinHeight, box.height), maxHeight)
+  const left = Math.min(Math.max(margin, box.left), Math.max(margin, viewportWidth - width - margin))
+  const top = Math.min(Math.max(margin, box.top), Math.max(margin, viewportHeight - height - margin))
+  return { left, top, width, height }
+}
+
+// 八方向调整：拉左边/上边时固定右边/底边，到最小值后不再缩小
+export function resizePanelBox(box: PanelBox, dir: ResizeDir, dx: number, dy: number,
+  viewportWidth: number, viewportHeight: number, margin = launcherMargin): PanelBox {
+  const maxWidth = Math.max(panelMinWidth, viewportWidth - margin * 2)
+  const maxHeight = Math.max(panelMinHeight, viewportHeight - margin * 2)
+  let { left, top, width, height } = box
+  if (dir.includes('e')) {
+    width = Math.min(Math.max(panelMinWidth, box.width + dx), maxWidth,
+      Math.max(panelMinWidth, viewportWidth - margin - box.left))
+  }
+  if (dir.includes('w')) {
+    const right = box.left + box.width
+    width = Math.min(Math.max(panelMinWidth, box.width - dx), maxWidth,
+      Math.max(panelMinWidth, right - margin))
+    left = right - width
+  }
+  if (dir.includes('s')) {
+    height = Math.min(Math.max(panelMinHeight, box.height + dy), maxHeight,
+      Math.max(panelMinHeight, viewportHeight - margin - box.top))
+  }
+  if (dir.includes('n')) {
+    const bottom = box.top + box.height
+    height = Math.min(Math.max(panelMinHeight, box.height - dy), maxHeight,
+      Math.max(panelMinHeight, bottom - margin))
+    top = bottom - height
+  }
+  return clampPanelBox({ left, top, width, height }, viewportWidth, viewportHeight, margin)
+}

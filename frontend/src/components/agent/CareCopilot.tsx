@@ -1,23 +1,246 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Ref } from 'react'
-import { ChatCircleText, PaperPlaneRight, X } from '@phosphor-icons/react'
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, Ref } from 'react'
+import { ChatCircleText, Minus, PaperPlaneRight, X } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router-dom'
-import { roles } from '../../layouts/workflowConfig'
+import { roleBase, roles } from '../../layouts/workflowConfig'
 import { fetchAgentStatus, queryAgent, staleSnapshot } from '../../services/agentApi'
 import {
-  buildQuery, citationTab, confidenceLabel, demoMessage, isCurrent, patientMessage, quickQuestions,
-  reasoningStepLabel, resolveNavigation, scopeKey, statusLabel, unavailable, initialMode, workspaceLabel
+  buildQuery, citationTab, clampLauncher, clampPanelBox, confidenceLabel, demoMessage, isCurrent, isDrag, launcherMargin,
+  patientMessage, quickQuestions, reasoningStepLabel, resolveNavigation, resizePanelBox, scopeKey, statusLabel, unavailable,
+  initialMode, workspaceLabel
 } from './agentModel'
+import type { PanelBox, ResizeDir } from './agentModel'
 import type { AgentResponse, AgentStatus, QueryMode, Scope, Turn } from './agentModel'
 import { MemoryPanel } from './MemoryPanel'
 import { fetchMemoryStatus, sendFeedback } from '../../services/memoryApi'
 import type { MemoryStatus } from '../../services/memoryApi'
 import { KbPanel } from './KbPanel'
 import { kbDisclaimer, safeHttpUrl, scopeLabels } from './kbModel'
+import { CopilotMenu } from './CopilotMenu'
+import type { MenuEntry } from './CopilotMenu'
+import { isCopilotHidden, onCopilotVisibilityChange, setCopilotHidden } from './copilotPrefs'
+import copilotIp from '../../assets/copilot-ip.png'
 import '../../styles/care-copilot.css'
+
+// IP 形象：透明背景，统一用于启动按钮、面板头部与欢迎区；加载失败时回退到气泡图标。
+function IpMark({ size, className = '', alt = '' }: { size: number; className?: string; alt?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return <span className={'bc-copilot-ip-fallback ' + className} role={alt ? 'img' : undefined}
+      aria-label={alt || undefined} aria-hidden={alt ? undefined : true}
+      style={{ width: size, height: size }}><ChatCircleText size={Math.round(size * 0.55)}/></span>
+  }
+  return <img className={'bc-copilot-ip ' + className} src={copilotIp} alt={alt} width={size} height={size}
+    draggable={false} decoding="async" onDragStart={event => event.preventDefault()}
+    onError={() => setFailed(true)}/>
+}
 
 type ChatTurn = Turn & { workspaceTab?: string; mode?: QueryMode }
 type Rating = 'pending' | 'sent' | 'failed'
+export type PanelTab = 'chat' | 'kb' | 'memory'
+
+// 悬浮入口拖动：window 级 pointer 监听 + 视口夹取；位移不超过阈值时仍视为点击
+function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
+  const node = useRef<HTMLButtonElement>(null)
+  const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
+  const skipUntil = useRef(0)
+  const initialised = useRef(false)
+  const [pos, setPos] = useState<{ left: number; top: number }>()
+  const [moving, setMoving] = useState(false)
+
+  function clamp(left: number, top: number) {
+    const element = node.current
+    return clampLauncher(left, top, element?.offsetWidth || 68, element?.offsetHeight || 68,
+      window.innerWidth, window.innerHeight, launcherMargin)
+  }
+
+  useEffect(() => {
+    function onResize() {
+      setPos(current => current ? clamp(current.left, current.top) : current)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    if (!moving) return
+    function move(event: PointerEvent) {
+      const current = drag.current
+      if (!current || current.id !== event.pointerId) return
+      const dx = event.clientX - current.x
+      const dy = event.clientY - current.y
+      if (!current.moved && !isDrag(dx, dy)) return
+      current.moved = true
+      setPos(clamp(current.left + dx, current.top + dy))
+    }
+    function stop(event: PointerEvent) {
+      const current = drag.current
+      if (current && current.id !== event.pointerId) return
+      drag.current = null
+      setMoving(false)
+      if (current?.moved) skipUntil.current = Date.now() + 400
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+    }
+  }, [moving])
+
+  function attach(next: HTMLButtonElement | null) {
+    node.current = next
+    if (typeof external === 'function') external(next)
+    else if (external) (external as { current: HTMLButtonElement | null }).current = next
+    // 首次挂载把 right/bottom 换算成 left/top，后续只维护 left/top
+    if (next && !initialised.current) {
+      const rect = next.getBoundingClientRect()
+      if (rect.width) {
+        initialised.current = true
+        setPos({ left: rect.left, top: rect.top })
+      }
+    }
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false }
+    setPos({ left: rect.left, top: rect.top })
+    setMoving(true)
+  }
+
+  function onClick(event: ReactMouseEvent<HTMLButtonElement>, toggle: () => void) {
+    if (Date.now() < skipUntil.current) {
+      event.preventDefault()
+      return
+    }
+    toggle()
+  }
+
+  return {
+    attach, pos, moving,
+    reset: () => { drag.current = null; setMoving(false); setPos(undefined) },
+    onPointerDown, onClick
+  }
+}
+
+const PANEL_POS_KEY = 'breastcare.copilot.panel'
+
+// 悬浮窗位置与尺寸：统一 left/top/width/height；标题栏拖动移动，边缘与角落调整大小
+function usePanelBox(enabled: boolean) {
+  const node = useRef<HTMLElement>(null)
+  const start = useRef<{ id: number; x: number; y: number; box: PanelBox; dir?: ResizeDir } | null>(null)
+  const [box, setBox] = useState<PanelBox | undefined>(() => {
+    try {
+      const raw = sessionStorage.getItem(PANEL_POS_KEY)
+      const value = raw ? JSON.parse(raw) as Partial<PanelBox> : null
+      if (value && typeof value.left === 'number' && typeof value.top === 'number'
+        && typeof value.width === 'number' && typeof value.height === 'number')
+        return { left: value.left, top: value.top, width: value.width, height: value.height }
+    } catch {
+      /* 读取失败时使用默认位置 */
+    }
+    return undefined
+  })
+  const [mode, setMode] = useState<'move' | 'resize' | null>(null)
+
+  useEffect(() => {
+    if (!enabled) return
+    const element = node.current
+    if (!element) return
+    const rect = element.getBoundingClientRect()
+    if (!rect.width) return
+    setBox(current => clampPanelBox(current ?? { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
+      window.innerWidth, window.innerHeight))
+  }, [enabled])
+
+  useEffect(() => {
+    function onResize() {
+      setBox(current => current ? clampPanelBox(current, window.innerWidth, window.innerHeight) : current)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  useEffect(() => {
+    if (!mode) return
+    function move(event: PointerEvent) {
+      const current = start.current
+      if (!current || current.id !== event.pointerId) return
+      const dx = event.clientX - current.x
+      const dy = event.clientY - current.y
+      if (mode === 'move') {
+        if (!isDrag(dx, dy)) return
+        setBox(clampPanelBox({ ...current.box, left: current.box.left + dx, top: current.box.top + dy },
+          window.innerWidth, window.innerHeight))
+        return
+      }
+      setBox(resizePanelBox(current.box, current.dir ?? 'se', dx, dy, window.innerWidth, window.innerHeight))
+    }
+    function stop(event: PointerEvent) {
+      const current = start.current
+      if (current && current.id !== event.pointerId) return
+      start.current = null
+      setMode(null)
+      setBox(value => {
+        if (value) {
+          try { sessionStorage.setItem(PANEL_POS_KEY, JSON.stringify(value)) } catch { /* 忽略 */ }
+        }
+        return value
+      })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+    return () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+    }
+  }, [mode])
+
+  function attach(next: HTMLElement | null) {
+    node.current = next
+  }
+
+  function onHeaderPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, select, label, [role="tab"]')) return
+    const element = node.current
+    if (!element) return
+    const rect = element.getBoundingClientRect()
+    start.current = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      box: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } }
+    setBox({ left: rect.left, top: rect.top, width: rect.width, height: rect.height })
+    setMode('move')
+  }
+
+  function onResizeStart(event: ReactPointerEvent<HTMLElement>, dir: ResizeDir) {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const element = node.current
+    if (!element) return
+    const rect = element.getBoundingClientRect()
+    start.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dir,
+      box: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } }
+    setBox({ left: rect.left, top: rect.top, width: rect.width, height: rect.height })
+    setMode('resize')
+  }
+
+  function reset() {
+    start.current = null
+    setMode(null)
+    setBox(undefined)
+    try { sessionStorage.removeItem(PANEL_POS_KEY) } catch { /* 忽略 */ }
+  }
+
+  return { attach, box, moving: mode === 'move', resizing: mode === 'resize', onHeaderPointerDown, onResizeStart, reset }
+}
 type ViewProps = Scope & {
   mode?: QueryMode
   onMode?: (mode: QueryMode) => void
@@ -39,6 +262,12 @@ type ViewProps = Scope & {
   input?: Ref<HTMLTextAreaElement>
   close?: Ref<HTMLButtonElement>
   messages?: Ref<HTMLDivElement>
+  hidden?: boolean
+  tab?: PanelTab
+  tabSeq?: number
+  resetSeq?: number
+  onMenu?: (x: number, y: number) => void
+  onMinimize?: () => void
 }
 
 function Answer({ response: r, view, rating, rate }: {
@@ -100,8 +329,12 @@ function Answer({ response: r, view, rating, rate }: {
 }
 
 export function CareCopilotView(v: ViewProps) {
-  const [view, setView] = useState<'chat' | 'kb' | 'memory'>('chat')
+  const [view, setView] = useState<PanelTab>(v.tab ?? 'chat')
   const [ratings, setRatings] = useState<Record<string, Rating>>({})
+  const drag = useLauncherDrag(v.launcher)
+  const panelBox = usePanelBox(!v.mobile)
+  useEffect(() => { if (v.tab) setView(v.tab) }, [v.tab, v.tabSeq])
+  useEffect(() => { if (v.resetSeq) { drag.reset(); panelBox.reset() } }, [v.resetSeq])
   const label = workspaceLabel(v.role, v.workspaceTab)
   const memoryEnabled = v.memory?.enabled === true
   const kbEnabled = v.status?.kb_enabled === true
@@ -124,16 +357,32 @@ export function CareCopilotView(v: ViewProps) {
   const disabled = Boolean(reason || v.busy)
   const review = v.status?.review_status
   return <>
-    <button className="bc-copilot-launcher" ref={v.launcher} aria-expanded={v.open}
-      aria-controls="bc-copilot" onClick={v.onToggle}><ChatCircleText size={21}/>乳护智伴</button>
+    {!v.hidden && <button className="bc-copilot-launcher" ref={drag.attach} aria-label="打开乳护智伴" aria-expanded={v.open}
+      aria-controls="bc-copilot" data-dragging={drag.moving || undefined}
+      style={drag.pos ? { left: drag.pos.left, top: drag.pos.top, right: 'auto', bottom: 'auto' } : undefined}
+      onPointerDown={drag.onPointerDown}
+      onContextMenu={event => { event.preventDefault(); v.onMenu?.(event.clientX, event.clientY) }}
+      onClick={event => drag.onClick(event, v.onToggle)}><IpMark size={68} className="bc-copilot-ip-launcher" alt="乳护智伴"/></button>}
     {v.open && <>
       {v.mobile && <div className="bc-copilot-backdrop" onClick={v.onToggle}/>}
-      <aside id="bc-copilot" className="bc-copilot-panel" role="dialog"
-        aria-label="乳护智伴证据助手" aria-modal={v.mobile}>
-        <div className="bc-copilot-head">
+      <aside id="bc-copilot" className="bc-copilot-panel" role="dialog" ref={panelBox.attach}
+        aria-label="乳护智伴证据助手" aria-modal={v.mobile}
+        data-dragging={panelBox.moving || undefined}
+        data-resizing={panelBox.resizing || undefined}
+        style={!v.mobile && panelBox.box
+          ? { left: panelBox.box.left, top: panelBox.box.top, width: panelBox.box.width, height: panelBox.box.height, right: 'auto', bottom: 'auto' }
+          : undefined}>
+        {!v.mobile && <>{(['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const).map(dir =>
+          <span key={dir} className={'bc-copilot-grip bc-copilot-grip-' + dir} aria-hidden="true"
+            data-dir={dir} onPointerDown={event => panelBox.onResizeStart(event, dir)}/>)}</>}
+        <div className="bc-copilot-head" onPointerDown={v.mobile ? undefined : panelBox.onHeaderPointerDown}>
+          <IpMark size={32} className="bc-copilot-ip-head"/>
           <b>乳护智伴 · 证据助手</b>
           {v.status && <small data-llm={v.status.mode === 'llm_enhanced'}>{statusLabel(v.status.mode)}</small>}
-          <button ref={v.close} aria-label="关闭乳护智伴" onClick={v.onToggle}><X size={20}/></button>
+          <div className="bc-copilot-head-actions">
+            <button type="button" aria-label="收起乳护智伴" onClick={v.onMinimize ?? v.onToggle}><Minus size={18}/></button>
+            <button type="button" ref={v.close} aria-label="关闭乳护智伴" onClick={v.onToggle}><X size={20}/></button>
+          </div>
         </div>
         {(kbEnabled || memoryEnabled) && <div className="bc-copilot-tabs" role="tablist" aria-label="助手功能">
           {(Object.keys(tabs) as (keyof typeof tabs)[]).map(key =>
@@ -156,6 +405,10 @@ export function CareCopilotView(v: ViewProps) {
         </div>
         <div className="bc-copilot-messages" ref={v.messages} aria-live="polite" aria-busy={v.busy}>
           {reason || <>
+            {!v.turns.length && !v.busy && !v.error && <div className="bc-copilot-welcome">
+              <IpMark size={96} className="bc-copilot-ip-hero"/>
+              <span>有依据的回答，才值得相信</span>
+            </div>}
             <div className="bc-copilot-links">
               {quickQuestions(v.role, mode, v.workspaceTab).map(q => <button key={q} disabled={disabled} onClick={() => v.onSend(q)}>{q}</button>)}
             </div>
@@ -213,6 +466,34 @@ function ScopedCopilot(scope: Scope) {
   const messages = useRef<HTMLDivElement>(null)
   const sequence = useRef(0)
   const { patientId, localDemo } = scope
+  const [hidden, setHidden] = useState(isCopilotHidden)
+  const [menu, setMenu] = useState<{ x: number; y: number }>()
+  const [tab, setTab] = useState<{ value: PanelTab; seq: number }>({ value: 'chat', seq: 0 })
+  const [resetSeq, setResetSeq] = useState(0)
+
+  useEffect(() => onCopilotVisibilityChange(() => setHidden(isCopilotHidden())), [])
+
+  function openTab(value: PanelTab) {
+    setTab(previous => ({ value, seq: previous.seq + 1 }))
+    setActivated(true)
+    setOpen(true)
+  }
+
+  const menuEntries: MenuEntry[] = [
+    { label: open ? '关闭对话面板' : '打开对话面板', hint: '左键轻点', onSelect: () => {
+      if (open) dismiss()
+      else openTab('chat')
+    } },
+    'divider',
+    { label: '问答 · 循证提问', onSelect: () => openTab('chat') },
+    { label: '知识库', onSelect: () => openTab('kb') },
+    { label: '记忆', onSelect: () => openTab('memory') },
+    'divider',
+    { label: '恢复默认位置', onSelect: () => setResetSeq(n => n + 1) },
+    { label: '隐藏悬浮图标', hint: '设置可恢复', onSelect: () => setCopilotHidden(true) },
+    'divider',
+    { label: '助手设置', hint: '个人设置', onSelect: () => navigate(roleBase(scope.role) + 'account') }
+  ]
 
   const [selected, setSelected] = useState<QueryMode>(() => initialMode(scope))
   const mode = status?.kb_enabled === true ? selected : 'patient'
@@ -325,7 +606,10 @@ function ScopedCopilot(scope: Scope) {
     }
   }
 
-  return <CareCopilotView {...scope} {...{ open, mobile, busy, draft, turns, status, memory, error, retry, launcher, close, input, messages }}
+  return <>
+    <CareCopilotView {...scope} {...{ open, mobile, busy, draft, turns, status, memory, error, retry, launcher, close, input, messages }}
+    hidden={hidden} tab={tab.value} tabSeq={tab.seq} resetSeq={resetSeq} onMenu={(x, y) => setMenu({ x, y })}
+    onMinimize={() => setOpen(false)}
     mode={mode} onMode={next => {
       if (next === mode) return
       setSelected(next)
@@ -341,4 +625,6 @@ function ScopedCopilot(scope: Scope) {
       setOpen(true)
     }}
     onNavigate={path => { navigate(path); if (mobile) dismiss() }}/>
+    {menu && <CopilotMenu x={menu.x} y={menu.y} entries={menuEntries} onClose={() => setMenu(undefined)}/>}
+  </>
 }

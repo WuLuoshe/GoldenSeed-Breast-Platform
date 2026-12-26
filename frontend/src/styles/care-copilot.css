@@ -1,4 +1,4 @@
-.bc-copilot-launcher, .bc-copilot-panel button {
+﻿.bc-copilot-launcher, .bc-copilot-panel button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -21,7 +21,7 @@
   border-radius: 24px;
   padding-inline: 16px;
   box-shadow: var(--shadow-md);
-  font-weight: 600;
+  font-weight:700;
 }
 .bc-copilot-launcher:hover, .bc-copilot-panel button:enabled:hover { background: var(--primary-light); }
 .bc-copilot-panel button:disabled { opacity: .6; cursor: default; }
@@ -31,31 +31,68 @@
 }
 .bc-copilot-panel {
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(420px, 100vw);
+  right: 24px;
+  bottom: calc(106px + env(safe-area-inset-bottom));
+  width: min(460px, calc(100vw - 48px));
+  height: min(640px, calc(100vh - 96px));
+  min-width: 360px;
+  min-height: 420px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
   z-index: 90;
   display: flex;
   flex-direction: column;
-  background: var(--bg-card);
+  background: rgb(255 255 255 / 86%);
+  backdrop-filter: blur(18px) saturate(160%);
   color: var(--text-main);
-  border-left: 1px solid #d3e2eb;
-  box-shadow: var(--shadow-md);
+  border: 1px solid #dbe7f4;
+  border-radius: 18px;
+  box-shadow: 0 26px 60px -30px rgb(15 40 70 / 40%), 0 2px 10px rgb(15 40 70 / 6%);
   font-size: 14px;
   line-height: 1.6;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
-  overflow: auto;
+  overflow: hidden;
 }
+.bc-copilot-panel[data-dragging='true'],
+.bc-copilot-panel[data-resizing='true'] { transition: none; user-select: none; }
+
+/* 八方向缩放手柄：透明覆盖在边缘与角落，不占内容布局 */
+.bc-copilot-grip {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+  user-select: none;
+}
+.bc-copilot-grip-n { top: 0; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.bc-copilot-grip-s { bottom: 0; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
+.bc-copilot-grip-e { right: 0; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.bc-copilot-grip-w { left: 0; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
+.bc-copilot-grip-nw { top: 0; left: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.bc-copilot-grip-ne { top: 0; right: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.bc-copilot-grip-sw { bottom: 0; left: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.bc-copilot-grip-se { bottom: 0; right: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+.bc-copilot-panel:has(.bc-copilot-grip:hover) { border-color: #b9d4f2; }
 .bc-copilot-head, .bc-copilot-links, .bc-copilot-compose {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
-.bc-copilot-head { padding: 16px 16px 4px; color: #173956; font-size: 17px; }
-.bc-copilot-head button { margin-left: auto; }
+.bc-copilot-head {
+  flex: none;
+  padding: 14px 14px 10px;
+  color: #173956;
+  font-size: 17px;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  border-bottom: 1px solid var(--border);
+}
+.bc-copilot-head-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.bc-copilot-head-actions button { margin-left: 0; }
 .bc-copilot-context, .bc-copilot-compose footer { font-size: 12px; color: #50667a; }
-.bc-copilot-context { padding: 0 16px 14px; border-bottom: 1px solid var(--border); }
+.bc-copilot-context { flex: none; padding: 10px 16px 12px; border-bottom: 1px solid var(--border); }
 .bc-copilot-panel small {
   display: inline-block;
   font-size: 12px;
@@ -66,7 +103,7 @@
   margin-right: 4px;
 }
 .bc-copilot-panel small[data-llm=true] { color: white; background: #128674; }
-.bc-copilot-messages { flex: 1 0 100px; overflow-y: auto; padding: 16px; background: var(--bg-page); }
+.bc-copilot-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; background: rgb(244 249 255 / 62%); }
 .bc-copilot-question, .bc-copilot-answer {
   padding: 12px;
   border-radius: var(--radius-lg);
@@ -96,11 +133,10 @@
 .bc-copilot-links { font-size: 13px; }
 .bc-copilot-links span { color: #50667a; }
 .bc-copilot-compose {
-  position: sticky;
-  bottom: 0;
-  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  flex: none;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
-  background: var(--bg-card);
+  background: rgb(255 255 255 / 78%);
 }
 .bc-copilot-compose div, .bc-copilot-compose footer { flex-basis: 100%; }
 .bc-copilot-compose textarea {
@@ -115,7 +151,19 @@
 .bc-copilot-compose button, .bc-copilot-compose button:enabled:hover { background: var(--primary); color: white; }
 @media (max-width: 700px) {
   .bc-copilot-backdrop { position: fixed; inset: 0; background: #17395655; z-index: 89; }
-  .bc-copilot-panel { inset: 0; width: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+  .bc-copilot-panel {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+  .bc-copilot-grip { display: none; }
+  .bc-copilot-head { cursor: default; }
   .bc-copilot-panel button, .bc-copilot-panel summary { min-height: 44px; min-width: 44px; }
   .bc-copilot-compose textarea { font-size: 16px; }
 }
@@ -123,13 +171,21 @@
   .bc-copilot-launcher, .bc-copilot-panel * { animation: none; transition: none; scroll-behavior: auto; }
 }
 
-.bc-copilot-tabs, .bc-copilot-modes { display: flex; margin: 8px 16px; }
+.bc-copilot-tabs, .bc-copilot-modes { display: flex; flex: none; margin: 8px 16px; }
+/* 知识库内容区独立滚动，不撑破窗口 */
+.bc-copilot-panel > .bc-copilot-kb {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 12px;
+}
 .bc-copilot-tabs .bc-copilot-tab { flex: 1; border: 0; border-radius: 0; border-bottom: 2px solid var(--border); }
-.bc-copilot-tabs .bc-copilot-tab[aria-selected=true] { border-color: var(--primary); font-weight: 600; }
+.bc-copilot-tabs .bc-copilot-tab[aria-selected=true] { border-color: var(--primary); font-weight:700; }
 .bc-copilot-modes { background: var(--bg-page); padding: 3px; border-radius: 12px; }
 .bc-copilot-modes button { flex: 1; border: 0; background: var(--bg-page); padding-inline: 4px; }
 .bc-copilot-modes button:is([aria-pressed=true], [aria-selected=true]) {
-  background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 600;
+  background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--primary); font-weight:700;
 }
 .bc-copilot-kb, .bc-copilot-kb-form fieldset, .bc-copilot-kb-item {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0;
@@ -172,3 +228,179 @@
 .bc-memory { min-width: 0; overflow-wrap: anywhere; }
 .bc-memory select { max-width: 100%; min-height: 44px; margin: 4px; border: 1px solid var(--border); border-radius: 8px; background: white; color: inherit; }
 .bc-memory article { margin-block: 12px; }
+
+/* IP 形象：保持透明背景、等比缩放，不铺白底/深色底 */
+.bc-copilot-ip { display: block; flex: none; object-fit: contain; background: transparent; }
+.bc-copilot-ip-fallback {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border-radius: 50%; background: transparent; color: #0956aa;
+}
+/* 悬浮入口：只保留透明 IP 形象，无胶囊底、无边框、无阴影框 */
+.bc-copilot-launcher {
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  width: 68px;
+  height: 68px;
+  min-width: 68px;
+  min-height: 68px;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 60;
+}
+.bc-copilot-launcher[data-dragging='true'] { cursor: grabbing; transition: none; }
+.bc-copilot-launcher:hover, .bc-copilot-launcher:focus-visible { background: transparent; box-shadow: none; }
+.bc-copilot-launcher:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+.bc-copilot-launcher .bc-copilot-ip,
+.bc-copilot-launcher .bc-copilot-ip-fallback {
+  width: 68px; height: 68px;
+  animation: bc-copilot-breathe 5s ease-in-out infinite;
+  filter: drop-shadow(0 2px 6px rgba(9, 86, 170, .18));
+  transition: transform .2s ease, filter .2s ease;
+}
+.bc-copilot-launcher:hover .bc-copilot-ip,
+.bc-copilot-launcher:hover .bc-copilot-ip-fallback,
+.bc-copilot-launcher:focus-visible .bc-copilot-ip,
+.bc-copilot-launcher:focus-visible .bc-copilot-ip-fallback { transform: scale(1.06); }
+.bc-copilot-ip-head { width: 32px; height: 32px; border-radius: 50%; }
+.bc-copilot-welcome {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  margin: 0 0 12px; color: #50667a; font-size: 12px; text-align: center;
+}
+.bc-copilot-welcome .bc-copilot-ip,
+.bc-copilot-welcome .bc-copilot-ip-fallback { max-width: 100%; height: auto; }
+@keyframes bc-copilot-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.03); }
+}
+@media (max-width: 700px) {
+  .bc-copilot-launcher {
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    min-height: 58px;
+  }
+  .bc-copilot-launcher .bc-copilot-ip,
+  .bc-copilot-launcher .bc-copilot-ip-fallback { width: 58px; height: 58px; }
+}
+
+/* 右键菜单：分组浮层，主文案单行、提示可省略，自动避让视口边缘 */
+.bc-copilot-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 240px;
+  max-width: min(280px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  gap: 2px;
+  background: rgb(23 40 62 / 96%);
+  color: #e8f1fb;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px -18px rgb(9 24 43 / 70%);
+  backdrop-filter: blur(10px);
+  font-size: 14px;
+}
+.bc-copilot-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.bc-copilot-menu button:hover,
+.bc-copilot-menu button:focus-visible { background: rgb(255 255 255 / 12%); outline: none; }
+.bc-copilot-menu-label {
+  font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bc-copilot-menu-hint {
+  font-size: 12px;
+  opacity: .65;
+  white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+.bc-copilot-menu-sep {
+  height: 1px;
+  width: 100%;
+  margin: 6px 0;
+  background: rgb(255 255 255 / 12%);
+}
+
+/* 个人设置中的显示开关 */
+.bc-copilot-visibility {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  margin-top: 16px;
+  background: #f2f7fd;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.bc-copilot-visibility strong { display: block; font-size: 14px; }
+.bc-copilot-visibility small { display: block; margin-top: 4px; color: #5a7189; font-size: 12px; line-height: 1.7; }
+.bc-copilot-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  background: white;
+  color: #1f4d83;
+  border: 1px solid #cfe0f2;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bc-copilot-switch span {
+  width: 30px; height: 16px; border-radius: 999px; background: #c3d5e8;
+  position: relative; transition: background .16s ease;
+}
+.bc-copilot-switch span::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+  border-radius: 50%; background: white; transition: transform .16s ease;
+}
+.bc-copilot-switch[aria-checked='true'] span { background: #2f7fd4; }
+.bc-copilot-switch[aria-checked='true'] span::after { transform: translateX(14px); }
+.bc-copilot-switch:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .bc-copilot-switch span, .bc-copilot-switch span::after { transition: none !important; }
+  .bc-copilot-menu { backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-copilot-ip, .bc-copilot-ip-fallback,
+  .bc-copilot-launcher .bc-copilot-ip, .bc-copilot-launcher .bc-copilot-ip-fallback {
+    animation: none !important; transition: none !important;
+  }
+}
