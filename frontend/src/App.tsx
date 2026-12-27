@@ -16,6 +16,7 @@ import './styles/auth-round2.css'
 import './styles/patient-portal.css'
 import './styles/care-workspace.css'
 import './styles/record-views.css'
+import './styles/kpi-cards.css'
 
 export default function App() {
   return (

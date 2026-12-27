@@ -167,23 +167,23 @@
   width: 64%;
   height: 64%;
 }
-.bw-app .pt-stats>.pt-panel {
+.bw-app .pt-stats>.pt-panel:not(.kpi-card) {
   background: linear-gradient(125deg,#fff,#edf5ff);
 }
-.bw-app .pt-stats>.pt-panel:nth-child(2) {
+.bw-app .pt-stats>.pt-panel:not(.kpi-card):nth-child(2) {
   background: linear-gradient(125deg,#fff,#e5f7f4);
 }
-.bw-app .pt-stats>.pt-panel:nth-child(3) {
+.bw-app .pt-stats>.pt-panel:not(.kpi-card):nth-child(3) {
   background: linear-gradient(125deg,#fff,#f0effc);
 }
-.bw-app .pt-stats>.pt-panel>span {
+.bw-app .pt-stats>.pt-panel:not(.kpi-card)>span {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 15px;
   color: #385478;
 }
-.bw-app .pt-stats>.pt-panel>span svg {
+.bw-app .pt-stats>.pt-panel:not(.kpi-card)>span svg {
   width: 22px;
   height: 22px;
   color: #346ac0;

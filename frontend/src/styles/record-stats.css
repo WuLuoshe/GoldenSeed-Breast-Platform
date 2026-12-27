@@ -1,4 +1,4 @@
-﻿.rs-box {
+.rs-box {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));
   gap:16px 28px; margin:14px 0 20px; padding:18px 22px; border-radius:16px;
   border:1px solid #d7e6f8; background:linear-gradient(112deg,#fff,#f6faff);
@@ -69,9 +69,9 @@ button.desk-legend { width:100%; padding:2px 5px }
 .rs-columns button { flex:1; flex-direction:column; padding:4px 0; font-size:12px; gap:6px; text-align:center }
 .rs-column { height:124px; display:flex; flex-direction:column; align-items:center; justify-content:end; width:100%; padding-top:24px }
 .rs-column b { flex:none; margin:0 0 5px; color:#305891; font-size:13px }
-.rs-column i { width:44%; max-width:36px; border-radius:6px 6px 1px 1px; background:linear-gradient(#90b7e9,#cedff4) }
+.rs-column i { width:44%; max-width:36px; border-radius:6px 6px 1px 1px; background:linear-gradient(#1764ef,#4d8bf7) }
 .rs-column i, .rs-column b { flex-shrink:0 }
-.rs-columns button:is(:hover,[aria-pressed=true]) i { background:linear-gradient(#80aadb,#c2dbf5) }
+.rs-columns button:is(:hover,[aria-pressed=true]) i { background:linear-gradient(#0f55d6,#3f7df0) }
 .rs-plot:is(.rs-ring,.rs-arcs),.rs-coverage { display:grid; grid-template-columns:min(36%,148px) minmax(0,1fr); align-items:center; gap:4% }
 .rs-donut { position:relative; display:grid; place-items:center; aspect-ratio:1 }
 .rs-donut svg { width:100%; transform:rotate(-90deg) }

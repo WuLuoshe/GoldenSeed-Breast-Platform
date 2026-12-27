@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChartBar, ChartBarHorizontal, ChartDonut, Table, CirclesThree } from '@phosphor-icons/react'
 import type { ChartView, Group } from '../services/workspaceStats'
 
-import { chartColor } from './chartColors'
+import { chartColor, chartColors } from './chartColors'
 
 const views = {
   arcs: { icon:CirclesThree, name:'多层环图' },
@@ -23,8 +23,12 @@ export function Segments({heading,title,items,note,active,choose,unit='条',empt
     view==='columns' ? ['columns','table'] : ['ring','bars','table']
   const current = preferred && options.includes(preferred) ? preferred : view ?? (mixed || items.length>5?'bars':'ring')
   const focus = hover || active
-  const rows = items.map(({key,label,count,parts,unit:measure=unit})=>{
-    const color = chartColor(key)
+  const shades = chartColors(items.map(item=>item.key))
+  const partKeys = items[0]?.parts?.map(part=>part.key) ?? []
+  const partShades = chartColors(partKeys)
+  const partColor = (key:string) => partShades[partKeys.indexOf(key)] ?? chartColor(key)
+  const rows = items.map(({key,label,count,parts,unit:measure=unit}, index)=>{
+    const color = shades[index]
     const pct = total ? count*100/total : 0
     const value = count+measure
     const share = Math.round(pct)+'%'
@@ -82,7 +86,7 @@ export function Segments({heading,title,items,note,active,choose,unit='条',empt
         </div>}
         {current==='columns' && <div className="rs-stack-key">
           {rows[0]?.parts?.map((part,i)=>rows.some(r=>r.parts?.[i]?.count) &&
-            <span key={part.key}><i style={{background:chartColor(part.key)}}/>{part.label}</span>)}
+            <span key={part.key}><i style={{background:partColor(part.key)}}/>{part.label}</span>)}
         </div>}
         <div className="rs-keys">
           {current==='table' && <div className="rs-table-head"><span>类别</span><span>数量</span>{!mixed && <span>占比</span>}</div>}
@@ -94,7 +98,7 @@ export function Segments({heading,title,items,note,active,choose,unit='条',empt
               <span className="rs-column"><b>{row.value}</b>
                 <i style={{height:row.count*100/max+'%'}}>
                   {row.parts?.map(part=>part.count>0 && <span key={part.key}
-                    style={{flex:part.count,backgroundColor:chartColor(part.key)}}/>)}
+                    style={{flex:part.count,backgroundColor:partColor(part.key)}}/>)}
                 </i></span>
               <span>{row.label}</span></> : <>
               <span className="rs-label"><i style={{background:row.color}}/>{row.label}</span>

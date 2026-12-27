@@ -88,7 +88,7 @@
     .care-symbol { display:grid; background:none; box-shadow:none; width:100%; aspect-ratio:auto }
     .portal-art { width:min(100%,278px); height:auto; --accent:#295aba; --highlight:#7bcbff; color:var(--accent) }
   }
-  .continuous-section .pt-stats>.pt-panel {
+  .continuous-section .pt-stats>.pt-panel:not(.kpi-card) {
     background:linear-gradient(120deg,#fff 0%,var(--wash) 85%);
     border:1px solid color-mix(in srgb,var(--end) 54%,white);
     >span, >span svg, a { color:var(--accent) }

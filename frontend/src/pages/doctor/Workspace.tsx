@@ -316,23 +316,23 @@ export default function Workspace() {
         </div>
       </section>
       <div className="pt-stats">
-        <Panel>
-          <span><Heartbeat aria-hidden="true" />当前管理阶段</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><Heartbeat aria-hidden="true" />当前管理阶段</span>
           <h3>{patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}</h3>
           <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
         </Panel>
-        <Panel>
-          <span><FileText aria-hidden="true" />{patientRole ? '历史记录' : '已保存流程记录'}</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><FileText aria-hidden="true" />{patientRole ? '历史记录' : '已保存流程记录'}</span>
           <strong>{events.length}</strong>
           <Link to={patientBase + 'timeline'}>查看时间线</Link>
         </Panel>
-        <Panel>
-          <span><CalendarBlank aria-hidden="true" />随访计划</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><CalendarBlank aria-hidden="true" />随访计划</span>
           <strong>{plans.length}</strong>
           {patientRole && <Link to="/patient/followup">查看安排</Link>}
         </Panel>
-        <Panel>
-          <span><ChatsCircle aria-hidden="true" />待复评反馈</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><ChatsCircle aria-hidden="true" />待复评反馈</span>
           <strong>
             {feedback.filter((item) => !reviewed.has(item.id)).length}
           </strong>
