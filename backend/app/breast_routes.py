@@ -1,6 +1,7 @@
 """Breast tumor clinical profile endpoints (lesion nature, stage, IHC, pCR, recurrence risk)."""
 from calendar import monthrange
 from datetime import datetime
+from math import isfinite
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from .breast_guard import (
     PatientGuidance,
     build_patient_guidance,
     evaluate_clinical_conflicts,
+    risk_level,
 )
 from .contracts import FollowupOut, Strict
 from .db import engine, now, one, reserve_sqlite_write, uid
@@ -61,7 +63,7 @@ def calculate_recurrence_risk(
         er_status not in ("positive", "negative")
         or pr_status not in ("positive", "negative")
         or her2_status not in ("0", "1+", "3+", "positive", "negative")
-        or ki67_percent is None
+        or ki67_percent is None or not isfinite(ki67_percent)
     ):
         return "unknown", None
 
@@ -82,8 +84,7 @@ def calculate_recurrence_risk(
         points -= 10
 
     score = max(0, min(100, points)) / 100
-    level = "low" if points < 25 else "medium" if points < 55 else "high"
-    return level, score
+    return risk_level(score), score
 
 
 def template_risk(profile):
@@ -201,13 +202,15 @@ def _build_patient_view(pid: str, row: dict | None) -> dict:
             "review_status": "pending_review",
             "patient_guidance": build_patient_guidance(base, is_initialized=False, has_conflicts=False),
         }
-    _, has_conflicts = evaluate_clinical_conflicts(row)
+    warnings, has_conflicts = evaluate_clinical_conflicts(row)
+    critical = any(w.severity == "critical" for w in warnings)
     return row | {
         "is_initialized": True,
         "conflict_warnings": [],
-        "requires_manual_review": False,
-        "review_status": "clinician_signed",
-        "patient_guidance": build_patient_guidance(row, is_initialized=True, has_conflicts=has_conflicts),
+        "requires_manual_review": critical,
+        "review_status": "pending_review" if critical else "clinician_signed",
+        "patient_guidance": build_patient_guidance(
+            row, is_initialized=True, has_conflicts=has_conflicts, critical=critical),
     }
 
 

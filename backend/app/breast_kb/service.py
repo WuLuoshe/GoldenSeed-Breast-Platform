@@ -4,6 +4,7 @@ from collections import Counter
 import hashlib
 import json
 import logging
+import re
 import os
 import sqlite3
 import unicodedata
@@ -72,8 +73,16 @@ def prepare_content(parsed):
     text = "\n".join(b.text for b in parsed.blocks)
     if len(text) > C.KB_MAX_TEXT_CHARS:
         fail(413, "KB_CONTENT_TOO_LARGE", "资料过长")
+    scan_kb_phi(text)
+    scan_kb_phi(" ".join(b.locator + " " + b.text for b in parsed.blocks))
     if sum(bool(b.text.strip()) for b in parsed.blocks) > C.KB_MAX_CHUNKS_PER_DOC:
         fail(413, "KB_CONTENT_TOO_LARGE", "资料分段过多")
+    # Repeated heading prefixes can separate two fragments of a mobile number.
+    for left, right in zip(parsed.blocks, parsed.blocks[1:]):
+        first = re.search(r"1[3-9]\d{1,8}$", left.locator)
+        second = re.search(r"\d{1,8}$", right.locator)
+        if first and second:
+            scan_kb_phi(first.group() + second.group())
     chunks = retriever.chunk_blocks(parsed.blocks)
     if not chunks:
         fail(422, "KB_EMPTY_CONTENT", "资料正文为空")

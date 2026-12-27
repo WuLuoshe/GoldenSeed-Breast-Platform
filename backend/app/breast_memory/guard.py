@@ -1,5 +1,6 @@
 import re
 
+from ..breast_agent.guardrails import TRADITIONAL
 from ..breast_kb.phi_guard import _SEPS, contains_phi, digit_view, normalize_phi_text
 from ..domain import fail
 
@@ -34,7 +35,7 @@ def normalize(value):
 
 def clean(value, maximum=500):
     text = normalize(value)
-    collapsed = _SEPS.sub("", text)
+    collapsed = _SEPS.sub("", text.translate(TRADITIONAL))
     if (not text or len(text) > maximum or contains_phi(text) or BLOCK.search(text)
             or BLOCK.search(text.replace(" ", "")) or BLOCK.search(collapsed) or re.search(r"\d{8,}", digit_view(text))):
         reject()

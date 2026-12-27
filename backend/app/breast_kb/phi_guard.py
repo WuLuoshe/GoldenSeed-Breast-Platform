@@ -11,7 +11,8 @@ _SEPS = re.compile(r"[\s._\-/(),，。、（）·:：*]+")
 
 _TEXT_PATTERNS = re.compile(
     r"(?<![a-f0-9])[a-f0-9]{8}-?(?:[a-f0-9]{4}-?){3}[a-f0-9]{12}(?![a-f0-9])"
-    r"|[^\s@]{1,64}\s*@\s*[^\s@.]+\.[^\s@.]{2,}"
+    r"|[^\s@]{1,64}\s*@\s*(?:[^\s@.]+\s*\.\s*)+(?a:[a-z]{2,})"
+    r"|[^\s@]{1,64}@[^\s@.]+\.(?:公司|中国|中國|网络|網絡|香港|台湾|台灣)"
     r"|(?<!\d)(?:\+?86[\s._\-/(),（）]*)?1[3-9]\d(?:[\s._\-/(),（）]*\d){8}(?!\d)"
     r"|(?<!\d)0\d{2,3}[\s._\-/(),（）]+\d{3,4}[\s._\-/(),（）]*\d{4}(?!\d)"
     r"|(?<!\d)0\d{2,3}[\s._\-/(),（）]+\d{7,8}(?!\d)"
@@ -31,7 +32,8 @@ _COMPACT_ID_PATTERNS = re.compile(
 _LABEL_PATTERNS = re.compile(
     r"姓名|名字|身分證|身份證|身份证|手機號|手机号|護照|护照|電話|电话"
     r"|住址|出生|生日|患者ID|病歷號|病历号|門診號|门诊号|住院號|住院号"
-    r"|就診卡號|就诊卡号|病理號|病理号|DEMOBREAST",
+    r"|就診卡號|就诊卡号|病理號|病理号|DEMOBREAST"
+    r"|患者编号|病人编号|病例号|病案号|patient(?:id|no|number|num|code)|medicalrecord|mrn(?![a-z])",
     re.IGNORECASE,
 )
 
@@ -75,6 +77,7 @@ def contains_phi(text: str) -> bool:
         _TEXT_PATTERNS.search(squashed)
         or _COMPACT_ID_PATTERNS.search(compact)
         or _COMPACT_ID_PATTERNS.search(digit_view(squashed))
+        or _LABEL_PATTERNS.search(labels)
         or _LABEL_PATTERNS.search(_SEPS.sub("", labels))
     )
 

@@ -1,4 +1,5 @@
 """Clinical cross-check rules and patient-safe plain-language translation."""
+from math import isfinite
 from typing import Literal
 
 from pydantic import BaseModel
@@ -33,14 +34,26 @@ def _is_tnbc(profile: dict) -> bool:
     )
 
 
+LOW_RISK_THRESHOLD = 0.25
+HIGH_RISK_THRESHOLD = 0.55
+
+
+def risk_level(score: float | None) -> Literal["unknown", "low", "medium", "high"]:
+    if score is None or not isfinite(score):
+        return "unknown"
+    if score < LOW_RISK_THRESHOLD:
+        return "low"
+    return "medium" if score < HIGH_RISK_THRESHOLD else "high"
+
+
 def _is_low_risk(profile: dict) -> bool:
     score = profile.get("recurrence_risk_score")
-    return profile.get("recurrence_risk_level") == "low" or (score is not None and score < 0.3)
+    return profile.get("recurrence_risk_level") == "low" or risk_level(score) == "low"
 
 
 def _is_high_risk(profile: dict) -> bool:
     score = profile.get("recurrence_risk_score")
-    return profile.get("recurrence_risk_level") == "high" or (score is not None and score >= 0.7)
+    return profile.get("recurrence_risk_level") == "high" or risk_level(score) == "high"
 
 
 def evaluate_clinical_conflicts(profile: dict) -> tuple[list[ConflictWarning], bool]:
@@ -51,6 +64,15 @@ def evaluate_clinical_conflicts(profile: dict) -> tuple[list[ConflictWarning], b
     her2 = profile.get("her2_status")
     ki67 = profile.get("ki67_percent")
     pcr = profile.get("pcr_response")
+
+    explicit = profile.get("recurrence_risk_level")
+    calculated = risk_level(profile.get("recurrence_risk_score"))
+    if explicit in ("low", "medium", "high") and calculated not in ("unknown", explicit):
+        warnings.append(ConflictWarning(
+            code="RISK_LEVEL_SCORE_MISMATCH", severity="warning",
+            title="复发风险等级与评分不一致", detail="请核对录入的风险等级和评分。",
+            fields=["recurrence_risk_level", "recurrence_risk_score"],
+        ))
 
     if her2 in ("2+", "equivocal"):
         warnings.append(
@@ -127,8 +149,16 @@ def evaluate_clinical_conflicts(profile: dict) -> tuple[list[ConflictWarning], b
     return warnings, len(warnings) > 0
 
 
-def build_patient_guidance(profile: dict, *, is_initialized: bool, has_conflicts: bool) -> PatientGuidance:
+def build_patient_guidance(profile: dict, *, is_initialized: bool, has_conflicts: bool,
+                           critical: bool = False) -> PatientGuidance:
     """Translate clinician-signed profile into plain, jargon-free patient guidance."""
+    if critical:
+        return PatientGuidance(
+            pathway="pending",
+            headline="部分检查信息待医生进一步复核确认",
+            summary="请等待医生复核结果，并按原预约时间复诊。",
+            checklist=["复诊时请带齐检查报告"],
+        )
     if not is_initialized:
         return PatientGuidance(
             pathway="pending",

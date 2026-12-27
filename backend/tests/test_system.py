@@ -946,11 +946,12 @@ def test_breast_clinical_conflict_warnings_and_patient_guard(system):
     portal_conflict = post(client, actors, f"patients/{pid_conflict}/portal-account", {"password": "demo-password-123"}, who="admin")
     tok_conflict = client.post("/v1/auth/token", json={"username": portal_conflict["username"], "password": "demo-password-123"}).json()["access_token"]
     me_conflict = client.get("/v1/patients/me/breast-profile", headers={"Authorization": f"Bearer {tok_conflict}"}).json()
-    assert me_conflict["review_status"] == "clinician_signed"
+    # Critical conflict pauses deterministic conclusion for patient while hiding internal jargon
+    assert me_conflict["review_status"] == "pending_review"
     assert me_conflict["conflict_warnings"] == []
-    assert me_conflict["requires_manual_review"] is False
-    assert me_conflict["patient_guidance"]["pathway"] == "malignant_care"
-    assert "门诊进一步核对" in me_conflict["patient_guidance"]["summary"]
+    assert me_conflict["requires_manual_review"] is True
+    assert me_conflict["patient_guidance"]["pathway"] == "pending"
+    assert "待医生进一步复核确认" in me_conflict["patient_guidance"]["headline"]
 
 
 def test_breast_workflow_shared_feedback_and_permissions(system):
@@ -994,25 +995,32 @@ def test_breast_workflow_shared_feedback_and_permissions(system):
 
 def test_breast_workflow_document_validation_and_isolation(system):
     import base64
+    from io import BytesIO
+    from PIL import Image
     client, actors = system
     pid, _ = visit(client, actors)
     other, _ = visit(client, actors)
+    buf = BytesIO()
+    Image.new("RGB", (16, 16)).save(buf, "PDF")
+    sample_pdf = buf.getvalue()
     document = post(client, actors, f'workflow/patients/{pid}/events',
         {'kind':'document','title':'仿真检查报告','filename':'demo.pdf','mime':'application/pdf',
-         'content':base64.b64encode(b'%PDF-1.4\n%%EOF').decode(),'notes':'虚构文件'})
+         'content':base64.b64encode(sample_pdf).decode(),'notes':'虚构文件'})
     detail = client.get(f'/v1/workflow/patients/{pid}', headers=actors['clinician']).json()
     for event in (document, detail['events'][0]):
         assert 'content' not in event['detail']
         assert event['detail']['filename'] == 'demo.pdf'
         assert event['detail']['mime'] == 'application/pdf'
-        assert event['detail']['size_bytes'] == len(b'%PDF-1.4\n%%EOF')
+        assert event['detail']['size_bytes'] == len(sample_pdf)
         assert event['detail']['download_id'] == document['id']
     download = client.get(f'/v1/workflow/patients/{pid}/files/{document["id"]}', headers=actors['clinician'])
-    assert download.status_code == 200 and download.content == b'%PDF-1.4\n%%EOF'
+    assert download.status_code == 200 and download.content == sample_pdf
     assert download.headers['content-type'] == 'application/pdf'
     assert client.get(f'/v1/workflow/patients/{other}/files/{document["id"]}', headers=actors['clinician']).status_code == 404
     assert client.post(f'/v1/workflow/patients/{pid}/events', headers=actors['screener'],
         json={'kind':'document','title':'invalid','mime':'image/png','content':base64.b64encode(b'<svg/>').decode()}).status_code == 422
+    assert client.post(f'/v1/workflow/patients/{pid}/events', headers=actors['screener'],
+        json={'kind':'document','title':'stub pdf','mime':'application/pdf','content':base64.b64encode(b'%PDF-1.4\n%%EOF').decode()}).status_code == 422
     assert client.post('/v1/demo-session', json={'role':'clinician'}).status_code == 403
 
 

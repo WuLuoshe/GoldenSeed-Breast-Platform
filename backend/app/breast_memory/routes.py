@@ -9,7 +9,7 @@ from . import contracts as C, service
 
 
 def check_query(request: Request):
-    if "patient_id" in request.query_params:
+    if any(k.lower().replace("-", "").replace("_", "") == "patientid" for k in request.query_params):
         fail(422, "MEMORY_PHI_REJECTED", "Patient identifiers are not accepted")
 
 
@@ -34,7 +34,7 @@ async def save_preferences(data: C.Preferences, actor=Depends(principal)) -> C.P
 
 @router.get("/items")
 async def items(bank_id: str | None = None, kind: C.Kind | None = None,
-                limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=10000),
                 actor=Depends(principal)):
     return await asyncio.to_thread(service.listing, actor, None if bank_id is None else [bank_id],
                                    kind, limit, offset)

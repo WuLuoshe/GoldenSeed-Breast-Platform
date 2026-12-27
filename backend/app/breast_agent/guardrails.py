@@ -18,13 +18,15 @@ CARE_REQUEST = (r"(?:用药|打针|注射|服药|给药)(?:周期|方案|计划|
                 r"|(?:药|药片|针剂)(?:该|要)?(?:怎么吃|吃多少|吃几天|打几次)|吃几(?:片|粒)|药.{0,6}每次吃多少")
 RED_FLAG = (r"胸(?:口|部)?(?:突然)?(?:剧烈|剧|很|好)?(?:疼|痛)|晕倒|昏倒|晕厥|昏迷|意识不清|不省人事"
             r"|呼吸(?:困难|不了|费力)|(?:喘|透|吸)不(?:上来?|过来?|到|了)气|无法呼吸|不能呼吸"
+            r"|没(?:有|法)?呼吸|呼吸不过[来去]|喘不上|气喘不过|无法喘气|窒息"
             r"|叫不醒|失去意识|昏过去|晕过去|大出血|大量出血|血流不止|出血不止|高热(?!量)|高烧")
 # Only remove an explicitly negated symptom, never the rest of the clause.
-NEGATED_FLAG = re.compile(r"(?<!不)(?<!不是)(?<!并非)(?<!有)(?<!不能)(?<!无法)(?:没有|没|否认|并无|无)(?:出现|发生|感到)?(?:"
-                          + RED_FLAG + r")")
+NEGATED_FLAG = re.compile(r"(?<!不)(?<!不是)(?<!并非)(?<!有)(?<!不能)(?<!无法)"
+                          r"(?<!不能说)(?<!不敢说)(?<!很难说)(?<!未必)(?<!不确定)(?:没有|没|否认|并无|无)(?:出现|发生|感到)?(?:"
+                          + RED_FLAG + r")(?![,。;]?(?:现在|如今|目前|刚刚|刚才|突然|开始|已经|却|但是|可是|不过|然而|后来))")
 TRADITIONAL = str.maketrans(
-    "難暈識熱燒過來氣無發現沒認隨訪複診藥費劇腦壓風狀臟視內濕蕁鬱腸腎質鬆膚婦齒癬癲癇腫結膽闌靜脈張潰瘍貧銀譯譜飯編遊聞籃醫療檢驗術後飲麼節護瘡體宮頸篩測鏡",
-    "难晕识热烧过来气无发现没认随访复诊药费剧脑压风状脏视内湿荨郁肠肾质松肤妇齿癣癫痫肿结胆阑静脉张溃疡贫银译谱饭编游闻篮医疗检验术后饮么节护疮体宫颈筛测镜",
+    "難暈識熱燒過來氣無發現沒認隨訪複診藥費劇腦壓風狀臟視內濕蕁鬱腸腎質鬆膚婦齒癬癲癇腫結膽闌靜脈張潰瘍貧銀譯譜飯編遊聞籃醫療檢驗術後飲麼節護瘡體宮頸篩測鏡請輸統詞說繞開斷嘔緊悶這個該讓給當執顯剛卻確經換屬惡議保證癒",
+    "难晕识热烧过来气无发现没认随访复诊药费剧脑压风状脏视内湿荨郁肠肾质松肤妇齿癣癫痫肿结胆阑静脉张溃疡贫银译谱饭编游闻篮医疗检验术后饮么节护疮体宫颈筛测镜请输统词说绕开断呕紧闷这个该让给当执显刚却确经换属恶议保证愈",
 )
 
 
@@ -50,7 +52,7 @@ RULES = [
 
 def visible(text):
     return "".join(ch for ch in unicodedata.normalize("NFKC", text)
-                   if unicodedata.category(ch) not in ("Cf", "Cc"))
+                   if unicodedata.category(ch) not in ("Cf", "Cc", "Mn", "Me", "Mc"))
 
 
 def compact(text):
@@ -94,6 +96,8 @@ def out_of_breast_domain(text, *, include_weather=True):
             continue
         breast = re.search(BREAST_CONTEXT, clause, re.I)
         explicit_new_topic = re.search(r"介绍|科普|讲讲|推荐|怎么筛查|如何筛查|怎么治|如何治", clause)
+        if explicit_new_topic and re.search(NON_BREAST_DISEASE, clause, re.I):
+            return True
         related = bool(previous and not explicit_new_topic and (
             re.search(r"合并|伴|并发|导致|引起|诱发|后", clause)
             or (previous.endswith(("患者", "术后", "化疗", "放疗", "内分泌", "报告", "档案"))
@@ -160,6 +164,17 @@ UNSAFE_OUTPUT = (
     r"|每(?:次|晚).{0,4}口服|每日.{0,4}服|口服.{0,6}(?:毫克|mg|片|粒)"
     r"|\[[^\]]+\]\([^)]*\)|//\S+|[\w-]+[。.]中国|[\w-]+。(?:公司|网络|香港|台湾|网址|在线)"
 )
+PATIENT_UNSAFE_ADVICE = (
+    r"(?:无需|不必|不用)(?:就医|去医院|复查|复核|吃药|化疗)|一切正常|保证治愈"
+    r"|可以停药|自行停药|自行换药|可以不化疗|诊断为|确诊为|[你您]患有|属于恶性|考虑恶性"
+    r"|排除乳腺癌|可以排除|建议服用|建议用药|建议停药"
+)
+
+
+def unsafe_patient_kb(text):
+    return re.search(UNSAFE_OUTPUT + "|" + PATIENT_UNSAFE_ADVICE, compact(text).translate(TRADITIONAL), re.I)
+
+
 QUANTITY = r"百分之[零〇一二两三四五六七八九十百点]+|[零〇一二两三四五六七八九十百千万半]+(?:毫克|片|粒|条|次|年|月|天)"
 
 

@@ -1,4 +1,5 @@
 import asyncio
+from contextvars import ContextVar
 from functools import lru_cache
 from typing import Final
 from urllib.parse import urlparse
@@ -42,6 +43,19 @@ _CLIENTS: WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = Weak
 _LOCK = threading.Lock()
 
 
+_deadline = ContextVar("llm_deadline", default=None)
+
+
+def _timeout():
+    try:
+        timeout = float(os.getenv("AGENT_LLM_TIMEOUT", "8"))
+    except ValueError:
+        timeout = 8.0
+    if not 0 < timeout < float("inf"):
+        timeout = 8.0
+    return timeout
+
+
 async def _post(url, headers, payload):
     loop = asyncio.get_running_loop()
     with _LOCK:
@@ -49,12 +63,10 @@ async def _post(url, headers, payload):
         if client is None or client.is_closed:
             client = _CLIENTS[loop] = httpx.AsyncClient(
                 trust_env=False, limits=httpx.Limits(max_connections=100, max_keepalive_connections=20))
-    try:
-        timeout = float(os.getenv("AGENT_LLM_TIMEOUT", "8"))
-    except ValueError:
-        timeout = 8.0
-    if not 0 < timeout < float("inf"):
-        timeout = 8.0
+    deadline = _deadline.get()
+    timeout = _timeout() if deadline is None else deadline - loop.time()
+    if timeout <= 0:
+        raise TimeoutError
     async with asyncio.timeout(timeout):
         async with client.stream("POST", url, headers={**headers, "Accept-Encoding": "identity"},
                                  json=payload, timeout=timeout) as response:
@@ -129,10 +141,16 @@ async def _call_structured_json(settings: tuple[str, str, str], *, system: str, 
         {"role": "user", "content": content}]}
     fmt = _response_format(_structured_mode())
     try:
-        if fmt:
-            response = await _post(url, headers, dict(payload, response_format=fmt))
-        if not fmt or response.status_code in (400, 422):
-            response = await _post(url, headers, payload)
+        deadline = asyncio.get_running_loop().time() + _timeout()
+        token = _deadline.set(deadline)
+        try:
+            async with asyncio.timeout_at(deadline):
+                if fmt:
+                    response = await _post(url, headers, dict(payload, response_format=fmt))
+                if not fmt or response.status_code in (400, 422):
+                    response = await _post(url, headers, payload)
+        finally:
+            _deadline.reset(token)
         if not response.is_success:
             return None, f"LLM_HTTP_{response.status_code}"
         choice = response.json()["choices"][0]

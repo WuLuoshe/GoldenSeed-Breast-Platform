@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { chartColor } from './chartColors'
+import { chartColor, chartColors } from './chartColors'
 import { Segments } from './DistributionChart'
 export { Segments } from './DistributionChart'
 import { materials, planStats, planSummary } from '../services/workspaceStats'
@@ -25,6 +25,8 @@ export function HealthProgress({data,base,home=false,follow=false}:{
   const {pathname}=useLocation()
   const navigate = useNavigate()
   const {items,filled,missing}=materials(data)
+  const shades = chartColors(items.map(item=>item.key))
+  const colorOf = (key:string) => shades[items.findIndex(item=>item.key===key)] ?? chartColor(key)
   const stage = data.profile.management_stage
   const position = ['stage1_assessment','stage2_benign','stage2_malignant','stage3_followup'].indexOf(stage)
   const current = position===2 ? 1 : position===3 ? 2 : position
@@ -35,7 +37,7 @@ export function HealthProgress({data,base,home=false,follow=false}:{
         <div className="rs-donut">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             {items.map((item,i)=><circle key={item.key} cx="60" cy="60" r="48" fill="none"
-              stroke={item.count?chartColor(item.key):'#e6eff9'} strokeWidth="14" pathLength="100"
+              stroke={item.count?colorOf(item.key):'#e6eff9'} strokeWidth="14" pathLength="100"
               strokeDasharray={(100/items.length-1)+' 100'} strokeDashoffset={-100*i/items.length}
               onClick={()=>navigate(base+'timeline',{state:{recordKind:item.key}})}>
               <title>{item.label} · {item.count} 条</title>
@@ -45,7 +47,7 @@ export function HealthProgress({data,base,home=false,follow=false}:{
         </div>
         <div className="rs-keys">{items.map(({key,label,count})=>
           <Link key={key} to={base+'timeline'} state={{recordKind:key}}>
-            <i style={{background:count?chartColor(key):'#e6eff9'}}/>{label} <b>{count} 条</b> ↗
+            <i style={{background:count?colorOf(key):'#e6eff9'}}/>{label} <b>{count} 条</b> ↗
           </Link>)}</div>
       </div>
       {pathname.endsWith('/reports') && <small>已归档资料按上传记录计，含图片与 PDF</small>}

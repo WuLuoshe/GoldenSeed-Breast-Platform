@@ -153,6 +153,15 @@ export type BreastSession = {
   demo?: boolean
   localDemo?: boolean
 }
+export function readArticleFavorites(): string[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('breastcare.article-favorites') || '[]')
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export function readBreastSession(): BreastSession | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(BREAST_SESSION) || 'null')
@@ -212,14 +221,20 @@ export function wsiErrorMessage(error: unknown) {
 export async function breastApi<T>(
   path: string,
   method = 'GET',
-  body?: unknown
+  body?: unknown,
+  signal?: AbortSignal,
+  tokenOverride?: string
 ): Promise<T> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 20000)
-  const session = readBreastSession()
-  const token = session?.access_token
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  else signal?.addEventListener('abort', abort, { once: true })
+  const session = tokenOverride === undefined ? readBreastSession() : null
+  const token = tokenOverride ?? session?.access_token
   const mockSession = session?.localDemo || token?.startsWith('demo-fallback-')
   try {
+    controller.signal.throwIfAborted()
     if (mockSession && path !== '/demo-session' && path !== '/auth/token') {
       const mock = demoFallbackEnabled ? resolveMockResponse(path, method, body) : undefined
       if (mock === undefined) throw new Error('本地演示不支持此操作，请连接后端后重新登录')
@@ -234,8 +249,14 @@ export async function breastApi<T>(
       },
       body: body === undefined ? undefined : JSON.stringify(body)
     })
-    if (response.status === 401 && !mockSession && token && token === readBreastSession()?.access_token)
+    if (response.status === 401 && tokenOverride === undefined && !mockSession &&
+        path !== '/auth/token' && path !== '/demo-session' &&
+        typeof window !== 'undefined' && !/\/login\/?$/.test(window.location.pathname) &&
+        token && token === readBreastSession()?.access_token) {
       sessionStorage.removeItem(BREAST_SESSION)
+      sessionStorage.removeItem('breastcare.lastPatientId')
+      window.dispatchEvent(new CustomEvent('breastcare:unauthorized'))
+    }
     if (path.startsWith('/wsi/')) await checkWsiResponse(response)
     const result = response.ok ? await response.json() : await response.json().catch(() => null)
     if (!response.ok) {
@@ -255,6 +276,7 @@ export async function breastApi<T>(
     }
     return result as T
   } catch (error) {
+    signal?.throwIfAborted()
     if (demoFallbackEnabled && path === '/demo-session' && (!token || mockSession)) {
       const mock = resolveMockResponse(path, method, body)
       if (mock !== undefined) {
@@ -274,6 +296,7 @@ export async function breastApi<T>(
       throw new Error('连接后端服务失败，请检查网络或确认后台服务已启动')
     throw error
   } finally {
+    signal?.removeEventListener('abort', abort)
     clearTimeout(timeout)
   }
 }

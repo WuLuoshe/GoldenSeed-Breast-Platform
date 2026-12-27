@@ -10,7 +10,7 @@ const event = (id: string, kind: string, role = 'patient', related_id?: string, 
 })
 
 it('九个医生导航和患者导航独立，旧患者详情仍可访问', () => {
-  expect(doctorTabs.map(t => t.label)).toEqual(['工作概览', '患者管理', '检查与诊断评估', '治疗管理', '随访管理', '就诊安排', '患者沟通', '消息与待办', '个人设置'])
+  expect(doctorTabs.map(t => t.label)).toEqual(['工作概览', '患者管理', '诊断评估', '治疗管理', '随访管理', '就诊安排', '患者沟通', '消息待办', '个人设置'])
   expect(patientTabs).toHaveLength(12)
   expect(patientTabs.some(t => t.path === 'education')).toBe(true)
   expect(doctorTabs.some(t => t.path === 'education')).toBe(false)

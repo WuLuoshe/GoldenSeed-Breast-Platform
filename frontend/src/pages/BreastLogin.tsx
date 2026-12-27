@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -8,15 +8,24 @@ import {
   User
 } from '@phosphor-icons/react'
 import Brand from '../components/Brand'
+import GreetingEffect from '../components/home/GreetingEffect'
 import { breastApi, BREAST_SESSION } from '../services/breastApi'
 import type { BreastSession } from '../services/breastApi'
 import '../styles/login-split.css'
 import '../styles/press-ripple.css'
 
 type Audience = 'staff' | 'patient'
+const loginTips = [
+  '先在上方选择登录身份。',
+  '医护和影像人员使用工作人员入口。',
+  '患者请选择「患者端」。',
+  '选好身份后，输入账号和密码登录。',
+  '想先看看？可使用下方的演示入口。'
+]
 
 // 点击波纹：从指针位置扩散，disabled 按钮不触发
-function rippleAt(event: ReactPointerEvent<HTMLElement>) {
+export function rippleAt(event: ReactPointerEvent<HTMLElement>) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const host = (event.target as HTMLElement).closest<HTMLElement>('button, a.button')
   if (!host || host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true') return
   if (!host.classList.contains('button') && !host.closest('.login-role-tabs')) return
@@ -28,11 +37,21 @@ function rippleAt(event: ReactPointerEvent<HTMLElement>) {
   dot.style.left = event.clientX - rect.left - size / 2 + 'px'
   dot.style.top = event.clientY - rect.top - size / 2 + 'px'
   host.appendChild(dot)
+  setTimeout(() => dot.remove(), 700)
   dot.addEventListener('animationend', () => dot.remove(), { once: true })
 }
 
-function setSession(value: BreastSession) {
+export function setSession(value: BreastSession) {
+  sessionStorage.removeItem('breastcare.lastPatientId')
   sessionStorage.setItem(BREAST_SESSION, JSON.stringify(value))
+}
+
+export async function authenticate(values: Record<string, FormDataEntryValue>) {
+  const token = await breastApi<{ access_token: string }>('/auth/token', 'POST', values)
+  const identity = await breastApi<{ role: string; patient_id?: string }>(
+    '/workflow/me', 'GET', undefined, undefined, token.access_token
+  )
+  return { ...token, ...identity }
 }
 
 export default function BreastLogin() {
@@ -69,13 +88,25 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
   const [error, setError] = useState('')
   const [scenario, setScenario] = useState('malignant')
   const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  const attemptRef = useRef(0)
+  useEffect(() => () => { attemptRef.current++ }, [])
+  const [ipOpen, setIpOpen] = useState(false)
+  const [tipIndex, setTipIndex] = useState(0)
+  const [tipSequence, setTipSequence] = useState(0)
+  const tipClicks = useRef(0)
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (tipTimer.current) clearTimeout(tipTimer.current) }, [])
 
   async function enter(action: () => Promise<BreastSession>) {
-    if (busy) return
+    if (busyRef.current) return
+    busyRef.current = true
+    const id = ++attemptRef.current
     setBusy(true)
     setError('')
     try {
       const session = await action()
+      if (attemptRef.current !== id) return
       setSession(session)
       navigate(
         session.role === 'patient'
@@ -85,30 +116,24 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
             : '/doctor/workspace'
       )
     } catch (failure) {
-      setError((failure as Error).message)
+      if (attemptRef.current === id) setError((failure as Error).message)
     } finally {
-      setBusy(false)
+      if (attemptRef.current === id) {
+        busyRef.current = false
+        setBusy(false)
+      }
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = Object.fromEntries(new FormData(event.currentTarget))
-    void enter(async () => {
-      const token = await breastApi<{ access_token: string }>(
-        '/auth/token',
-        'POST',
-        values
-      )
-      setSession({ ...token, role: '' })
-      const identity = await breastApi<{ role: string; patient_id?: string }>(
-        '/workflow/me'
-      )
-      return { ...token, ...identity }
-    })
+    void enter(() => authenticate(values))
   }
 
   function choose(next: Audience) {
+    if (busyRef.current) return
+    attemptRef.current++
     setAudience(next)
     setError('')
     if (pathname === '/login') return
@@ -123,7 +148,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
         : audience === 'staff'
           ? '工作人员登录'
           : '选择登录入口'
-    document.title = title + ' · MammoAxis · 乳衡智枢 V1.1'
+    document.title = title + ' · MammoAxis · 乳衡智枢 V1.2'
   }, [audience])
 
   return (
@@ -131,6 +156,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
       <Link className="login-split-back" to="/">
         返回平台首页
       </Link>
+
 
       <section className="login-split-card" onPointerDown={rippleAt}>
         <header className="login-split-head">
@@ -144,6 +170,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
           <button
             type="button"
             role="tab"
+            disabled={busy}
             aria-selected={audience === 'staff'}
             className={audience === 'staff' ? 'is-active' : ''}
             onClick={() => choose('staff')}
@@ -157,6 +184,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
           <button
             type="button"
             role="tab"
+            disabled={busy}
             aria-selected={audience === 'patient'}
             className={audience === 'patient' ? 'is-active' : ''}
             onClick={() => choose('patient')}
@@ -168,6 +196,37 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
             </span>
           </button>
         </div>
+
+        <div className="login-entry">
+      <button
+        type="button"
+        className={
+          'login-ip' +
+          (ipOpen ? ' is-open' : '')
+        }
+        aria-label="查看选择身份的小提醒"
+        aria-expanded={ipOpen}
+        onClick={() => {
+          setTipIndex(tipClicks.current % loginTips.length)
+          tipClicks.current += 1
+          setTipSequence(value => value + 1)
+          setIpOpen(true)
+          if (tipTimer.current) clearTimeout(tipTimer.current)
+          tipTimer.current = setTimeout(() => setIpOpen(false), 5000)
+        }}
+      >
+        {tipSequence > 0 && <GreetingEffect key={tipSequence} variant={tipIndex % 2 ? 4 : 1} />}
+        <span className="login-ip-bubble" aria-live="polite">
+          {loginTips[tipIndex]}
+        </span>
+        <img
+          className="login-ip-img"
+          src="/login-page-ip.png"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+        />
+      </button>
 
         {audience ? (
           <div className="login-role-panel" role="tabpanel">
@@ -294,6 +353,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
             <p>请选择上方身份，登录表单将在此处展开。</p>
           </div>
         )}
+        </div>
       </section>
 
       <p className="login-split-foot">

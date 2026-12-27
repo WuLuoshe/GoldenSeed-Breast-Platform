@@ -16,7 +16,7 @@ import {
 import '../../styles/highlight-pages.css'
 import { Empty, Panel } from '../../components/patient/PatientUi'
 import CareWave from '../../components/workflow/CareWave'
-import { Heartbeat, Microscope } from '@phosphor-icons/react'
+import { Heartbeat, Microscope, FolderOpen, FileMagnifyingGlass, ClockCounterClockwise } from '@phosphor-icons/react'
 import EventCard from '../../components/workflow/EventCard'
 import { patientCareStage } from '../../services/patientPresentation'
 import { natureLabels, stageLabels } from '../../services/breastApi'
@@ -285,6 +285,7 @@ export default function Workspace() {
 
   return (
     <>
+      {!patientRole && <Panel className="imaging-flow" title="资料处理流程"><p className="imaging-flow-steps" aria-label="接收资料、核对信息、阅片标注、处理报告、提交医生复核">{["接收资料", "核对信息", "阅片标注", "处理报告", "提交医生复核"].map((step,index) => <span key={step} className="imaging-flow-step">{index > 0 && <span aria-hidden="true" className="imaging-flow-arrow">→</span>}<span>{step}</span></span>)}</p><div className="pt-actions"><Link className="button button-secondary" to={patientBase+'reports'}><FolderOpen size={30} weight="regular" aria-hidden="true" />资料接收</Link><Link className="button button-secondary" to={patientBase+'viewer'}><Microscope size={30} weight="regular" aria-hidden="true" />阅片工作</Link><Link className="button button-secondary" to={patientBase+'ocr'}><FileMagnifyingGlass size={30} weight="regular" aria-hidden="true" />报告处理</Link><Link className="button button-secondary" to={patientBase+'timeline'}><ClockCounterClockwise size={30} weight="regular" aria-hidden="true" />处理记录</Link></div></Panel>}
       <section className="pt-hero care-start">
         <CareWave />
         <div>
@@ -292,7 +293,7 @@ export default function Workspace() {
             {patientRole ? patientCareStage(profile) : natureLabels[profile.lesion_nature]}
           </span>
           {!patientRole && <p>当前患者 · {data.patient.name || patientId.slice(0, 8)}</p>}
-          <h1>{patientRole ? (showTasks ? '我的随访安排' : '我的检查与报告') : '病理阅片与报告核对'}</h1>
+          <h1>{patientRole ? (showTasks ? '我的随访安排' : '我的检查与报告') : '影像工作概览'}</h1>
           {patientRole && canFollow && <p className="care-next">
             {next?.scheduledAt ? '下次随访 · ' + formatDate(next.scheduledAt) : open.length ? '暂无新的随访日期' : '暂无新随访安排'}
             {past.length > 0 && ' · ' + past.length + ' 项已到期未反馈'}
@@ -316,23 +317,23 @@ export default function Workspace() {
         </div>
       </section>
       <div className="pt-stats">
-        <Panel>
-          <span><Heartbeat aria-hidden="true" />当前管理阶段</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><Heartbeat aria-hidden="true" />当前管理阶段</span>
           <h3>{patientRole ? patientCareStage(profile) : stageLabels[profile.management_stage]}</h3>
           <Link to={patientBase + 'profile'}>{patientRole ? '查看我的档案' : '查看临床字段'}</Link>
         </Panel>
-        <Panel>
-          <span><FileText aria-hidden="true" />{patientRole ? '历史记录' : '已保存流程记录'}</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><FileText aria-hidden="true" />{patientRole ? '历史记录' : '已保存流程记录'}</span>
           <strong>{events.length}</strong>
           <Link to={patientBase + 'timeline'}>查看时间线</Link>
         </Panel>
-        <Panel>
-          <span><CalendarBlank aria-hidden="true" />随访计划</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><CalendarBlank aria-hidden="true" />随访计划</span>
           <strong>{plans.length}</strong>
           {patientRole && <Link to="/patient/followup">查看安排</Link>}
         </Panel>
-        <Panel>
-          <span><ChatsCircle aria-hidden="true" />待复评反馈</span>
+        <Panel className={patientRole ? 'kpi-card' : ''}>
+          <span className={patientRole ? 'kpi-head' : ''}><ChatsCircle aria-hidden="true" />待复评反馈</span>
           <strong>
             {feedback.filter((item) => !reviewed.has(item.id)).length}
           </strong>

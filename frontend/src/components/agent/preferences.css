@@ -1,4 +1,4 @@
-﻿.bc-personal h3, .bc-personal label, .bc-personal .bc-actions { display:flex; gap:8px; align-items:center; margin:0; }
+.bc-personal h3, .bc-personal label, .bc-personal .bc-actions { display:flex; gap:8px; align-items:center; margin:0; }
 .bc-personal > p, .bc-personal small, .bc-personal [role=status] { color:#53697d; font-size:13px; }
 .bc-personal .bc-pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 2px 22px; }
 .bc-personal .bc-pair button {

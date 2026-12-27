@@ -23,10 +23,9 @@ input { caret-color: var(--primary); }
 ::-webkit-scrollbar-track { background: var(--bg-page); }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border: 3px solid var(--bg-page); border-radius: var(--radius-md); }
 h1, h2, h3, h4, p, figure { margin: 0; }
-h1, h2, h3, h4 { color: var(--text-main); line-height: 1.4; font-weight: 600; text-wrap: balance; }
-h1 { letter-spacing: -.035em; }
-h2 { font-size: 32px; letter-spacing: -.025em; }
-h3 { font-size: 20px; letter-spacing: -.01em; }
+h1, h2, h3, h4 { color: var(--text-main); line-height: 1.4; font-weight: 600; text-wrap: balance; letter-spacing: 0; }
+h2 { font-size: 32px; }
+h3 { font-size: 20px; }
 p { color: var(--text-muted); }
 img { display: block; max-width: 100%; }
 svg { flex-shrink: 0; vertical-align: middle; }
@@ -65,8 +64,8 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .brand { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .brand-mark { display: grid; place-items: center; width: 43px; height: 43px; border-radius: var(--radius-lg); background: transparent; color: var(--bg-card); box-shadow: none; overflow: hidden; }
 .brand-logo { display: block; width: 100%; height: 100%; object-fit: contain; }
-.brand strong { display: block; color: var(--text-main); font-size: 22px; line-height: 1.45; letter-spacing: .08em; }
-.brand small { display: block; font-family: inherit; font-size: 8px; font-weight: 500; letter-spacing: .16em; color: var(--text-muted); }
+.brand strong { display: block; color: var(--text-main); font-size: 22px; line-height: 1.45; letter-spacing: 0; }
+.brand small { display: block; font-family: inherit; font-size: 10px; font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
 .site-header {
   position: sticky;
   z-index: 40;

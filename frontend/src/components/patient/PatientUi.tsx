@@ -1,3 +1,4 @@
+import SectionArt from '../workflow/SectionArt'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -24,11 +25,19 @@ export function Panel({
   className?: string
   action?: ReactNode
 }) {
+  const artwork = title && ([
+    [/处理记录/, 'history'], [/信息核对/, 'review'], [/资料接收/, 'reports'], [/提交复核/, 'review'], [/AI|辅助提示/, 'upload'], [/诊断分流/, 'review'], [/定期观察/, 'planning'],
+    [/病理|切片/, 'pathology'], [/随访|复评/, 'followup'], [/检查|影像/, 'screening'],
+    [/治疗|方案/, 'treatment'], [/资料|上传/, 'files'], [/沟通|留言/, 'messages'],
+    [/时间线|记录/, 'timeline'], [/档案|建档/, 'profile'], [/预约|就诊/, 'appointments'],
+    [/宣教|知识/, 'education'], [/设置|账户/, 'account']
+  ] as [RegExp, string][]).find(([pattern]) => pattern.test(title))?.[1]
   return (
     <section className={'pt-panel ' + className}>
       {title && (
         <div className="pt-panel-heading">
           <h2>{icon}{title}</h2>
+          {artwork && <span className="doctor-panel-art"><SectionArt scene={artwork} /></span>}
           {action}
         </div>
       )}

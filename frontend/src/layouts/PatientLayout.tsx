@@ -23,6 +23,7 @@ import {
   breastApi,
   diseaseStageOf,
   lesionTypeOf,
+  readArticleFavorites,
   readBreastSession
 } from '../services/breastApi'
 import type {
@@ -186,15 +187,7 @@ export default function PatientLayout() {
     }
   }, [reader, patientId, location.pathname])
 
-  const [favorite, setFavorite] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem('breastcare.article-favorites') || '[]'
-      ) as string[]
-    } catch {
-      return []
-    }
-  })
+  const [favorite, setFavorite] = useState(readArticleFavorites)
 
   async function updateProfile(payload: Record<string, unknown>) {
     const saved = await breastApi<BreastProfile>(

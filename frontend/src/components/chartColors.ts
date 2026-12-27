@@ -1,28 +1,51 @@
 // Match categories by meaning so filtering or reordering cannot change their colors.
+// One high-contrast palette for every chart: blue / green / red / yellow.
+// Neutral grey is reserved for categories that mean "none / cancelled / closed".
+const blue = '#1764ef'
+const green = '#009e7c'
+const red = '#ed4354'
+const yellow = '#ffd02e'
+const neutral = '#94a3b8'
+
 const colors: Record<string, string> = {
   // Clinical record families
-  exams: '#92aae3', care: '#efc28f', follow: '#e7a8b8', contact: '#8ccbc8',
+  exams: blue, care: yellow, follow: red, contact: green,
   // Diagnostic status, including the breakdown within each age band
-  pending: '#e9c583', benign: '#83bfdc', malignant: '#b3a4da', excluded: '#aec8bb',
+  pending: yellow, benign: green, malignant: red, excluded: neutral,
   // Management stages
-  stage1_assessment: '#87addd', stage2_benign: '#83c9be', stage2_malignant: '#8c96cd',
-  stage3_followup: '#b9d68d', closed: '#b8c6d2',
+  stage1_assessment: blue, stage2_benign: green, stage2_malignant: red,
+  stage3_followup: yellow, closed: neutral,
   // Follow-up plan state
-  open: '#acc3e5', review: '#efb282', done: '#78c1ac', past: '#dc979b', undated: '#b7c1cd',
+  open: yellow, review: green, done: green, past: red, undated: neutral,
   // Materials, treatment and inbox
-  both: '#7cbfb9', visit: '#a9cbd9', file: '#d6c29a', none: '#cbd4e0',
-  missing: '#eab39a', recorded: '#b0b2df',
-  waiting: '#e3ab98', replied: '#a7c993', initiated: '#92b5c8', empty: '#c7ced9',
+  both: green, visit: blue, file: yellow, none: neutral,
+  missing: yellow, recorded: green,
+  waiting: yellow, replied: green, initiated: blue, empty: neutral,
   // Worklist and timeline
-  反馈复评: '#efb282', 留言回复: '#b8a3d1', 诊断评估: '#92aae3',
-  feedback: '#dfa0ad', reply: '#b8a3d1', docs: '#95b3d2',
-  symptom: '#e6aab6', encounter: '#84bade', document: '#a3a9dc', treatment: '#e5c489',
-  wsi_mark: '#9fc4c7', followup_plan: '#84c8b2', followup_cancelled: '#bbc9c2',
-  message: '#c8a6cb', appointment: '#97a8df', appointment_cancel: '#c6c6d4', task_complete: '#a5c886',
+  反馈复评: blue, 留言回复: green, 诊断评估: yellow,
+  feedback: red, reply: green, docs: blue,
+  symptom: yellow, encounter: blue, document: blue, treatment: yellow,
+  wsi_mark: blue, followup_plan: green, followup_cancelled: neutral,
+  message: green, appointment: blue, appointment_cancel: neutral, task_complete: green,
 }
 
 export function chartColor(key: string) {
   // doctorStats prefixes the metric with its group index.
   const category = key.replace(/^\d+:/, '')
-  return Object.hasOwn(colors, category) ? colors[category] : '#acbccc'
+  return Object.hasOwn(colors, category) ? colors[category] : neutral
+}
+
+const palette = [blue, green, red, yellow]
+
+// Categories sharing one chart must stay distinguishable, so a repeated hue falls
+// back to the next unused palette colour. Neutral keeps meaning "none / cancelled".
+export function chartColors(keys: string[]): string[] {
+  const used = new Set<string>()
+  return keys.map(key => {
+    const preferred = chartColor(key)
+    if (preferred === neutral) return preferred
+    const color = used.has(preferred) ? palette.find(item => !used.has(item)) ?? preferred : preferred
+    used.add(color)
+    return color
+  })
 }

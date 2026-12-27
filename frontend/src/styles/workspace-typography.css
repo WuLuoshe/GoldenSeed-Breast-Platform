@@ -1,0 +1,22 @@
+/* 三端工作台（医生 / 患者 / 影像）字重与字距统一
+   字号保持各页面原有取值，不做缩放；只收敛字重为常规 400 / 粗体 700，
+   并把字间距归零；乳护智伴浮层保持自身排版与强调字重。 */
+
+.bw-app {
+  letter-spacing: 0;
+}
+
+.bw-app *:not(.bc-copilot-panel, .bc-copilot-panel *, .bc-copilot-menu, .bc-copilot-menu *, .bc-copilot-launcher, .bc-copilot-launcher *),
+.bw-app *:not(.bc-copilot-panel, .bc-copilot-panel *, .bc-copilot-menu, .bc-copilot-menu *, .bc-copilot-launcher, .bc-copilot-launcher *)::before,
+.bw-app *:not(.bc-copilot-panel, .bc-copilot-panel *, .bc-copilot-menu, .bc-copilot-menu *, .bc-copilot-launcher, .bc-copilot-launcher *)::after {
+  letter-spacing: 0;
+}
+
+/* 标题一律粗体 */
+.bw-app :is(h1, h2, h3, h4, h5, h6):not(.bc-copilot-panel, .bc-copilot-panel *, .bc-copilot-menu, .bc-copilot-menu *, .bc-copilot-launcher, .bc-copilot-launcher *) {
+  font-weight: 700 !important;
+}
+
+/* 链接、按钮与品牌副标统一常规字重，仅强调态使用粗体 */
+.bw-app :is(a, button, .button, small):not(.bc-copilot-panel, .bc-copilot-panel *, .bc-copilot-menu, .bc-copilot-menu *, .bc-copilot-launcher, .bc-copilot-launcher *) { font-weight: 400; }
+.bw-app :is(.button-primary, a.is-active, a[aria-current='page'], button.is-active):not(.bc-copilot-panel, .bc-copilot-panel *, .bc-copilot-menu, .bc-copilot-menu *, .bc-copilot-launcher, .bc-copilot-launcher *) { font-weight: 700; }

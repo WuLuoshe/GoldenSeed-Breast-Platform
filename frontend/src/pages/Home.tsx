@@ -1,10 +1,13 @@
+import { useState, useRef, useEffect } from 'react'
 import RolePreview from '../components/home/RolePreview'
 import HomeBackdrop from '../components/home/HomeBackdrop'
+import GreetingEffect from '../components/home/GreetingEffect'
 import { Link } from 'react-router-dom'
 import {
   ArrowDown,
   ArrowRight,
   CheckCircle,
+  Database,
   Heartbeat,
   ShieldCheck,
   UsersThree
@@ -17,6 +20,16 @@ import { careModules } from '../data/content'
 import useScrollReveal from '../hooks/useScrollReveal'
 import '../styles/home-longform.css'
 
+const welcomeLines = [
+  '你好呀，我是乳衡智枢小伙伴。在这里，我负责欢迎你，也陪你轻松逛逛。',
+  '收到你的招呼啦，回你一个闪亮亮的回应！',
+  '送你一份小小的关怀，记得接住哦。',
+  '不着急，按自己的节奏慢慢逛。',
+  '你一来，这里就多了一点好心情。',
+  '从初次关注到持续关怀，每一步都值得被认真对待。',
+  '又见面啦，我还在这个熟悉的位置。',
+  '这次送你一朵小花，愿今天有件让你开心的小事。'
+]
 const journeyMeta = [
   {
     index: '01',
@@ -64,9 +77,11 @@ function JourneyRow({
       }
     >
       <div className="journey-media">
-        {illustration ? (
+        {module.slug === 'screening' ? (
+          <img className="journey-screening-image" src="/assets/screening-consultation-approved.png" alt="患者填写面向自己的筛查问卷，医生在旁协助核对健康信息" />
+        ) : illustration ? (
           <div className={`journey-art journey-art--${module.slug}`}>
-            <img src={module.slug === 'diagnosis' ? '/journey-prism.png' : '/journey-pair.png'} alt={illustration} loading="lazy" />
+            <div className={"journey-approved-art " + (module.slug === "rehabilitation" ? "is-followup" : "is-diagnosis")} role="img" aria-label={module.slug === "rehabilitation" ? "随访日历、健康记录与康复护理" : "医生复核报告后安排观察随访或诊疗方案"} />
           </div>
         ) : (
           <CareArt slug={module.slug} caption={module.imageLabel} />
@@ -92,17 +107,66 @@ function JourneyRow({
 }
 
 export default function Home() {
+  const [ipOpen, setIpOpen] = useState(false)
+  const [welcomeIndex, setWelcomeIndex] = useState(0)
+  const [greetingSequence, setGreetingSequence] = useState(0)
+  const welcomeQueue = useRef<number[]>([])
+  const lastWelcome = useRef(-1)
+  const welcomeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (welcomeTimer.current) clearTimeout(welcomeTimer.current) }, [])
   const journeyHead = useScrollReveal<HTMLDivElement>()
   const anatomyReveal = useScrollReveal<HTMLDivElement>()
   const rolesReveal = useScrollReveal<HTMLDivElement>()
   const aboutReveal = useScrollReveal<HTMLDivElement>()
   return (
     <main id="main-content" className="home-longform" tabIndex={-1}>
+      <HomeBackdrop/>
       <section id="section-overview" className="home-act home-act-hero">
         <div className="home-hero-backdrop" aria-hidden="true" />
         <div className="home-hero-grid" aria-hidden="true" />
         <div className="home-hero-veil" aria-hidden="true" />
-        <HomeBackdrop/>
+        <button
+          type="button"
+          className={
+            'home-hero-ip' +
+            (ipOpen ? ' is-open' : '')
+          }
+          aria-label="和乳衡智枢小伙伴打招呼"
+          aria-expanded={ipOpen}
+          onClick={() => {
+            if (!welcomeQueue.current.length) {
+              const next = Array.from({ length: welcomeLines.length }, (_, i) => i)
+              // 首轮先介绍自己；每轮不重复，之后仍会再次自我介绍。
+              if (lastWelcome.current === -1) next.shift()
+              for (let i = next.length - 1; i > 0; i -= 1) {
+                const j = Math.floor(Math.random() * (i + 1))
+                ;[next[i], next[j]] = [next[j], next[i]]
+              }
+              if (lastWelcome.current === -1) next.unshift(0)
+              else if (next[0] === lastWelcome.current) [next[0], next[1]] = [next[1], next[0]]
+              welcomeQueue.current = next
+            }
+            const next = welcomeQueue.current.shift()!
+            lastWelcome.current = next
+            setWelcomeIndex(next)
+            setGreetingSequence(value => value + 1)
+            setIpOpen(true)
+            if (welcomeTimer.current) clearTimeout(welcomeTimer.current)
+            welcomeTimer.current = setTimeout(() => setIpOpen(false), 5000)
+          }}
+        >
+          {greetingSequence > 0 && <GreetingEffect key={greetingSequence} variant={welcomeIndex} />}
+          <span className="home-hero-ip-bubble" aria-live="polite">
+            {welcomeLines[welcomeIndex]}
+          </span>
+          <img
+            className="home-hero-ip-img"
+            src="/first-screen-ip.png"
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+        </button>
         <div className="home-hero-content">
           <p className="home-hero-eyebrow">
             AI-POWERED BREAST ONCOLOGY CARE PLATFORM
@@ -134,6 +198,8 @@ export default function Home() {
           <ArrowDown size={19} />
         </a>
       </section>
+
+      <div className="home-below">
 
       <section id="section-journey" className="home-act home-journey">
         <div className="home-shell">
@@ -263,9 +329,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="section-statement" className="home-act home-about">
+      <section id="section-statement" className="home-act home-about home-about--editorial">
         <div className="home-shell about-grid">
-          <div
+          <header
             ref={aboutReveal.ref}
             className={
               'about-copy reveal' +
@@ -277,72 +343,44 @@ export default function Home() {
             <p>
               由医学、影像与人工智能工程背景的专业团队研发的全周期智能辅助系统，围绕筛查、诊断、治疗与随访构建连续、可追溯的管理路径。
             </p>
-
+          </header>
+          <div className="about-surface">
             <div className="about-pillars">
               <article className="about-pillar">
-                <span className="about-pillar-icon">
-                  <Heartbeat size={21} weight="duotone" />
-                </span>
-                <div>
-                  <h3>科研与临床背景</h3>
-                  <p>
-                    以乳腺癌临床路径为设计依据，覆盖影像筛查、病理评估、多学科协作与术后随访等关键环节。
-                  </p>
-                </div>
+                <span className="about-pillar-icon"><Heartbeat size={26} weight="duotone" /></span>
+                <div><h3>科研与临床背景</h3><p>以乳腺癌临床路径为设计依据，覆盖影像筛查、病理评估、多学科协作与术后随访等关键环节。</p></div>
               </article>
               <article className="about-pillar">
-                <span className="about-pillar-icon">
-                  <ShieldCheck size={21} weight="duotone" />
-                </span>
-                <div>
-                  <h3>数据隐私与合规声明</h3>
-                  <p>
-                    演示环境仅使用公开数据集与虚构病例，不采集真实患者信息；AI
-                    输出均需医生复核，不构成临床诊断或治疗建议。
-                  </p>
-                </div>
+                <span className="about-pillar-icon"><ShieldCheck size={26} weight="duotone" /></span>
+                <div><h3>数据隐私与合规声明</h3><p>演示环境仅使用公开数据集与虚构病例，不采集真实患者信息；AI 输出均需医生复核，不构成临床诊断或治疗建议。</p></div>
               </article>
               <article className="about-pillar">
-                <span className="about-pillar-icon">
-                  <UsersThree size={21} weight="duotone" />
-                </span>
-                <div>
-                  <h3>专业团队研发</h3>
-                  <p>
-                    由医学、影像、产品与工程人员协作研发，前后端、AI
-                    交互与患者体验采用统一的设计与质量标准。
-                  </p>
-                </div>
+                <span className="about-pillar-icon"><UsersThree size={26} weight="duotone" /></span>
+                <div><h3>专业团队研发</h3><p>由医学、影像、产品与工程人员协作研发，前后端、AI 交互与患者体验采用统一的设计与质量标准。</p></div>
               </article>
             </div>
+            <aside className="about-profile">
+              <h3>全周期智能辅助系统</h3>
+              <p>以统一患者档案连接筛查、诊疗与康复，让医生、影像人员与患者在同一套可信信息上协作。</p>
+              <dl className="about-facts">
+                <div><dt>覆盖范围</dt><dd>筛查 · 诊断 · 治疗 · 随访</dd></div>
+                <div><dt>AI 使用原则</dt><dd>辅助提示 · 医生复核</dd></div>
+                <div><dt>数据范围</dt><dd>公开数据集与虚构病例</dd></div>
+              </dl>
+              <Link className="text-link" to="/platform">了解平台能力 <ArrowRight size={19} /></Link>
+            </aside>
+            <section className="about-support" aria-labelledby="dataset-support-title">
+              <span className="about-support-symbol" aria-hidden="true"><Database size={30} weight="duotone" /></span>
+              <div className="about-support-copy">
+                <h3 id="dataset-support-title">数据集支持与致谢</h3>
+                <p className="about-support-company">元码基因科技（北京）股份有限公司</p>
+                <p className="about-support-thanks">感谢贵公司为本项目提供数据集支持。</p>
+              </div>
+            </section>
           </div>
-
-          <aside className="about-profile">
-            <span className="role-eyebrow">PLATFORM POSITIONING</span>
-            <h3>全周期智能辅助系统</h3>
-            <p>
-              以统一患者档案连接筛查、诊疗与康复，让医生、影像人员与患者在同一套可信信息上协作。
-            </p>
-            <dl className="about-facts">
-              <div>
-                <dt>覆盖范围</dt>
-                <dd>筛查 · 诊断 · 治疗 · 随访</dd>
-              </div>
-              <div>
-                <dt>AI 使用原则</dt>
-                <dd>辅助提示 · 医生复核</dd>
-              </div>
-              <div>
-                <dt>数据范围</dt>
-                <dd>公开数据集与虚构病例</dd>
-              </div>
-            </dl>
-            <Link className="text-link" to="/platform">
-              了解平台能力 <ArrowRight size={17} />
-            </Link>
-          </aside>
         </div>
       </section>
+      </div>
     </main>
   )
 }

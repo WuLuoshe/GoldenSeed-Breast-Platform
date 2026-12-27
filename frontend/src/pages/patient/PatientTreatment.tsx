@@ -45,7 +45,7 @@ export default function PatientTreatment() {
       </section>
       <div className="plan-body">
         <section className="plan-records">
-          <h3><Heartbeat />医生记录与注意事项 <span>{records.length}</span></h3>
+          <h3><Heartbeat />医生记录 · 注意事项 <span>{records.length}</span></h3>
           {records.length ? records.map(eventCard) : (
             <div className="plan-empty"><ClipboardText weight="duotone" /><div>
               <strong>暂无治疗记录</strong>
@@ -53,7 +53,7 @@ export default function PatientTreatment() {
             </div></div>
           )}
           <details>
-            <summary><Stethoscope />查看医生复核摘要<CaretDown /></summary>
+            <summary><Stethoscope />查看医生意见<CaretDown /></summary>
             <p>{profile.clinical_summary || '医疗团队尚未登记诊疗意见。'}</p>
           </details>
         </section>

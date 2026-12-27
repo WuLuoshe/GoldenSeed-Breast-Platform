@@ -60,19 +60,30 @@ def transaction(action, *args):
 def preferences(actor, data=None):
     from .contracts import Preferences
 
+    key = (actor.role, str(actor.id))
+    if data is None:
+        if enabled():
+            try:
+                with store.connection(write=False) as db:
+                    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='communication_preferences'").fetchone():
+                        return Preferences()
+                    row = db.execute("SELECT settings FROM communication_preferences WHERE role=? AND owner=?", key).fetchone()
+                    return Preferences.model_validate_json(row[0]) if row else Preferences()
+            except FileNotFoundError:
+                return Preferences()
+            except DB_ERRORS:
+                pass
+        fail(503, "MEMORY_UNAVAILABLE", "Memory unavailable")
+
     def access(db):
         db.execute("""CREATE TABLE IF NOT EXISTS communication_preferences(
             role TEXT, owner TEXT, settings TEXT NOT NULL, PRIMARY KEY(role,owner))""")
-        key = (actor.role, str(actor.id))
-        if data is not None:
-            if data == Preferences():
-                db.execute("DELETE FROM communication_preferences WHERE role=? AND owner=?", key)
-            else:
-                db.execute("INSERT OR REPLACE INTO communication_preferences VALUES(?,?,?)",
-                           (*key, data.model_dump_json()))
-            return data
-        row = db.execute("SELECT settings FROM communication_preferences WHERE role=? AND owner=?", key).fetchone()
-        return Preferences.model_validate_json(row[0]) if row else Preferences()
+        if data == Preferences():
+            db.execute("DELETE FROM communication_preferences WHERE role=? AND owner=?", key)
+        else:
+            db.execute("INSERT OR REPLACE INTO communication_preferences VALUES(?,?,?)",
+                       (*key, data.model_dump_json()))
+        return data
 
     return transaction(access)
 

@@ -53,8 +53,10 @@ def connection(write=False, initialize=False):
     if write or initialize:
         path.parent.mkdir(parents=True, exist_ok=True)
     elif not path.is_file():
-        raise OSError("Memory unavailable")
-    with _lock, closing(sqlite3.connect(path, isolation_level=None)) as db:
+        raise FileNotFoundError("Memory unavailable")
+    readonly = not (write or initialize)
+    target = path.as_uri() + "?mode=ro" if readonly else path
+    with _lock, closing(sqlite3.connect(target, uri=readonly, isolation_level=None)) as db:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=5000")
         version = db.execute("PRAGMA user_version").fetchone()[0]

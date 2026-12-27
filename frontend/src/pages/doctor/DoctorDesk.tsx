@@ -149,7 +149,7 @@ function Schedule({ rows, metric }: Props) {
           const count = loads.get(key) ?? 0
           const hint = key + ' · ' + count + ' 项安排'
           return <button key={key} title={hint} aria-label={hint} aria-current={key===dayKey(new Date())?'date':undefined} aria-pressed={day===key}
-            data-load={Math.min(count,3)} onClick={()=>setDay(day===key?'':key)}>{i+1}{count>0 && <small>{count}项</small>}</button>
+            data-load={Math.min(count,3)} onClick={()=>setDay(day===key?'':key)}><span className="calendar-day-number">{i+1}</span>{count>0 && <small>{count}项</small>}</button>
         })}
       </div>
       <small><span className="rs-heat-key">{monthCount ? '本月共 '+monthCount+' 项' : '本月暂无安排'} <i/> 1 项 <i/> 2 项 <i/> 3 项及以上</span></small>

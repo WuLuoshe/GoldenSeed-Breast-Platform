@@ -36,12 +36,14 @@ function CreateForm({ busy, initialSource = 'note', onCreate, onBatch }: ViewPro
   const [files, setFiles] = useState<File[]>([])
   const upload = useRef<AbortController | null>(null)
   useEffect(() => () => upload.current?.abort(), [])
+  useEffect(() => { if (!busy) upload.current = null }, [busy])
   const file = files[0]
   const [scope, setScope] = useState<KbScope>('clinical_staff')
   const [rawTags, setTags] = useState('')
   const [confirmed, setConfirmed] = useState(false)
   const { tags, warning: tagWarning } = parseTags(rawTags)
-  const warning = tagWarning || (files.length === 1 ? fileError(file) : '')
+  const warning = tagWarning || files.map(fileError)
+    .map((error, i) => error && files[i].name + '：' + error).filter(Boolean).join('、')
   const valid = confirmed && !warning && (source === 'note' ? title.trim() && content.trim()
     : source === 'file' ? file : safeHttpUrl(content.trim()))
   return <form className="bc-copilot-kb-form" onChange={e => {
@@ -50,15 +52,17 @@ function CreateForm({ busy, initialSource = 'note', onCreate, onBatch }: ViewPro
     e.preventDefault()
     if (!valid || busy) return
     const base = { title: title.trim() || undefined, scope, tags, confirm_no_phi: true as const }
-    if (source === 'file' && onBatch) {
+    if (source === 'file') {
       const controller = new AbortController()
       upload.current = controller
-      onBatch(() => uploadKbFiles(files, base, controller.signal), scope)
+      if (onBatch) onBatch(() => uploadKbFiles(files, base, controller.signal), scope)
+      else onCreate?.(async () => addKbFile({
+        ...base, filename: file.name, content_base64: await fileBase64(file, controller.signal)
+      }, controller.signal))
       return
     }
     onCreate?.(async () => {
       if (source === 'url') return addKbUrl({ ...base, url: content.trim() })
-      if (source === 'file' && file) return addKbFile({ ...base, filename: file.name, content_base64: await fileBase64(file) })
       return addKbNote({ ...base, title: title.trim(), content })
     })
   }}>
@@ -89,6 +93,7 @@ function CreateForm({ busy, initialSource = 'note', onCreate, onBatch }: ViewPro
         onChange={e => setConfirmed(e.target.checked)}/>我确认内容不含患者姓名、住院号、联系方式等个人信息</label>
       <button disabled={!valid || busy}>添加文档</button>
     </fieldset>
+    {busy && upload.current && <button type="button" onClick={() => upload.current?.abort()}>取消上传</button>}
   </form>
 }
 

@@ -31,6 +31,7 @@ import {
   BREAST_SESSION,
   eventLabels,
   natureLabels,
+  readArticleFavorites,
   readBreastSession,
   stageLabels
 } from '../services/breastApi'
@@ -270,15 +271,7 @@ export default function BreastWorkflow() {
     mime: string
     content: string
   } | null>(null)
-  const [favorite, setFavorite] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem('breastcare.article-favorites') || '[]'
-      ) as string[]
-    } catch {
-      return []
-    }
-  })
+  const [favorite, setFavorite] = useState(readArticleFavorites)
   async function reload(id = selected) {
     const version = ++reloadVersion.current
     const list = await breastApi<BreastCase[]>('/workflow/patients')

@@ -2,7 +2,7 @@
 import re
 
 from . import router_model
-from .guardrails import CLINICAL, REFUSALS, compact, visible, risk_text
+from .guardrails import CLINICAL, REFUSALS, compact, visible, risk_text, unsafe_patient_kb
 from .contracts import ReasoningStep
 from .tools import PATHOLOGY, PROFILE, STAFF_ONLY
 
@@ -82,6 +82,12 @@ def self_verify(response, patient, probe=None):
             return False
         if _outside_patient_scope(response):
             return False
+        if response.mode == "kb" or any(c.source_type == "kb_chunk" for c in refs):
+            fields = [response.answer]
+            fields.extend(getattr(c, key, None) for c in refs for key in ("label", "locator", "excerpt"))
+            fields.extend(getattr(s, key, None) for s in response.sections for key in ("title", "body"))
+            if any(unsafe_patient_kb(value) for value in fields if value):
+                return False
         if PROFILE in response.tools:
             if not probe or not any(c.source_type == "patient_guidance" for c in refs):
                 return False

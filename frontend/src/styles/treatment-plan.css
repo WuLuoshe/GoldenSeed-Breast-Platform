@@ -11,7 +11,7 @@
 }
 .treatment-plan {
   display:grid; gap:18px; color:#163555; overflow-wrap:anywhere;
-  h3, summary, a { display:flex; align-items:center; gap:10px; font-weight:600 }
+  h3, summary, a { display:flex; align-items:center; gap:10px; font-weight:700 }
   h3 { font-size:18px; margin:0 }
   svg { flex:none }
   a, summary { cursor:pointer; transition:box-shadow .2s,background-color .2s; text-decoration:none }

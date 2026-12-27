@@ -1,6 +1,7 @@
 """Local demo enrolment and authenticated patient/staff workflow persistence."""
 import base64
 import hashlib
+from io import BytesIO
 import re
 import os
 import json
@@ -9,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid5
 from fastapi import APIRouter, Depends, Request, Response
+from PIL import Image
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import JSON, func, insert, select, type_coerce, update
 from .auth import Actor, issue_token, login, principal, rate_limit_login, roles, STAFF_PASSWORDS
@@ -344,7 +346,7 @@ class EventIn(Strict):
     title: Annotated[str, Field(min_length=1, max_length=120)]
     notes: Annotated[str, Field(max_length=2000)] = ''
     date: datetime | None = None
-    pain: Annotated[int, Field(ge=0, le=10)] | None = None
+    pain: Annotated[int, Field(strict=True, ge=0, le=10)] | None = None
     related_id: UUID | None = None
     filename: Annotated[str, Field(max_length=120)] = ''
     mime: Literal['image/png', 'image/jpeg', 'application/pdf'] | None = None
@@ -356,6 +358,39 @@ class EventIn(Strict):
         if value is not None:
             utc_date(value)
         return value
+
+
+MAX_ATTACHMENT_PIXELS = 16_000_000
+
+
+def valid_attachment(binary: bytes, mime: str | None) -> bool:
+    if mime == "application/pdf":
+        # Check the final cross-reference offset, including PDF 1.5+ xref streams.
+        if not re.match(rb"%PDF-(?:1\.[0-7]|2\.0)[\r\n]", binary):
+            return False
+        end = re.search(rb"startxref\s+([0-9]{1,10})\s+%%EOF\s*\Z", binary)
+        if not end or not re.search(rb"\b\d{1,10}\s+\d{1,5}\s+obj\b", binary) or b"endobj" not in binary:
+            return False
+        xref = binary[int(end[1]):end.start()]
+        if xref.startswith(b"xref"):
+            return bool(re.match(rb"xref\s+\d+\s+\d+\s+\d{10}\s+\d{5}\s+[fn]\b", xref)
+                        and re.search(rb"\btrailer\s*<<", xref) and b">>" in xref)
+        return bool(re.match(rb"\d+\s+\d+\s+obj\s*<<", xref)
+                    and re.search(rb"/Type\s*/XRef\b", xref) and b"endstream" in xref)
+
+    fmt = {"image/png": "PNG", "image/jpeg": "JPEG"}.get(mime)
+    if not fmt or (fmt == "PNG" and not binary.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82")):
+        return False
+    try:
+        with Image.open(BytesIO(binary), formats=[fmt]) as image:
+            if image.width * image.height > MAX_ATTACHMENT_PIXELS or getattr(image, "is_animated", False):
+                return False
+            image.verify()
+        with Image.open(BytesIO(binary), formats=[fmt]) as image:
+            image.load()
+        return True
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return False
 
 
 @router.post('/workflow/patients/{pid}/events', status_code=201, response_model=EventOut,
@@ -377,8 +412,7 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
             binary = base64.b64decode(data.content, validate=True)
         except ValueError:
             fail(422, 'INVALID_IMAGE', 'Invalid file encoding')
-        valid = (data.mime == 'image/png' and binary.startswith(b'\x89PNG\r\n\x1a\n')) or (data.mime == 'image/jpeg' and binary.startswith(b'\xff\xd8\xff')) or (data.mime == 'application/pdf' and binary.startswith(b'%PDF-'))
-        if not valid or len(binary) > 512 * 1024:
+        if len(binary) > 512 * 1024 or not valid_attachment(binary, data.mime):
             fail(422, 'INVALID_IMAGE', 'File must be a matching PNG, JPEG or PDF, up to 512 KB')
     async with engine.begin() as conn:
         await reserve_sqlite_write(conn)
@@ -488,6 +522,8 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
                 if previous:
                     fail(409, "NOT_READY", "Task already checked in")
                 profile = await one(conn, breast_clinical_profile, breast_clinical_profile.c.patient_id == str(pid))
+                if not profile or active.lesion_nature != profile.lesion_nature:
+                    fail(409, "NOT_READY", "Follow-up plan no longer matches the clinical profile")
                 await schedule_next(conn, related, profile)
             await conn.execute(insert(workflow_event).values(**item))
         if data.kind == 'task_complete' and related and related.detail.get('related_id'):

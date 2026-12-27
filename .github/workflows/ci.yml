@@ -58,8 +58,8 @@ jobs:
           POSTGRES_OWNER_PASSWORD: ci-owner-password
           POSTGRES_APP_PASSWORD: ci-app-password
           MINIO_ROOT_PASSWORD: ci-minio-password
-          SCREENER_PASSWORD: ci-screener-password
-          SCREENER2_PASSWORD: ci-screener2-password
-          CLINICIAN_PASSWORD: ci-clinician-password
-          ADMIN_PASSWORD: ci-admin-password
+          SCREENER_PASSWORD: ci-screener-password-placeholder-01
+          SCREENER2_PASSWORD: ci-screener2-password-placeholder-02
+          CLINICIAN_PASSWORD: ci-clinician-password-placeholder-03
+          ADMIN_PASSWORD: ci-admin-password-placeholder-04
         run: docker compose -f compose.yaml config -q

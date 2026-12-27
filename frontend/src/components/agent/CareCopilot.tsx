@@ -40,30 +40,55 @@ type Rating = 'pending' | 'sent' | 'failed'
 export type PanelTab = 'chat' | 'kb' | 'memory'
 
 // 悬浮入口拖动：window 级 pointer 监听 + 视口夹取；位移不超过阈值时仍视为点击
-function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
+function launcherSize(element: HTMLButtonElement | null) {
+  const size = window.innerWidth <= 700 ? 68 : 86
+  return { width: element?.offsetWidth || size, height: element?.offsetHeight || size }
+}
+
+export function restoreLauncher(anchor: { x: number; y: number }, element: HTMLButtonElement | null) {
+  const { width, height } = launcherSize(element)
+  return clampLauncher(anchor.x * Math.max(1, window.innerWidth - width),
+    anchor.y * Math.max(1, window.innerHeight - height), width, height,
+    window.innerWidth, window.innerHeight, launcherMargin)
+}
+
+function useLauncherDrag(hidden: boolean, external?: Ref<HTMLButtonElement>) {
   const node = useRef<HTMLButtonElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
+  const preferredPosition = useRef<{ x: number; y: number } | null>(null)
   const skipUntil = useRef(0)
   const initialised = useRef(false)
   const [pos, setPos] = useState<{ left: number; top: number }>()
   const [moving, setMoving] = useState(false)
 
   function clamp(left: number, top: number) {
-    const element = node.current
-    return clampLauncher(left, top, element?.offsetWidth || 68, element?.offsetHeight || 68,
+    const { width, height } = launcherSize(node.current)
+    return clampLauncher(left, top, width, height,
       window.innerWidth, window.innerHeight, launcherMargin)
+  }
+
+  function remember(left: number, top: number) {
+    const { width, height } = launcherSize(node.current)
+    preferredPosition.current = {
+      x: left / Math.max(1, window.innerWidth - width),
+      y: top / Math.max(1, window.innerHeight - height)
+    }
   }
 
   useEffect(() => {
     function onResize() {
-      setPos(current => current ? clamp(current.left, current.top) : current)
+      const anchor = preferredPosition.current
+      if (!anchor) return
+      const next = restoreLauncher(anchor, node.current)
+      remember(next.left, next.top)
+      setPos(next)
     }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
   useEffect(() => {
-    if (!moving) return
+    if (hidden || !moving) return
     function move(event: PointerEvent) {
       const current = drag.current
       if (!current || current.id !== event.pointerId) return
@@ -71,42 +96,67 @@ function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
       const dy = event.clientY - current.y
       if (!current.moved && !isDrag(dx, dy)) return
       current.moved = true
-      setPos(clamp(current.left + dx, current.top + dy))
+      const next = clamp(current.left + dx, current.top + dy)
+      remember(next.left, next.top)
+      setPos(next)
     }
-    function stop(event: PointerEvent) {
+    const element = node.current
+    function stop(event: Event) {
       const current = drag.current
-      if (current && current.id !== event.pointerId) return
+      if (!current || ('pointerId' in event && current.id !== event.pointerId)) return
+      if (element?.hasPointerCapture?.(current.id)) element.releasePointerCapture(current.id)
       drag.current = null
       setMoving(false)
       if (current?.moved) skipUntil.current = Date.now() + 400
     }
+    element?.addEventListener('lostpointercapture', stop)
+    window.addEventListener('blur', stop)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', stop)
     window.addEventListener('pointercancel', stop)
     return () => {
+      element?.removeEventListener('lostpointercapture', stop)
+      window.removeEventListener('blur', stop)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', stop)
       window.removeEventListener('pointercancel', stop)
+      drag.current = null
+      setMoving(false)
     }
-  }, [moving])
+  }, [moving, hidden])
+
+  useLayoutEffect(() => {
+    if (hidden || !node.current || !preferredPosition.current) return
+    const next = restoreLauncher(preferredPosition.current, node.current)
+    remember(next.left, next.top)
+    setPos(next)
+  }, [hidden])
 
   function attach(next: HTMLButtonElement | null) {
     node.current = next
     if (typeof external === 'function') external(next)
     else if (external) (external as { current: HTMLButtonElement | null }).current = next
+  }
+
+  useLayoutEffect(() => {
+    const next = node.current
     // 首次挂载把 right/bottom 换算成 left/top，后续只维护 left/top
     if (next && !initialised.current) {
       const rect = next.getBoundingClientRect()
-      if (rect.width) {
+      if (rect.width && rect.height) {
         initialised.current = true
+        remember(rect.left, rect.top)
         setPos({ left: rect.left, top: rect.top })
       }
     }
-  }
+  })
 
   function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
     if (event.button !== 0) return
-    const rect = event.currentTarget.getBoundingClientRect()
+    if (drag.current) return
+    const element = event.currentTarget
+    try { element.setPointerCapture(event.pointerId) } catch { /* window 监听仍可处理 */ }
+    const rect = element.getBoundingClientRect()
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left: rect.left, top: rect.top, moved: false }
     setPos({ left: rect.left, top: rect.top })
     setMoving(true)
@@ -122,7 +172,7 @@ function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
 
   return {
     attach, pos, moving,
-    reset: () => { drag.current = null; setMoving(false); setPos(undefined) },
+    reset: () => { drag.current = null; preferredPosition.current = null; initialised.current = false; setMoving(false); setPos(undefined) },
     onPointerDown, onClick
   }
 }
@@ -166,7 +216,7 @@ function usePanelBox(enabled: boolean) {
   }, [])
 
   useEffect(() => {
-    if (!mode) return
+    if (!enabled || !mode) return
     function move(event: PointerEvent) {
       const current = start.current
       if (!current || current.id !== event.pointerId) return
@@ -180,9 +230,11 @@ function usePanelBox(enabled: boolean) {
       }
       setBox(resizePanelBox(current.box, current.dir ?? 'se', dx, dy, window.innerWidth, window.innerHeight))
     }
-    function stop(event: PointerEvent) {
+    const element = node.current
+    function stop(event: Event) {
       const current = start.current
-      if (current && current.id !== event.pointerId) return
+      if (!current || ('pointerId' in event && current.id !== event.pointerId)) return
+      if (element?.hasPointerCapture?.(current.id)) element.releasePointerCapture(current.id)
       start.current = null
       setMode(null)
       setBox(value => {
@@ -192,15 +244,21 @@ function usePanelBox(enabled: boolean) {
         return value
       })
     }
+    element?.addEventListener('lostpointercapture', stop)
+    window.addEventListener('blur', stop)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', stop)
     window.addEventListener('pointercancel', stop)
     return () => {
+      element?.removeEventListener('lostpointercapture', stop)
+      window.removeEventListener('blur', stop)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', stop)
       window.removeEventListener('pointercancel', stop)
+      start.current = null
+      setMode(null)
     }
-  }, [mode])
+  }, [mode, enabled])
 
   function attach(next: HTMLElement | null) {
     node.current = next
@@ -212,6 +270,8 @@ function usePanelBox(enabled: boolean) {
     if (target.closest('button, a, input, textarea, select, label, [role="tab"]')) return
     const element = node.current
     if (!element) return
+    if (start.current) return
+    try { element.setPointerCapture(event.pointerId) } catch { /* window 监听仍可处理 */ }
     const rect = element.getBoundingClientRect()
     start.current = { id: event.pointerId, x: event.clientX, y: event.clientY,
       box: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } }
@@ -225,6 +285,8 @@ function usePanelBox(enabled: boolean) {
     event.stopPropagation()
     const element = node.current
     if (!element) return
+    if (start.current) return
+    try { element.setPointerCapture(event.pointerId) } catch { /* window 监听仍可处理 */ }
     const rect = element.getBoundingClientRect()
     start.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dir,
       box: { left: rect.left, top: rect.top, width: rect.width, height: rect.height } }
@@ -389,8 +451,8 @@ function Answer({ response: r, view, rating, rate }: {
 export function CareCopilotView(v: ViewProps) {
   const [view, setView] = useState<PanelTab>(v.tab ?? 'chat')
   const [ratings, setRatings] = useState<Record<string, Rating>>({})
-  const drag = useLauncherDrag(v.launcher)
-  const panelBox = usePanelBox(v.open && !v.mobile)
+  const drag = useLauncherDrag(!!v.hidden, v.launcher)
+  const panelBox = usePanelBox(!v.hidden && v.open && !v.mobile)
   useEffect(() => { if (v.tab) setView(v.tab) }, [v.tab, v.tabSeq])
   useEffect(() => { if (v.resetSeq) { drag.reset(); panelBox.reset() } }, [v.resetSeq])
   const label = workspaceLabel(v.role, v.workspaceTab)
@@ -423,7 +485,7 @@ export function CareCopilotView(v: ViewProps) {
       onPointerDown={drag.onPointerDown}
       onContextMenu={event => { event.preventDefault(); v.onMenu?.(event.clientX, event.clientY) }}
       onClick={event => drag.onClick(event, v.onToggle)}><IpMark size={68} className="bc-copilot-ip-launcher" alt="乳护智伴"/></button>}
-    {v.open && <>
+    {!v.hidden && v.open && <>
       {v.mobile && <div className="bc-copilot-backdrop" onClick={v.onToggle}/>}
       <aside id="bc-copilot" className="bc-copilot-panel" role="dialog" ref={panelBox.attach}
         aria-label="乳护智伴证据助手" aria-modal={v.mobile}
@@ -541,7 +603,14 @@ function ScopedCopilot(scope: Scope) {
   const [tab, setTab] = useState<{ value: PanelTab; seq: number }>({ value: 'chat', seq: 0 })
   const [resetSeq, setResetSeq] = useState(0)
 
-  useEffect(() => onCopilotVisibilityChange(() => setHidden(isCopilotHidden())), [])
+  useEffect(() => onCopilotVisibilityChange(() => {
+    const next = isCopilotHidden()
+    setHidden(next)
+    if (next) {
+      setOpen(false)
+      setMenu(undefined)
+    }
+  }), [])
 
   function openTab(value: PanelTab) {
     setTab(previous => ({ value, seq: previous.seq + 1 }))
@@ -559,7 +628,7 @@ function ScopedCopilot(scope: Scope) {
     { label: '知识库', onSelect: () => openTab('kb') },
     { label: '个性偏好', onSelect: () => openTab('memory') },
     'divider',
-    { label: '恢复默认位置', onSelect: () => setResetSeq(n => n + 1) },
+    { label: '恢复默认位置', onSelect: () => { setResetSeq(n => n + 1); launcher.current?.focus() } },
     { label: '隐藏悬浮图标', hint: '设置可恢复', onSelect: () => setCopilotHidden(true) },
     'divider',
     { label: '助手设置', hint: '个人设置', onSelect: () => navigate(roleBase(scope.role) + 'account') }
@@ -586,14 +655,19 @@ function ScopedCopilot(scope: Scope) {
   }
 
   useEffect(() => {
-    if (!open) return
     const media = window.matchMedia('(max-width: 700px)')
     const resize = () => setMobile(media.matches)
     resize()
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
     function keydown(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing) return
       handleEscape(e.key, dismiss)
-      if (!media.matches || e.key !== 'Tab') return
+      if (!mobile || e.key !== 'Tab') return
       const controls = close.current?.closest('aside')?.querySelectorAll<HTMLElement>(
         'button:enabled, textarea:enabled, input:enabled, select:enabled, summary, a[href]')
       const visible = controls && Array.from(controls).filter(el => el.getClientRects().length)
@@ -605,18 +679,17 @@ function ScopedCopilot(scope: Scope) {
       }
     }
     document.addEventListener('keydown', keydown)
-    media.addEventListener('change', resize)
-    return () => {
-      document.removeEventListener('keydown', keydown)
-      media.removeEventListener('change', resize)
-    }
-  }, [open])
+    return () => document.removeEventListener('keydown', keydown)
+  }, [open, mobile])
 
+  const prevOpen = useRef(false)
   useEffect(() => {
-    if (!open) return
+    const opening = open && !prevOpen.current
+    prevOpen.current = open
+    if (!opening) return
     if (!input.current || input.current.disabled) close.current?.focus()
     else input.current?.focus()
-  }, [open, busy])
+  }, [open])
 
   useEffect(() => {
     if (messages.current) messages.current.scrollTop = messages.current.scrollHeight
@@ -727,6 +800,6 @@ function ScopedCopilot(scope: Scope) {
       setOpen(true)
     }}
     onNavigate={path => { navigate(path); if (mobile) dismiss() }}/>
-    {menu && <CopilotMenu x={menu.x} y={menu.y} entries={menuEntries} onClose={() => setMenu(undefined)}/>}
+    {menu && <CopilotMenu x={menu.x} y={menu.y} entries={menuEntries} onEscape={() => launcher.current?.focus()} onClose={() => setMenu(undefined)}/>}
   </>
 }

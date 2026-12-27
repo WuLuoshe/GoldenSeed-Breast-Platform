@@ -23,6 +23,12 @@ const response: AgentResponse = {
   navigation: [{ tab: 'followup', label: '查看随访计划' }],
   guardrail: { decision: 'pass', redactions: [], manual_review_required: false }, disclaimer: '', generated_at: ''
 }
+it('hiding the launcher also hides an open drawer', () => {
+  const html = render({ open: true, hidden: true })
+  expect(html).not.toContain('role="dialog"')
+  expect(html).not.toContain('bc-copilot-launcher')
+})
+
 it('links launcher and drawer', () => {
   const html = render({ open: false })
   expect(html).toContain('aria-expanded="false"')

@@ -66,12 +66,16 @@ def test_0010_preflight(monkeypatch):
 
 
 def test_attachment_projection_and_download(system, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
     from app import breast_workflow as workflow
     client, actors = system
     pid = _make_patient(client, actors)
     headers = actors["clinician"]
     url = f"/v1/workflow/patients/{pid}"
-    binary = b"%PDF-abcde"
+    buf = BytesIO()
+    Image.new("RGB", (16, 16)).save(buf, "PDF")
+    binary = buf.getvalue()
     body = dict(kind="document", title="report", filename="private.pdf", mime="application/pdf",
                 content=base64.b64encode(binary).decode())
     event = client.post(url + "/events", headers=headers, json=body).json()

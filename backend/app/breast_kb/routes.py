@@ -13,8 +13,8 @@ staff = roles("clinician", "admin", "screener")
 
 
 @router.get("/documents", response_model_exclude_unset=True)
-async def documents(scope: C.KbScope | None = None, q: str | None = None,
-                    tag: str | None = None, source_type: C.KbSourceType | None = None,
+async def documents(scope: C.KbScope | None = None, q: str | None = Query(None, max_length=200),
+                    tag: str | None = Query(None, max_length=24), source_type: C.KbSourceType | None = None,
                     limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0, le=10000),
                     actor=Depends(principal)) -> C.KbDocumentListOut:
     return await asyncio.to_thread(service.listing, actor, scope, q, limit, offset, tag, source_type)

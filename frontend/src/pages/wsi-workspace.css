@@ -42,7 +42,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-weight: 600;
+  font-weight:700;
 }
 
 .wsi-page button, .wsi-library select {

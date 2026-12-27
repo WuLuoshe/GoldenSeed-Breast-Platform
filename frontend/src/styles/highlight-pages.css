@@ -606,8 +606,11 @@
 .bw-app .ocr-toast {
   position: fixed;
   z-index: 100;
-  right: var(--space-lg);
-  bottom: var(--space-lg);
+  top: 76px;
+  left: 50%;
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: var(--space-md);
@@ -634,8 +637,8 @@
   font-size: 12px;
 }
 @keyframes ocr-toast-enter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 /* 医生工作台首页 */
@@ -920,9 +923,11 @@
     align-items: flex-start;
   }
   .bw-app .ocr-toast {
-    right: var(--space-md);
-    bottom: var(--space-md);
-    left: var(--space-md);
+    top: 68px;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    max-width: calc(100vw - 24px);
   }
   .bw-app .doctor-greeting,
   .bw-app .doctor-snapshot-heading {

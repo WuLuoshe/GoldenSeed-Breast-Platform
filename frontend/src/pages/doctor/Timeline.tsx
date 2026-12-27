@@ -11,7 +11,7 @@ import { useWorkflow } from '../../layouts/PatientLayout'
 const kinds = { ...eventLabels, encounter: '检查登记', followup_plan: '随访安排' }
 
 export default function Timeline() {
-  const { clinician, patientRole, kindFilter, setKindFilter, query, setQuery, filteredEvents, eventCard, data } = useWorkflow()
+  const { session, clinician, patientRole, kindFilter, setKindFilter, query, setQuery, filteredEvents, eventCard, data } = useWorkflow()
   const {state}=useLocation()
   useEffect(()=>{
     if (!state?.continuousScroll && state?.recordKind && Object.hasOwn(kinds,state.recordKind)) {
@@ -40,7 +40,7 @@ export default function Timeline() {
     ...filteredEvents.filter(accepts).map(event => ({ key: event.id, date: event.created_at, content: eventCard(event) })),
     ...matchingArchive.filter(accepts).map(({ key, date, title, info, location, Icon }) => ({
       key, date, content: (
-        <article className="bw-event care-event">
+        <article className="bw-event care-event" data-event-kind="encounter">
           <Icon className="care-event-icon" aria-hidden="true" />
           <div className="pt-between"><h3>{title}</h3><span className="pt-tag">{info}</span></div>
           <time>{formatDate(date)}</time>
@@ -51,7 +51,7 @@ export default function Timeline() {
   ].sort((a,b) => Date.parse(b.date) - Date.parse(a.date))
   const day = (date: string) => new Date(date).toLocaleDateString('zh-CN')
   return (
-    <Panel title="诊疗时间线" icon={<ChartLineUp />} action={<span>共 {rows.length} 条</span>}>
+    <Panel title={patientRole ? "就医历程" : session.role === "screener" ? "处理记录" : "诊疗时间线"} icon={<ChartLineUp />} action={<span>共 {rows.length} 条</span>}>
       <div className="record-search">
         <select aria-label="记录类型" value={kindFilter} onChange={e => setKindFilter(e.target.value)}>
           <option value="all">全部类型</option>

@@ -148,7 +148,7 @@ export default function DoctorHub({ mode }: { mode: Mode }) {
       {[['待复评反馈', counts.feedback, Heartbeat, 'followup', 'pending_feedback'], ['待回复患者', counts.reply, ChatsCircle, 'messages', 'awaiting_reply'],
         ['诊断待明确', counts.pending, Stethoscope, 'screening', 'pending'], ['已上传资料的患者', counts.docs, FileText, 'patients', 'docs']].map(([label, count, Icon, target, preset]) => {
           const Symbol = Icon as typeof Heartbeat
-          return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}}><Symbol aria-hidden="true" /><span>{String(label)}</span><strong>{noData ? '—' : count as number}</strong></Link>
+          return <Link key={String(label)} to={'/doctor/' + target} state={{filter:preset}} className="kpi-card"><span className="kpi-head"><Symbol aria-hidden="true" /><span>{String(label)}</span></span><strong>{noData ? '—' : count as number}</strong></Link>
         })}
     </div>}
     {mode!=='notifications' && summary}

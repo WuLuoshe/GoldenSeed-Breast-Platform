@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import Field, StrictFloat, StringConstraints, field_serializer, field_validator
+from pydantic import Field, StrictFloat, StrictInt, StringConstraints
 
 from .breast_pcr_core.contracts import build_compare_block
 from .breast_pcr_core.report_compare import compare_reports
@@ -34,26 +34,16 @@ class BaselineFields(MeasurementInput):
     molecular_subtype: Short | None = None
     ct_stage: Short | None = None
     cn_stage: Short | None = None
-    grade: Short | Annotated[StrictFloat, Field(ge=1, le=3)] | None = None
+    grade: Annotated[Short, Field(pattern=r"(?i)^(?:[1-3]级?|G[1-3]|I{1,3}|[ⅠⅡⅢ])$")] | Annotated[
+        StrictInt, Field(ge=1, le=3)] | None = None
     neoadjuvant_regimen: Text | None = None
-
-    @field_validator("grade", mode="before")
-    @classmethod
-    def discrete_grade(cls, value):
-        # Preserve the numeric wire contract but compare only discrete integer grades.
-        if isinstance(value, float):
-            raise ValueError("Numeric grade must be an integer")
-        return value
-
-    @field_serializer("grade")
-    def serialize_grade(self, value):
-        return int(value) if isinstance(value, float) else value
 
 
 class PostFields(BaselineFields):
     ypT: Short | None = None
     ypN: Short | None = None
-    mp_grade: Short | Annotated[StrictFloat, Field(ge=1, le=5), measurement(5, 1)] | None = None
+    mp_grade: Annotated[Short, Field(pattern=r"(?i)^(?:[1-5]级?|(?:G|MP)[1-5]|I{1,3}|IV|V|[ⅠⅡⅢⅣⅤ])$")] | Annotated[
+        StrictInt, Field(ge=1, le=5)] | None = None
     rcb_grade: Short | None = None
     response_text: Text | None = None
 

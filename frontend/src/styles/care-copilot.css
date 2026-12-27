@@ -16,17 +16,17 @@
   position: fixed;
   bottom: calc(136px + env(safe-area-inset-bottom));
   right: 18px;
-  z-index: 9;
+  z-index: 45;
   min-height: 44px;
   border-radius: 24px;
   padding-inline: 16px;
   box-shadow: var(--shadow-md);
-  font-weight: 600;
+  font-weight:700;
 }
 .bc-copilot-launcher:hover, .bc-copilot-panel button:enabled:hover { background: var(--primary-light); }
 .bc-copilot-panel button:disabled { opacity: .6; cursor: default; }
 .bc-copilot-launcher:focus-visible, .bc-copilot-panel :focus-visible {
-  outline: 3px solid var(--primary);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 .bc-copilot-panel {
@@ -81,15 +81,25 @@
 }
 .bc-copilot-head {
   flex: none;
-  padding: 14px 14px 10px;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 10px 12px;
   color: #173956;
-  font-size: 17px;
+  font-size: 14px;
   cursor: move;
   touch-action: none;
   user-select: none;
   border-bottom: 1px solid var(--border);
 }
-.bc-copilot-head-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
+.bc-copilot-head b {
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.bc-copilot-head small { white-space: nowrap; flex-shrink: 0; margin-right: 0; }
+.bc-copilot-head-actions { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
 .bc-copilot-head-actions button { margin-left: 0; }
 .bc-copilot-context, .bc-copilot-compose footer { font-size: 12px; color: #50667a; }
 .bc-copilot-context { flex: none; padding: 10px 16px 12px; border-bottom: 1px solid var(--border); }
@@ -102,7 +112,7 @@
   padding: 2px 7px;
   margin-right: 4px;
 }
-.bc-copilot-panel small[data-llm=true] { color: white; background: #128674; }
+.bc-copilot-panel small[data-llm=true] { color: white; background: #0e7868; }
 .bc-copilot-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; background: rgb(244 249 255 / 62%); }
 .bc-copilot-question, .bc-copilot-answer {
   padding: 12px;
@@ -178,7 +188,7 @@
 }
 .bc-copilot-compose button, .bc-copilot-compose button:enabled:hover { background: var(--primary); color: white; }
 @media (max-width: 700px) {
-  .bc-copilot-backdrop { position: fixed; inset: 0; background: #17395655; z-index: 89; }
+  .bc-copilot-backdrop { position: fixed; inset: 0; background: #17395655; z-index: 85; }
   .bc-copilot-panel {
     inset: 0;
     width: 100%;
@@ -205,16 +215,18 @@
 .bc-copilot-panel > .bc-copilot-kb {
   flex: 1 1 auto;
   min-height: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 16px 12px;
 }
 .bc-copilot-tabs .bc-copilot-tab { flex: 1; border: 0; border-radius: 0; border-bottom: 2px solid var(--border); }
-.bc-copilot-tabs .bc-copilot-tab[aria-selected=true] { border-color: var(--primary); font-weight: 600; }
+.bc-copilot-tabs .bc-copilot-tab[aria-selected=true] { border-color: var(--primary); font-weight:700; }
 .bc-copilot-modes { background: var(--bg-page); padding: 3px; border-radius: 12px; }
 .bc-copilot-modes button { flex: 1; border: 0; background: var(--bg-page); padding-inline: 4px; }
 .bc-copilot-modes button:is([aria-pressed=true], [aria-selected=true]) {
-  background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--primary); font-weight: 600;
+  background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--primary); font-weight:700;
 }
 .bc-copilot-kb, .bc-copilot-kb-form fieldset, .bc-copilot-kb-item {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0;
@@ -233,7 +245,7 @@
 }
 .bc-copilot-kb input[type=search] { flex: 1; }
 .bc-kb-filters { display: flex; gap: 8px; }
-.bc-kb-filters select { flex: 1; }
+.bc-kb-filters select { flex: 1; min-height: 40px; height: 40px; }
 .bc-kb-insights { font-size: 13px; color: #50667a; }
 .bc-copilot-kb button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .bc-copilot-kb button[aria-pressed=true] { background: var(--primary-light); border-color: var(--primary); }
@@ -247,6 +259,7 @@
   .bc-copilot-kb :is(input:not([type=checkbox]), select, textarea), .bc-copilot-kb-cite a {
     min-height: 44px; font-size: 16px;
   }
+  .bc-kb-filters select { min-height: 44px; height: 44px; }
   .bc-copilot-kb label { display: block; min-height: 44px; }
   .bc-copilot-kb summary { line-height: 44px; }
 }
@@ -268,29 +281,30 @@
 .bc-copilot-launcher {
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  width: 68px;
-  height: 68px;
-  min-width: 68px;
-  min-height: 68px;
+  width: 86px;
+  height: 86px;
+  min-width: 86px;
+  min-height: 86px;
   gap: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   box-shadow: none;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  z-index: 60;
+  z-index: 45;
 }
 .bc-copilot-launcher[data-dragging='true'] { cursor: grabbing; transition: none; }
+.bc-copilot-launcher * { cursor:inherit; }
 .bc-copilot-launcher:hover, .bc-copilot-launcher:focus-visible { background: transparent; box-shadow: none; }
-.bc-copilot-launcher:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+.bc-copilot-launcher:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .bc-copilot-launcher .bc-copilot-ip,
 .bc-copilot-launcher .bc-copilot-ip-fallback {
-  width: 68px; height: 68px;
+  width: 86px; height: 86px;
   animation: bc-copilot-breathe 5s ease-in-out infinite;
   filter: drop-shadow(0 2px 6px rgba(9, 86, 170, .18));
   transition: transform .2s ease, filter .2s ease;
@@ -312,21 +326,21 @@
 }
 @media (max-width: 700px) {
   .bc-copilot-launcher {
-    right: 16px;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    width: 58px;
-    height: 58px;
-    min-width: 58px;
-    min-height: 58px;
+    right: 14px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: 68px;
+    height: 68px;
+    min-width: 68px;
+    min-height: 68px;
   }
   .bc-copilot-launcher .bc-copilot-ip,
-  .bc-copilot-launcher .bc-copilot-ip-fallback { width: 58px; height: 58px; }
+  .bc-copilot-launcher .bc-copilot-ip-fallback { width: 68px; height: 68px; }
 }
 
 /* 右键菜单：分组浮层，主文案单行、提示可省略，自动避让视口边缘 */
 .bc-copilot-menu {
   position: fixed;
-  z-index: 120;
+  z-index: 130;
   min-width: 240px;
   max-width: min(280px, calc(100vw - 16px));
   max-height: calc(100vh - 16px);
@@ -334,12 +348,12 @@
   padding: 8px;
   display: grid;
   gap: 2px;
-  background: rgb(23 40 62 / 96%);
-  color: #e8f1fb;
-  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 97%);
+  color: #17314f;
+  border: 1px solid #d7e4f2;
   border-radius: 12px;
-  box-shadow: 0 18px 40px -18px rgb(9 24 43 / 70%);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 40px -16px rgb(15 40 70 / 24%);
+  backdrop-filter: blur(12px);
   font-size: 14px;
 }
 .bc-copilot-menu button {
@@ -350,7 +364,7 @@
   width: 100%;
   min-height: 40px;
   padding: 10px 12px;
-  color: inherit;
+  color: #17314f;
   background: transparent;
   border: 0;
   border-radius: 8px;
@@ -360,16 +374,24 @@
   cursor: pointer;
   overflow: hidden;
 }
-.bc-copilot-menu button:hover,
-.bc-copilot-menu button:focus-visible { background: rgb(255 255 255 / 12%); outline: none; }
+.bc-copilot-menu button:hover { background: #eef5fc; color: #0956aa; }
+.bc-copilot-menu button:focus-visible {
+  background: #e8f2fd;
+  color: #0956aa;
+  outline: 2px solid #165dd8;
+  outline-offset: -2px;
+}
 .bc-copilot-menu-label {
+  color: #17314f;
+  font-weight: 500;
   font-size: 14px;
   white-space: nowrap;
   flex-shrink: 0;
 }
 .bc-copilot-menu-hint {
+  color: #5b738d;
+  opacity: 1;
   font-size: 12px;
-  opacity: .65;
   white-space: nowrap;
   flex-shrink: 1;
   min-width: 0;
@@ -381,7 +403,7 @@
   height: 1px;
   width: 100%;
   margin: 6px 0;
-  background: rgb(255 255 255 / 12%);
+  background: #e3edf6;
 }
 
 /* 个人设置中的显示开关 */
@@ -433,3 +455,19 @@
     animation: none !important; transition: none !important;
   }
 }
+/* Comfortable companion panel reading sizes. */
+.bc-copilot-panel { font-size:16px; line-height:1.7 }
+.bc-copilot-panel .bc-copilot-context,
+.bc-copilot-panel .bc-copilot-compose footer,
+.bc-copilot-panel .bc-copilot-links,
+.bc-copilot-panel .bc-copilot-reasoning,
+.bc-copilot-panel .bc-copilot-kb footer,
+.bc-copilot-panel .bc-feedback { font-size:14px; line-height:1.65 }
+.bc-copilot-panel .bc-copilot-compose textarea { font-size:16px; line-height:1.65 }
+.bc-copilot-panel .bc-copilot-compose button { font-size:16px }
+.bc-copilot-panel header strong { font-size:18px }
+/* Single-line panel header chrome, including narrow 320–390px viewports. */
+.bc-copilot-head, .bc-copilot-tabs, .bc-copilot-modes, .bc-copilot-head-actions, .bc-feedback { font-size: 14px; }
+
+.bc-copilot-menu button:hover .bc-copilot-menu-label,
+.bc-copilot-menu button:focus-visible .bc-copilot-menu-label { color: #0956aa; }

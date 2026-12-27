@@ -468,11 +468,28 @@ async def export_patient(pid: UUID, actor: Admin, response: Response):
 
 @app.post(API+"/followups/{fid}/complete",tags=["followups"],response_model=C.FollowupOut)
 async def followup_complete(fid:UUID,actor:Review):
+    from .breast_workflow import INTERVALS
+    from .schema_v8 import breast_clinical_profile as profile
+    from .schema_v9 import workflow_event
+    from .schema_v10 import followup_plan as breast_plan
+
     async with engine.begin() as conn:
-        row = await one(conn,followup_plan,followup_plan.c.id==str(fid))
+        row = await one(conn, breast_plan, breast_plan.c.id == str(fid))
         if not row:
             fail(404,"NOT_FOUND","Follow-up plan not found")
         await owned_patient(conn, actor, row.patient_id)
+        event = (await conn.execute(select(
+            workflow_event.c.detail["frequency"].as_string().label("frequency"),
+            profile.c.lesion_nature.label("current_nature"),
+        ).outerjoin(profile, profile.c.patient_id == workflow_event.c.patient_id).where(
+            workflow_event.c.id == str(fid), workflow_event.c.patient_id == row.patient_id,
+            workflow_event.c.kind == "followup_plan",
+        ))).mappings().first()
+        if event and row.status == "planned":
+            if event.current_nature != row.lesion_nature:
+                fail(409, "NOT_READY", "Follow-up plan no longer matches the clinical profile")
+            if INTERVALS.get(event.frequency) is not None:
+                fail(409, "NOT_READY", "Submit workflow feedback and review it to complete recurring plans")
         changed = (await conn.execute(update(followup_plan).where(followup_plan.c.id==str(fid),followup_plan.c.status=="planned")
             .values(status="completed",completed_at=now()).returning(followup_plan))).mappings().first()
         if changed:

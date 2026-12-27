@@ -35,7 +35,22 @@ export default function FollowupCheckin() {
 function PatientCheckin({ patientId }: { patientId: string }) {
   const { data, loading, error, reload } = usePatientRecord(patientId)
   const [planFilter,setPlanFilter]=useState('')
-  const [draft, setDraft] = useState({ taskId: '', symptoms: '' })
+  const draftKey = 'breastcare.followup.draft.' + patientId
+  const [draft, setDraft] = useState(() => {
+    try {
+      const value = patientId && JSON.parse(sessionStorage.getItem(draftKey) || 'null')
+      if (typeof value?.taskId === 'string' && typeof value.symptoms === 'string')
+        return { taskId: String(value.taskId), symptoms: String(value.symptoms).slice(0, 2000) }
+    } catch { /* 存储不可用或草稿损坏 */ }
+    return { taskId: '', symptoms: '' }
+  })
+  useEffect(() => {
+    if (!patientId) return
+    try {
+      if (draft.taskId || draft.symptoms) sessionStorage.setItem(draftKey, JSON.stringify(draft))
+      else sessionStorage.removeItem(draftKey)
+    } catch { /* 保留内存中的输入 */ }
+  }, [draft, draftKey, patientId])
   const { taskId: selectedTask, symptoms } = draft
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
@@ -104,7 +119,7 @@ function PatientCheckin({ patientId }: { patientId: string }) {
   )
   const taskUnavailable = !!selectedTask && !open.some(task => task.id === selectedTask)
 
-  async function save(taskId: string, notes: string) {
+  async function save(taskId: string, notes: string, submittingDraft = false) {
     if (saving.current || loading) return false
     saving.current = true
     setNotice('')
@@ -121,6 +136,12 @@ function PatientCheckin({ patientId }: { patientId: string }) {
         ...(task ? { related_id: task.id } : {})
       })
       pending.current = null
+      if (submittingDraft) {
+        try {
+          if (sessionStorage.getItem(draftKey) === JSON.stringify(draft)) sessionStorage.removeItem(draftKey)
+        } catch { /* 存储不可用 */ }
+        setDraft({ taskId: '', symptoms: '' })
+      }
       if (await reload()) setNotice('反馈已保存到统一档案')
       else setSyncPending(true)
       return true
@@ -140,7 +161,7 @@ function PatientCheckin({ patientId }: { patientId: string }) {
       return
     }
     if (taskUnavailable) return
-    if (await save(selectedTask, symptoms.trim())) setDraft({ taskId: '', symptoms: '' })
+    await save(selectedTask, symptoms.trim().slice(0, 2000), true)
   }
 
   return (

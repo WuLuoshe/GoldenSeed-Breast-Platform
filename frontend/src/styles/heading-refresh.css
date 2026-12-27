@@ -1,0 +1,40 @@
+/* Shared light pastel header decoration, keeping foreground text live. */
+.bw-app.pt-app--clinical .continuous-heading,
+.bw-app.pt-app--patient .continuous-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(110deg, #edf5ff, #e2f5f2);
+  border-color: #d3e4ef;
+  box-shadow: 0 7px 20px #416fa51a;
+}
+.bw-app.pt-app--clinical .continuous-heading::before,
+.bw-app.pt-app--patient .continuous-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 84% 60%, #a9efff38, transparent 32%), radial-gradient(ellipse at 44% 100%, #bcecff1c, transparent 40%);
+}
+.bw-app.pt-app--clinical .continuous-heading h2,
+.bw-app.pt-app--patient .continuous-heading h2 { color: #294b71 }
+.bw-app.pt-app--clinical .continuous-heading .staff-art,
+.bw-app.pt-app--patient .continuous-heading .staff-art {
+  --heading-art-ink: #294b71;
+  --staff-ink: #2867b5;
+  --staff-secondary: #0d7a64;
+  opacity: 1;
+  filter: drop-shadow(0 4px 6px #285c9b20);
+}
+.bw-app.pt-app--clinical .continuous-heading .staff-art > g > g { --staff-ink: #2867b5 }
+.bw-app .continuous-heading > .heading-light {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; overflow: visible;
+}
+.bw-app.pt-app--patient .continuous-heading > span {
+  display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0 8px;
+  box-sizing: border-box; border-radius: 13px; background: #ffffff; color: #294b71; font-weight: 700;
+}
+@media(max-width:700px) {
+  .bw-app.pt-app--patient .continuous-heading > span { min-width: 38px; height: 38px; border-radius: 10px }
+}
