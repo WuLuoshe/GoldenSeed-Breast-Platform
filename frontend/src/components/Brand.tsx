@@ -11,7 +11,7 @@ export default function Brand({ compact = false }: { compact?: boolean }) {
           ? <FirstAid size={28} weight="bold" aria-hidden="true"/>
           : <img className="brand-logo" src="/brand-logo.png" alt="" onError={() => setFailed(true)}/>}
       </span>
-      <span><strong>乳腺智护</strong>{!compact && <small>BREASTCARE INTELLIGENCE</small>}</span>
+      <span><strong>乳腺智护</strong>{!compact && <small>MammoAxis</small>}</span>
     </Link>
   )
 }

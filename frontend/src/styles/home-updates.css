@@ -1,0 +1,102 @@
+.journey-semantic { width:100%; min-height:300px; box-sizing:border-box; padding:34px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; color:#285c9f; background:linear-gradient(135deg,#f7fbff,#ddecfb 65%,#e4f5f0); border-radius:18px }
+.journey-semantic-top,.journey-semantic-center,.journey-semantic-branches,.journey-semantic-branches>div { display:flex; align-items:center; gap:14px }
+.journey-semantic-top { font-size:23px }.journey-semantic-center { background:white; border:1px solid #c7dbf2; border-radius:14px; padding:16px 24px; font-size:19px }
+.journey-semantic-line { font-size:26px; color:#6592c7 }.journey-semantic-branches { margin-top:10px; gap:16px; flex-wrap:wrap; justify-content:center }.journey-semantic-branches>div { background:#ffffffc9; border-radius:12px; padding:12px 18px; font-size:16px }
+@media(max-width:600px){.journey-semantic{padding:22px 14px;min-height:280px}.journey-semantic-branches{gap:8px}.journey-semantic-branches>div{padding:10px;font-size:14px}}
+
+.home-longform .journey-art { aspect-ratio:auto; overflow:hidden }
+.journey-approved-art { width:100%; aspect-ratio:1.59; background-image:url('/assets/journey-approved.png'); background-repeat:no-repeat; background-size:208% 230%; background-position:95.8% 9.3%; border-radius:18px }
+.journey-approved-art.is-followup { aspect-ratio:1.94; background-size:202.6% 275%; background-position:.65% 94%; }
+/* Homepage greeting uses a quiet speech card instead of rocking the character. */
+.home-hero-ip.is-wiggle { animation:none }
+.home-hero-ip:hover .home-hero-ip-img { transform:none }
+.site-footer .footer-slogan { color:var(--primary); }
+.home-hero-ip,.login-ip { cursor:pointer }
+.home-hero-ip *,.login-ip * { cursor:inherit }
+.home-hero-ip-bubble { max-width:min(290px,66vw); padding:16px 18px; border:1px solid #ffffffd9; border-radius:22px 22px 8px 22px; background:linear-gradient(135deg,#fffffff5,#f1f8ffed); backdrop-filter:blur(14px); box-shadow:0 8px 26px #254c8521,inset 0 1px 0 white; font-size:15px; line-height:1.75; transform:translate(50%,6px); transition:opacity .35s ease,transform .35s ease,visibility .35s }
+.home-hero-ip.is-open .home-hero-ip-bubble { transform:translate(50%,0) }
+.home-hero-ip-bubble::after { width:11px; height:11px; left:72%; background:#f5faff; border-radius:2px }
+
+/* 回应只发生在装饰层，原角色保持稳定；快速点击替换上一轮回应。 */
+.home-greeting-effect { position:absolute; inset:0; pointer-events:none; color:#d9f8ff; --greeting-color:#b8eeff }
+.home-greeting-effect.greeting-2,.home-greeting-effect.greeting-5 { color:#ffbecd; --greeting-color:#ffd2df }
+.home-greeting-effect.greeting-4 { color:#fff2b3; --greeting-color:#fff2b3 }
+.home-greeting-effect.greeting-7 { color:#ffe4aa; --greeting-color:#ffecbf }
+.greeting-ring { position:absolute; left:50%; top:45%; width:48%; aspect-ratio:1; border:2px solid var(--greeting-color); border-radius:50%; box-shadow:0 0 14px var(--greeting-color),inset 0 0 12px #ffffff40; animation:greeting-ripple 1s ease-out both }
+.greeting-mote { position:absolute; left:50%; top:46%; opacity:0; filter:drop-shadow(0 0 6px var(--greeting-color)); animation:greeting-drift 1.25s ease-out both; --dx:-75px; --dy:-85px }
+.greeting-mote svg { width:24px; height:24px }
+.greeting-mote.mote-1 { --dx:66px; --dy:-110px; animation-delay:80ms }
+.greeting-mote.mote-2 { --dx:-100px; --dy:5px; animation-delay:130ms }
+.greeting-mote.mote-3 { --dx:85px; --dy:20px; animation-delay:180ms }
+.greeting-3 .greeting-ring,.greeting-6 .greeting-ring { animation-duration:1.5s }
+.greeting-3 .greeting-mote,.greeting-6 .greeting-mote { animation-duration:1.6s }
+@keyframes greeting-ripple { 0% { opacity:0; transform:translate(-50%,-50%) scale(.7) } 18% { opacity:.8 } 100% { opacity:0; transform:translate(-50%,-50%) scale(2.3) } }
+@keyframes greeting-drift { 0% { opacity:0; transform:translate(-50%,-50%) scale(.4) } 22% { opacity:1 } 100% { opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.85) } }
+@media (prefers-reduced-motion:reduce) {
+  .home-greeting-effect { display:none }
+  .home-hero-ip-bubble { transition:opacity .15s,visibility .15s; transform:translate(50%,0) }
+}
+
+/* 单独呈现数据支持来源，使用公司全称及真实支持内容。 */
+.about-support {
+  grid-column:1 / -1;
+  display:flex;
+  align-items:center;
+  gap:22px;
+  padding:28px 30px;
+  border:1px solid #ffffffc9;
+  border-radius:20px;
+  background:linear-gradient(115deg,#f8fbff,#eaf4ff);
+  box-shadow:0 8px 24px #193b7021;
+}
+.about-support-symbol {
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:64px;
+  height:64px;
+  border:1px solid #d2e4fb;
+  border-radius:18px;
+  background:linear-gradient(145deg,#ffffff,#dcecff);
+  color:#3568ad;
+}
+.about-support-copy { min-width:0 }
+.about-support-copy h3 { margin:0 0 8px; color:#466583; font-size:15px; font-weight:500 }
+.about-support .about-support-company { margin:0; color:#203d63; font-size:21px; line-height:1.55; font-weight:700; overflow-wrap:anywhere }
+.about-support .about-support-thanks { margin:6px 0 0; color:#536b84; font-size:15px; line-height:1.7 }
+.about-support-label { margin-left:auto; flex:none; padding:7px 13px; border:1px solid #cbdff8; border-radius:999px; background:#ffffffa6; color:#355f96; font-size:13px }
+.journey-screening-image { display:block; width:100%; height:auto; aspect-ratio:1.6; object-fit:cover; border-radius:18px }
+.home-about--simple .about-grid { grid-template-columns:minmax(0,1fr); gap:28px }
+.home-about--simple .about-copy { width:100%; gap:18px }
+.home-about--simple .about-copy > p { max-width:none; font-size:20px; line-height:1.7 }
+.home-about--simple .about-pillars { grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; margin-top:12px }
+.home-about--simple .about-pillar { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:28px; border-radius:20px }
+.home-about--simple .about-pillar-icon { width:52px; height:52px; border-radius:15px }
+.home-about--simple .about-pillar h3 { font-size:23px; line-height:1.4 }
+.home-about--simple .about-pillar p { margin:0; font-size:18px; color:#455c75; line-height:1.7 }
+.home-about--simple .about-more { font-size:18px; margin-top:4px }
+.home-about--simple .about-support { padding:28px; gap:22px }
+.home-about--simple .about-support-copy h3 { font-size:18px; color:#486581 }
+.home-about--simple .about-support-company { font-size:25px }
+.home-about--simple .about-support-thanks { font-size:18px }
+.home-about--simple .about-demo-note { margin:0; font-size:16px; color:#e3edff; line-height:1.7 }
+@media(max-width:800px) {
+  .home-about--simple .about-pillars { grid-template-columns:1fr; gap:14px }
+  .home-about--simple .about-pillar { display:grid; grid-template-columns:48px minmax(0,1fr); gap:6px 16px; padding:22px }
+  .home-about--simple .about-pillar-icon { grid-row:1/3; width:48px; height:48px }
+  .home-about--simple .about-pillar h3 { font-size:22px }
+  .home-about--simple .about-pillar p { font-size:17px }
+  .home-about--simple .about-copy > p { font-size:19px }
+  .home-about--simple .about-support { padding:22px 18px; gap:14px }
+  .home-about--simple .about-support-company { font-size:21px }
+  .home-about--simple .about-support-thanks { font-size:17px }
+  .home-about--simple .about-demo-note { font-size:15px }
+}
+@media(max-width:700px) {
+  .about-support { gap:14px; padding:20px 16px; align-items:flex-start; flex-wrap:wrap }
+  .about-support-symbol { width:44px; height:44px; border-radius:12px }
+  .about-support-symbol svg { width:26px; height:26px }
+  .about-support-copy { flex:1; min-width:0 }
+  .about-support .about-support-company { font-size:18px }
+  .about-support-label { margin-left:58px }
+}

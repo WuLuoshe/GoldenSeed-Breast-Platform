@@ -43,6 +43,7 @@ export type PanelTab = 'chat' | 'kb' | 'memory'
 function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
   const node = useRef<HTMLButtonElement>(null)
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
+  const preferredPosition = useRef<{ x: number; y: number } | null>(null)
   const skipUntil = useRef(0)
   const initialised = useRef(false)
   const [pos, setPos] = useState<{ left: number; top: number }>()
@@ -54,9 +55,21 @@ function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
       window.innerWidth, window.innerHeight, launcherMargin)
   }
 
+  function remember(left: number, top: number) {
+    const element = node.current
+    preferredPosition.current = {
+      x: left / Math.max(1, window.innerWidth - (element?.offsetWidth || 102)),
+      y: top / Math.max(1, window.innerHeight - (element?.offsetHeight || 102))
+    }
+  }
+
   useEffect(() => {
     function onResize() {
-      setPos(current => current ? clamp(current.left, current.top) : current)
+      const anchor = preferredPosition.current
+      const element = node.current
+      if (!anchor || !element) return
+      setPos(clamp(anchor.x * Math.max(1, window.innerWidth - element.offsetWidth),
+        anchor.y * Math.max(1, window.innerHeight - element.offsetHeight)))
     }
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
@@ -71,7 +84,9 @@ function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
       const dy = event.clientY - current.y
       if (!current.moved && !isDrag(dx, dy)) return
       current.moved = true
-      setPos(clamp(current.left + dx, current.top + dy))
+      const next = clamp(current.left + dx, current.top + dy)
+      remember(next.left, next.top)
+      setPos(next)
     }
     function stop(event: PointerEvent) {
       const current = drag.current
@@ -99,6 +114,7 @@ function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
       const rect = next.getBoundingClientRect()
       if (rect.width) {
         initialised.current = true
+        remember(rect.left, rect.top)
         setPos({ left: rect.left, top: rect.top })
       }
     }
@@ -122,7 +138,7 @@ function useLauncherDrag(external?: Ref<HTMLButtonElement>) {
 
   return {
     attach, pos, moving,
-    reset: () => { drag.current = null; setMoving(false); setPos(undefined) },
+    reset: () => { drag.current = null; preferredPosition.current = null; initialised.current = false; setMoving(false); setPos(undefined) },
     onPointerDown, onClick
   }
 }

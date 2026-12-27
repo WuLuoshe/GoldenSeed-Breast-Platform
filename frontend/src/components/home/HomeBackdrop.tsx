@@ -1,226 +1,125 @@
 import { useEffect, useRef } from 'react'
 import '../../styles/home-backdrop.css'
 
-type Particle = { x: number; y: number; r: number; vx: number; vy: number; a: number; tone: number }
-type Blob = { x: number; y: number; r: number; vx: number; vy: number; alpha: number; tone: number }
+type Particle = { x:number; y:number; r:number; vx:number; vy:number; alpha:number; depth:number }
+const wrap = (value:number, size:number) => ((value % size) + size) % size
 
-const palette = ['rgb(88 140 220)', 'rgb(58 114 200)', 'rgb(122 166 230)']
-const toneRgb = ['64,124,206', '40,98,186', '96,150,224']
-
-// 公共首页底层背景：Canvas 2D 粒子 + 正弦波 + 缓慢光晕，随页面滚动进度平滑联动
+// 一张视口大小的画布贯穿首页，滚动持续改变粒子位置，越界粒子循环补入。
 export default function HomeBackdrop() {
   const canvas = useRef<HTMLCanvasElement>(null)
-
   useEffect(() => {
     const element = canvas.current
     const surface = element?.getContext('2d')
     if (!element || !surface) return
-    const canvasEl: HTMLCanvasElement = element
-    const context: CanvasRenderingContext2D = surface
+    const canvasEl = element
+    const ctx = surface
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let width = 0
-    let height = 0
-    let frame = 0
-    let phase = 0
-    let paused = false
-    let progress = 0
-    let target = 0
-    let particles: Particle[] = []
-    let blobs: Blob[] = []
+    const host = canvasEl.parentElement!
+    let width=1, height=1, frame=0, lastTime=0, phase=0
+    let scrollTarget=window.scrollY, scrollPosition=scrollTarget
+    let tone=0, targetTone=0, visible=true
+    let particles:Particle[]=[]
 
     function measure() {
-      // 以首屏高度为基准，滚动一屏内完成 0 → 1 的过渡，保证首屏内即可感知
-      target = Math.min(1, Math.max(0, window.scrollY / Math.max(1, window.innerHeight)))
+      scrollTarget=window.scrollY
+      const bounds=host.getBoundingClientRect()
+      const heroHeight=host.querySelector('.home-act-hero')?.getBoundingClientRect().height || height
+      targetTone=Math.max(0,Math.min(1,scrollTarget/Math.max(1,heroHeight-height*.35)))
+      const top=Math.max(0,Math.min(height,bounds.top))
+      const bottom=Math.max(0,Math.min(height,height-bounds.bottom))
+      canvasEl.style.clipPath=`inset(${top}px 0 ${bottom}px)`
+      visible=top+bottom<height
     }
-
     function build() {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2)
-      width = window.innerWidth
-      height = window.innerHeight
-      canvasEl.width = Math.round(width * ratio)
-      canvasEl.height = Math.round(height * ratio)
-      context.setTransform(ratio, 0, 0, ratio, 0, 0)
-      const mobile = width <= 700
-      const count = mobile
-        ? Math.max(250, Math.min(500, Math.round((width * height) / 900)))
-        : Math.max(600, Math.min(1200, Math.round((width * height) / 2400)))
-      particles = Array.from({ length: count }, () => {
-        const glow = Math.random() < 0.08
-        return {
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: glow ? 6 + Math.random() * 9 : 1.2 + Math.random() * 2.4,
-          vx: (Math.random() - 0.5) * 0.22,
-          vy: (Math.random() - 0.5) * 0.22,
-          a: glow ? 0.05 + Math.random() * 0.06 : 0.24 + Math.random() * 0.36,
-          tone: Math.floor(Math.random() * palette.length)
-        }
+      const previousWidth=width, previousHeight=height
+      width=window.innerWidth
+      height=window.innerHeight
+      const ratio=Math.min(window.devicePixelRatio || 1,1.6)
+      canvasEl.width=Math.round(width*ratio)
+      canvasEl.height=Math.round(height*ratio)
+      ctx.setTransform(ratio,0,0,ratio,0,0)
+      const count=Math.max(width<=700 ? 160 : 380,Math.min(800,Math.round(width*height/2300)))
+      particles=Array.from({length:count},(_,i)=>{
+        const old=particles[i]
+        if(old) return {...old,x:old.x*width/previousWidth,y:old.y*height/previousHeight}
+        const glow=Math.random()<.07
+        return {x:Math.random()*width,y:Math.random()*height,r:glow ? 6+Math.random()*6 : 1.2+Math.random()*2.2,
+          vx:(Math.random()-.5)*.16,vy:(Math.random()-.5)*.16,alpha:glow ? .08 : .2+Math.random()*.27,depth:.32+Math.random()*.4}
       })
-      blobs = Array.from({ length: 3 }, (_, index) => ({
-        x: width * (0.22 + index * 0.28),
-        y: height * (0.3 + index * 0.2),
-        r: Math.max(width, 960) * (0.26 + index * 0.05),
-        vx: (index % 2 ? 1 : -1) * (0.18 + index * 0.05),
-        vy: (index % 2 ? -1 : 1) * (0.12 + index * 0.04),
-        alpha: 0.12 + index * 0.03,
-        tone: index % palette.length
-      }))
-    }
-
-    function draw() {
-      context.clearRect(0, 0, width, height)
-
-      for (const blob of blobs) {
-        const radius = blob.r * (1 + progress * 0.12)
-        const gradient = context.createRadialGradient(blob.x - progress * 60, blob.y - progress * 40, 0, blob.x - progress * 60, blob.y - progress * 40, radius)
-        const alpha = blob.alpha * (1 + progress * 0.3)
-        gradient.addColorStop(0, 'rgba(' + toneRgb[blob.tone] + ',' + alpha + ')')
-        gradient.addColorStop(0.6, 'rgba(' + toneRgb[blob.tone] + ',' + (alpha * 0.4) + ')')
-        gradient.addColorStop(1, 'rgba(' + toneRgb[blob.tone] + ',0)')
-        context.fillStyle = gradient
-        context.beginPath()
-        context.arc(blob.x - progress * 60, blob.y - progress * 40, radius, 0, Math.PI * 2)
-        context.fill()
-      }
-
-      for (let line = 0; line < 2; line += 1) {
-        const amplitude = 26 + progress * 26 + line * 18
-        const baseline = height * (0.58 + line * 0.16) - progress * 46
-        const stroke = context.createLinearGradient(0, 0, width, 0)
-        const strong = (line === 0 ? 0.46 : 0.36) + progress * 0.12
-        const weak = (line === 0 ? 0.4 : 0.32) + progress * 0.1
-        stroke.addColorStop(0, 'rgba(46,104,190,0)')
-        stroke.addColorStop(0.22, line === 0 ? 'rgba(46,104,190,' + strong + ')' : 'rgba(30,88,172,' + strong + ')')
-        stroke.addColorStop(0.72, line === 0 ? 'rgba(60,120,204,' + weak + ')' : 'rgba(38,98,182,' + weak + ')')
-        stroke.addColorStop(1, 'rgba(96,150,224,0)')
-        context.beginPath()
-        for (let x = 0; x <= width; x += 8) {
-          const y = baseline + Math.sin((x / Math.max(width, 1)) * Math.PI * 2 * (1.2 + line * 0.5) + phase + line) * amplitude
-          if (x === 0) context.moveTo(x, y)
-          else context.lineTo(x, y)
-        }
-        context.strokeStyle = stroke
-        context.lineWidth = 2 + progress * 0.8
-        context.stroke()
-      }
-
-      const lift = progress * 38
-      const boost = 0.85 + progress * 0.45
-      for (let tone = 0; tone < palette.length; tone += 1) {
-        context.fillStyle = palette[tone]
-        for (const particle of particles) {
-          if (particle.tone !== tone) continue
-          if (particle.r > 6) {
-            context.globalAlpha = Math.min(0.9, particle.a * boost * 0.55)
-            context.beginPath()
-            context.arc(particle.x, particle.y - lift, particle.r * 2.4, 0, Math.PI * 2)
-            context.fill()
-          }
-          context.globalAlpha = Math.min(0.92, particle.a * boost)
-          context.beginPath()
-          context.arc(particle.x, particle.y - lift, particle.r, 0, Math.PI * 2)
-          context.fill()
-        }
-      }
-      context.globalAlpha = 1
-    }
-
-    function step() {
-      progress += (target - progress) * 0.09
-      if (Math.abs(target - progress) < 0.001) progress = target
-      phase += 0.008 + progress * 0.012
-      const speed = 1 + progress * 1.5
-      const bias = (progress - 0.5) * 0.06
-      for (const particle of particles) {
-        particle.x += particle.vx * speed
-        particle.y += particle.vy * speed + bias
-        if (particle.x < -12) particle.x = width + 12
-        if (particle.x > width + 12) particle.x = -12
-        if (particle.y < -12) particle.y = height + 12
-        if (particle.y > height + 12) particle.y = -12
-      }
-      for (const blob of blobs) {
-        blob.x += blob.vx * (1 + progress * 0.6)
-        blob.y += blob.vy * (1 + progress * 0.6)
-        if (blob.x < -blob.r) blob.x = width + blob.r
-        if (blob.x > width + blob.r) blob.x = -blob.r
-        if (blob.y < -blob.r) blob.y = height + blob.r
-        if (blob.y > height + blob.r) blob.y = -blob.r
-      }
-    }
-
-    function loop() {
-      frame = requestAnimationFrame(loop)
-      if (paused) return
-      step()
+      measure()
       draw()
     }
-
-    function start() {
-      if (frame) return
-      frame = requestAnimationFrame(loop)
+    function draw() {
+      ctx.clearRect(0,0,width,height)
+      // 从首屏蓝色粒子平滑过渡到深蓝章节上的浅蓝粒子。
+      const rgb=[67+(211-67)*tone,123+(231-123)*tone,205+(255-205)*tone].map(Math.round).join(',')
+      const offset=motion.matches ? 0 : scrollPosition
+      for(const particle of particles) {
+        const y=wrap(particle.y-offset*particle.depth+24,height+48)-24
+        ctx.fillStyle=`rgba(${rgb},${particle.alpha*(1-tone*.48)})`
+        ctx.beginPath()
+        ctx.arc(particle.x,y,particle.r,0,Math.PI*2)
+        ctx.fill()
+      }
+      for(let line=0;line<2;line++) {
+        const baseline=height*(.56+line*.18)-Math.sin(offset/900+line)*height*.1
+        const gradient=ctx.createLinearGradient(0,0,width,0)
+        gradient.addColorStop(0,`rgba(${rgb},0)`)
+        gradient.addColorStop(.3,`rgba(${rgb},${.3-tone*.14})`)
+        gradient.addColorStop(.75,`rgba(${rgb},${.26-tone*.14})`)
+        gradient.addColorStop(1,`rgba(${rgb},0)`)
+        ctx.strokeStyle=gradient
+        ctx.lineWidth=1.6
+        ctx.beginPath()
+        for(let x=0;x<=width+8;x+=8) {
+          const y=baseline+Math.sin(x/width*Math.PI*(2.2+line*.7)+phase+line+offset/1300)*(32+line*18)
+          if(x===0) ctx.moveTo(x,y)
+          else ctx.lineTo(x,y)
+        }
+        ctx.stroke()
+      }
     }
-
-    function stop() {
-      if (!frame) return
-      cancelAnimationFrame(frame)
-      frame = 0
+    function loop(now:number) {
+      frame=0
+      if(document.hidden || !visible || motion.matches) return
+      const step=Math.min(2,(now-(lastTime || now))/16.67)
+      lastTime=now
+      scrollPosition+=(scrollTarget-scrollPosition)*.18
+      tone+=(targetTone-tone)*.08
+      phase+=.004*step
+      for(const particle of particles) {
+        particle.x=wrap(particle.x+particle.vx*step,width)
+        particle.y=wrap(particle.y+particle.vy*step,height+48)
+      }
+      draw()
+      frame=requestAnimationFrame(loop)
     }
-
-    function onResize() {
-      build()
+    function stop() { if(frame) cancelAnimationFrame(frame); frame=0; lastTime=0 }
+    function sync() {
       measure()
-      if (motion.matches || paused) draw()
-    }
-
-    function onScroll() {
-      target = Math.min(1, Math.max(0, window.scrollY / Math.max(1, window.innerHeight)))
-      if (motion.matches || paused) {
-        progress = target
-        draw()
-      }
-    }
-
-    function onVisibility() {
-      paused = document.hidden
-      if (paused || motion.matches) stop()
-      else start()
-    }
-
-    function onMotion() {
-      if (motion.matches) {
+      if(document.hidden || !visible || motion.matches) {
         stop()
-        progress = target
+        tone=targetTone
         draw()
-      } else if (!paused) {
-        start()
-      }
+      } else if(!frame) frame=requestAnimationFrame(loop)
     }
-
+    function resize() { build(); sync() }
     build()
-    measure()
-    draw()
-    if (!motion.matches) start()
-    const bodyObserver = new ResizeObserver(() => measure())
-    bodyObserver.observe(document.body)
-    window.addEventListener('resize', onResize)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    document.addEventListener('visibilitychange', onVisibility)
-    motion.addEventListener('change', onMotion)
-
+    sync()
+    const observer=new ResizeObserver(measure)
+    observer.observe(host)
+    window.addEventListener('scroll',sync,{passive:true})
+    window.addEventListener('resize',resize)
+    document.addEventListener('visibilitychange',sync)
+    motion.addEventListener('change',sync)
     return () => {
       stop()
-      bodyObserver.disconnect()
-      window.removeEventListener('resize', onResize)
-      window.removeEventListener('scroll', onScroll)
-      document.removeEventListener('visibilitychange', onVisibility)
-      motion.removeEventListener('change', onMotion)
-      particles = []
-      blobs = []
-      context.setTransform(1, 0, 0, 1, 0, 0)
-      context.clearRect(0, 0, canvasEl.width, canvasEl.height)
+      observer.disconnect()
+      window.removeEventListener('scroll',sync)
+      window.removeEventListener('resize',resize)
+      document.removeEventListener('visibilitychange',sync)
+      motion.removeEventListener('change',sync)
     }
-  }, [])
-
-  return <canvas className="home-backdrop" ref={canvas} aria-hidden="true"/>
+  },[])
+  return <canvas className="home-backdrop" ref={canvas} aria-hidden="true" />
 }

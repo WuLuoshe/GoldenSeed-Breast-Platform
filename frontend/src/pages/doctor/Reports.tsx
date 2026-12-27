@@ -4,11 +4,12 @@ import { Empty, Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
 export default function Reports() {
-  const { data, patientBase, patientRole, reading, busy, eventForm, uploadFile, upload, events, eventCard } = useWorkflow()
+  const { session, data, patientBase, patientRole, reading, busy, eventForm, uploadFile, upload, events, eventCard } = useWorkflow()
   return (
     <>
+      {session.role === 'screener' && <Panel title="信息核对"><p>上传前请核对患者姓名、患者编号，以及原始报告中的检查日期和检查部位。</p><dl className="pt-details"><div><dt>患者姓名</dt><dd>{data.patient.name}</dd></div><div><dt>患者编号</dt><dd>{data.patient.id}</dd></div></dl><p>资料将归入当前患者档案。阅片标注和报告处理可从左侧导航继续。</p></Panel>}
       {patientRole && <HealthProgress data={data} base={patientBase} />}
-      <Panel title="检查资料与病理报告">
+      <Panel title={patientRole ? "检查报告" : session.role === "screener" ? "资料接收" : "检查资料与病理报告"}>
         <p>上传本人有权使用的仿真或公开资料。文件与当前患者档案绑定。</p>
         {eventForm(
           'document',
@@ -37,7 +38,7 @@ export default function Reports() {
           </div>
         )}
       </Panel>
-      <Panel title="已归档资料">
+      <Panel title={patientRole ? "已存资料" : "已归档资料"}>
         {events
           .filter((item) => item.kind === 'document')
           .reverse()
@@ -49,7 +50,7 @@ export default function Reports() {
           />
         )}
       </Panel>
-      <Panel title="报告打印">
+      <Panel title={patientRole ? "打印报告" : "报告打印"}>
         <p>当前页可打印并保存为 PDF。</p>
         <button className="button button-secondary" onClick={() => window.print()}>
           打印报告列表

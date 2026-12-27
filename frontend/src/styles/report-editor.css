@@ -1,0 +1,12 @@
+.bw-app .ocr-upload-panel .ocr-text-label { display:flex; flex-direction:column; align-items:stretch; gap:10px; width:100%; color:#304866; font-size:15px; font-weight:500; margin:12px 0 16px }
+.bw-app .ocr-upload-panel .ocr-text-label textarea { display:block; width:100%; min-height:190px; box-sizing:border-box; padding:14px 16px; border:1px solid #cbd9eb; border-radius:12px; background:#f8fbff; color:#263d5b; font:inherit; font-weight:400; line-height:1.8; resize:vertical; margin:0 }
+.bw-app .ocr-upload-panel .ocr-text-label textarea:focus { outline:2px solid #b8d4ff; outline-offset:2px; border-color:#648fce }
+.bw-app .ocr-upload-panel .ocr-text-label textarea::placeholder { color:#8190a4; font-size:13px }
+.bw-app .ocr-editor-actions { display:flex; gap:12px; align-items:center; margin-bottom:12px }
+.bw-app .ocr-editor-actions > .button { flex:1; width:auto; min-height:44px; margin:0; padding:10px 14px; font-size:14px }
+.bw-app .ocr-editor-actions > .ocr-extract-button { flex:1.4 }
+@media(max-width:480px) { .bw-app .ocr-editor-actions { flex-direction:column } .bw-app .ocr-editor-actions > .button { width:100% } }
+
+.bw-app .ocr-heading-art { display:flex; flex:none; pointer-events:none }
+.bw-app .ocr-heading-art .section-art { width:124px; height:60px; display:block }
+@media(max-width:700px) { .bw-app .ocr-heading-art .section-art { width:80px; height:40px } }

@@ -39,7 +39,7 @@ export default function Profile() {
         </p>
       </Panel>
       {profile.patient_guidance && (
-        <Panel title={session.role === 'patient' ? '医疗团队的健康建议' : profile.patient_guidance.headline}>
+        <Panel title={session.role === 'patient' ? '医护建议' : profile.patient_guidance.headline}>
           <p>{profile.patient_guidance.summary}</p>
           <ul>
             {profile.patient_guidance.checklist.map((item) => (

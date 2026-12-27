@@ -1,3 +1,5 @@
+import HeadingLight from './workflow/HeadingLight'
+import ImagingHeadingArt from './workflow/ImagingHeadingArt'
 import StaffIllustration from './workflow/StaffIllustration'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
@@ -102,9 +104,10 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
   return <div ref={host} className="continuous-workspace">
     {items.map((item,index)=><section key={item.path} className="continuous-section" data-directory={item.path} aria-labelledby={'directory-'+item.path}>
       <header className="continuous-heading">
+        <HeadingLight />
         <span>{String(index+1).padStart(2,'0')}</span>
         <h2 id={'directory-'+item.path}>{item.label}</h2>
-        {context.clinician && <StaffIllustration symbol={item.icon} />}
+        {imaging || context.patientRole ? <ImagingHeadingArt scene={item.path} /> : context.clinician && <StaffIllustration symbol={item.icon} />}
       </header>
       {<DirectoryActivity value={selected?.path === item.path}><WorkspaceFrame href={item.href} context={context} state={states.current.get(item.path) ?? null}/></DirectoryActivity>}
     </section>)}

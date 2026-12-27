@@ -1,0 +1,118 @@
+/* 就诊日历：通透的玻璃底板、弧面高光与清晰的日期状态。 */
+.dd .dd-calendar > .dd-sheet:first-child {
+  position:relative;
+  isolation:isolate;
+  border:1px solid #ffffffd9;
+  border-radius:24px;
+  background:
+    radial-gradient(ellipse at 3% 0%,#ffffffeb,transparent 44%),
+    radial-gradient(ellipse at 94% 82%,#79bfde61,transparent 59%),
+    radial-gradient(ellipse at 65% 18%,#90b4ed66,transparent 65%),
+    linear-gradient(130deg,#edf6ff80,#c4d9f559 55%,#e6f9ff80);
+  -webkit-backdrop-filter:blur(28px) saturate(155%);
+  backdrop-filter:blur(28px) saturate(155%);
+  box-shadow:inset 0 2px 1px #fff,inset 2px 0 2px #ffffffb3,inset -2px -3px 5px #769cca3b,0 16px 38px #38629926,0 3px 8px #6f98c726;
+}
+.dd .dd-calendar > .dd-sheet:first-child::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:-1;
+  background:linear-gradient(116deg,transparent 13%,#ffffff52 24%,#ffffff1f 34%,transparent 35%,transparent 66%,#ffffff45 79%,transparent 92%);
+  box-shadow:inset 0 0 0 1px #ffffffb8,inset 0 0 18px #ffffff5c;
+}
+.dd .dd-calendar > .dd-sheet:first-child h2 { color:#294566; gap:8px }
+.dd .dd-calendar > .dd-sheet:first-child h2 button {
+  border:1px solid #ffffffdb;
+  border-radius:14px;
+  background:linear-gradient(150deg,#ffffffdb,#dae9fa7a);
+  box-shadow:inset 0 1px 0 white,0 3px 8px #3e659b12;
+  color:#3869ab;
+}
+.dd .dd-calendar .dd-days { gap:5px }
+.dd .dd-calendar .dd-days > span { color:#344f70 }
+.dd .dd-calendar .dd-days button[data-load] {
+  min-height:46px;
+  color:#243f61;
+  border:1px solid #ffffffdb;
+  border-radius:12px;
+  overflow:hidden;
+  background:linear-gradient(155deg,#ffffff80,#edf5ff33 48%,#8db8e83b);
+  box-shadow:inset 0 2px 1px #fffffff2,inset 1px 0 1px #ffffffb3,inset -1px -2px 3px #6592c33b,0 3px 7px #355f9226;
+  transition:background .18s,box-shadow .18s;
+}
+.dd .dd-calendar .dd-days .calendar-day-number,
+.dd .dd-calendar .dd-days button[data-load] small {
+  position:relative;
+  z-index:1;
+  color:inherit;
+}
+.dd .dd-calendar .dd-days button[data-load] small { font-weight:600 }
+.dd .dd-calendar .dd-days button[data-load]::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(ellipse 100% 70% at 24% -8%,#ffffffc9,transparent 78%),linear-gradient(125deg,transparent 38%,#ffffff30 46%,transparent 58%);
+}
+.dd .dd-calendar .dd-days button[data-load]::after {
+  content:"";
+  position:absolute;
+  left:12%;
+  right:12%;
+  bottom:1px;
+  height:2px;
+  border-radius:50%;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ffffffdb,transparent);
+}
+.dd .dd-calendar .dd-days button[data-load="1"] {
+  background:linear-gradient(145deg,#ffffffcb,#c6e3ffb3);
+}
+.dd .dd-calendar .dd-days button[data-load="2"] {
+  background:linear-gradient(145deg,#e0f1ffdb,#8bbcf0b3);
+  color:#23496f;
+}
+.dd .dd-calendar .dd-days button[data-load="3"] {
+  background:linear-gradient(145deg,#bddbffed,#5d93dbb3);
+  color:#183e68;
+}
+.dd .dd-calendar .dd-days button[data-load]:hover {
+  background:linear-gradient(145deg,#fffffff2,#c8e2ffbd);
+  box-shadow:inset 0 1px 0 white,0 4px 12px #386ca52e;
+}
+.dd .dd-calendar .dd-days button[data-load][aria-pressed="true"] {
+  outline:2px solid #ffffffc9;
+  outline-offset:-3px;
+  color:white;
+  background:linear-gradient(145deg,#376eb5,#245aa8 65%,#316db7);
+  border-color:#5287c9;
+  box-shadow:inset 0 1px 0 #ffffffb3,inset 0 -2px 5px #254f9e33,0 4px 12px #386ca538;
+}
+.dd .dd-calendar .dd-days button[aria-current="date"]:not([aria-pressed="true"]) {
+  border-color:#7aa1d6;
+  box-shadow:inset 0 0 0 1px #7aa1d6,inset 0 2px 0 white,0 2px 6px #386ca526;
+}
+.dd .dd-calendar .rs-heat-key i {
+  border:1px solid #ffffffd9;
+  background:linear-gradient(145deg,#ffffffcb,#c6e3ff);
+  box-shadow:inset 0 1px 0 white,0 1px 3px #38629921;
+}
+.dd .dd-calendar .rs-heat-key i:nth-of-type(2) { background:linear-gradient(145deg,#e0f1ff,#8bbcf0) }
+.dd .dd-calendar .rs-heat-key i:nth-of-type(3) { background:linear-gradient(145deg,#bddbff,#5d93db) }
+.dd .dd-calendar .rs-heat-key {
+  padding:10px 12px;
+  border:1px solid #ffffffed;
+  border-radius:12px;
+  background:#f4f8fff0;
+  color:#294463;
+  font-weight:500;
+  gap:6px;
+  box-shadow:inset 0 1px 0 white,0 2px 6px #3862990f;
+}
+.dd .dd-calendar .rs-heat-key i { border-color:#9ebde1; box-shadow:inset 0 1px 0 #ffffffb3 }
+@media(prefers-reduced-motion:reduce) { .dd .dd-calendar .dd-days button[data-load] { transition:none } }
+@media(forced-colors:active) { .dd .dd-calendar .dd-days button[data-load][aria-pressed="true"] { outline:2px solid Highlight; color:HighlightText; background:Highlight } }

@@ -41,7 +41,7 @@ export default function EventCard({
   }
 
   return (
-    <article className="bw-event care-event">
+    <article className="bw-event care-event" data-event-kind={event.kind}>
       <Icon className="care-event-icon" aria-hidden="true" />
       <div className="pt-between">
         <h3>{event.title}</h3>

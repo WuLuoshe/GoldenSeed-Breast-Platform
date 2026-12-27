@@ -239,17 +239,17 @@
 .bc-copilot-launcher {
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
-  width: 68px;
-  height: 68px;
-  min-width: 68px;
-  min-height: 68px;
+  width: 102px;
+  height: 102px;
+  min-width: 102px;
+  min-height: 102px;
   gap: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
   box-shadow: none;
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -257,11 +257,12 @@
   z-index: 60;
 }
 .bc-copilot-launcher[data-dragging='true'] { cursor: grabbing; transition: none; }
+.bc-copilot-launcher * { cursor:inherit; }
 .bc-copilot-launcher:hover, .bc-copilot-launcher:focus-visible { background: transparent; box-shadow: none; }
 .bc-copilot-launcher:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
 .bc-copilot-launcher .bc-copilot-ip,
 .bc-copilot-launcher .bc-copilot-ip-fallback {
-  width: 68px; height: 68px;
+  width: 102px; height: 102px;
   animation: bc-copilot-breathe 5s ease-in-out infinite;
   filter: drop-shadow(0 2px 6px rgba(9, 86, 170, .18));
   transition: transform .2s ease, filter .2s ease;
@@ -285,13 +286,13 @@
   .bc-copilot-launcher {
     right: 16px;
     bottom: calc(16px + env(safe-area-inset-bottom));
-    width: 58px;
-    height: 58px;
-    min-width: 58px;
-    min-height: 58px;
+    width: 87px;
+    height: 87px;
+    min-width: 87px;
+    min-height: 87px;
   }
   .bc-copilot-launcher .bc-copilot-ip,
-  .bc-copilot-launcher .bc-copilot-ip-fallback { width: 58px; height: 58px; }
+  .bc-copilot-launcher .bc-copilot-ip-fallback { width: 87px; height: 87px; }
 }
 
 /* 右键菜单：分组浮层，主文案单行、提示可省略，自动避让视口边缘 */
@@ -404,3 +405,14 @@
     animation: none !important; transition: none !important;
   }
 }
+/* Comfortable companion panel reading sizes. */
+.bc-copilot-panel { font-size:16px; line-height:1.7 }
+.bc-copilot-panel .bc-copilot-context,
+.bc-copilot-panel .bc-copilot-compose footer,
+.bc-copilot-panel .bc-copilot-links,
+.bc-copilot-panel .bc-copilot-reasoning,
+.bc-copilot-panel .bc-copilot-kb footer,
+.bc-copilot-panel .bc-feedback { font-size:14px; line-height:1.65 }
+.bc-copilot-panel .bc-copilot-compose textarea { font-size:16px; line-height:1.65 }
+.bc-copilot-panel .bc-copilot-compose button { font-size:16px }
+.bc-copilot-panel header strong { font-size:18px }
