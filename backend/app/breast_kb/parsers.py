@@ -16,7 +16,7 @@ from urllib.parse import urlsplit, urljoin, quote
 from xml.etree import ElementTree as ET
 
 from ..domain import Problem, fail
-from .phi_guard import scan_url_phi
+from .phi_guard import scan_kb_phi, scan_url_phi
 from .contracts import KB_MAX_FILE_BYTES, KB_MAX_TEXT_CHARS
 
 
@@ -82,8 +82,20 @@ def _link_text(line):
         cursor = right + 1
         if not line.startswith("(", cursor):
             continue
-        end = line.find(")", cursor + 1)
-        if end < 0:
+        # A destination can contain balanced or backslash-escaped parentheses.
+        end, depth = cursor + 1, 1
+        while end < len(line):
+            if line[end] == "\\":
+                end += 2
+                continue
+            if line[end] == "(":
+                depth += 1
+            elif line[end] == ")":
+                depth -= 1
+                if not depth:
+                    break
+            end += 1
+        if depth:
             break
         prefix = left - 1 if left > start and line[left - 1] == "!" else left
         parts.extend((line[start:prefix], line[left + 1:right]))
@@ -216,6 +228,8 @@ def _validate_url(url):
     if (not expected or u.username is not None or port not in (None, expected) or "%" in host
             or host == "localhost" or host.endswith((".localhost", ".local", ".internal"))):
         fail(400, "KB_URL_BLOCKED", "仅允许公开网页")
+    scan_kb_phi(host)
+    scan_url_phi(url)
     scan_url_phi(u.path)
     scan_url_phi(u.query)
     return u, host, expected

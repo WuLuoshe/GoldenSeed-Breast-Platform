@@ -52,6 +52,11 @@ def normalize_phi_text(text: str) -> str:
     return " ".join("".join(chars).split())
 
 
+def digit_view(normalized: str) -> str:
+    """Remove separators only for identifier matching, never for stored text."""
+    return "".join(ch for ch in normalized if ch.isalnum())
+
+
 def scan_url_phi(value: str) -> None:
     for _ in range(3):
         scan_kb_phi(value)
@@ -69,6 +74,7 @@ def contains_phi(text: str) -> bool:
     return bool(
         _TEXT_PATTERNS.search(squashed)
         or _COMPACT_ID_PATTERNS.search(compact)
+        or _COMPACT_ID_PATTERNS.search(digit_view(squashed))
         or _LABEL_PATTERNS.search(_SEPS.sub("", labels))
     )
 

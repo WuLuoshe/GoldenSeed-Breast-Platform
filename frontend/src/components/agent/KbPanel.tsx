@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { beginRequest } from './agentModel'
+import { useEffect, useRef, useState } from 'react'
 import {
   addKbFile, addKbNote, addKbUrl, deleteKbDocument, fetchKbDocument, fetchKbDocuments,
   fileBase64, fileError, searchKb, fetchKbInsights, updateKbDocument, uploadKbFiles, type KbPatch
@@ -173,7 +174,7 @@ export function KbPanelView(v: ViewProps) {
       setPending('')
       setEditing('')
       setActiveHit(undefined)
-      if (query.trim()) v.onSearch?.(query.trim())
+      if (!v.busy && query.trim()) v.onSearch?.(query.trim())
     }}>
       <input type="search" aria-label="搜索知识库" placeholder="搜索知识库" maxLength={500}
         value={query} onChange={e => setQuery(e.target.value)}/>
@@ -240,14 +241,16 @@ function KbSession(props: Props) {
   const [notice, setNotice] = useState('')
   const [revision, setRevision] = useState(0)
 
-  async function run(action: () => Promise<void>) {
+  const sequence = useRef(0)
+  async function run(action: (current: () => boolean) => Promise<void>) {
+    const current = beginRequest(sequence)
     setBusy(true)
     setError('')
     setNotice('')
-    try { await action() } catch (e) { setError((e as Error).message) }
-    finally { setBusy(false) }
+    try { await action(current) } catch (e) { if (current()) setError((e as Error).message) }
+    finally { if (current()) setBusy(false) }
   }
-  async function list(scope: Filter, next = facets, offset = 0) {
+  async function list(current: () => boolean, scope: Filter, next = facets, offset = 0) {
     if (!offset) {
       setFacets(next)
       setFilter(scope)
@@ -257,6 +260,7 @@ function KbSession(props: Props) {
       setTotal(0)
     }
     const page = await fetchKbDocuments({ scope: scope || undefined, limit: 100, offset, ...next })
+    if (!current()) return
     nextOffset.current = offset + page.items.length
     setDocs(previous => [...new Map((offset ? previous.concat(page.items) : page.items).map(doc => [doc.id, doc])).values()])
     setTotal(page.items.length && nextOffset.current < page.total ? page.total : 0)
@@ -272,44 +276,53 @@ function KbSession(props: Props) {
     return () => { current = false }
   }, [changes, props.role, props.localDemo])
   useEffect(() => {
-    if (!props.localDemo) void run(() => list(filter))
+    if (!props.localDemo) void run(current => list(current, filter))
+    return () => { sequence.current++ }
   }, [props.localDemo])
 
   return <KbPanelView key={revision} {...props} {...{ docs, filter, hits, detail, busy, error, notice, facets, insights, total }}
-    onFacets={next => run(() => list(filter, next))}
-    onMore={() => run(() => list(filter, facets, nextOffset.current))}
-    onEdit={(id, patch, close) => run(async () => {
+    onFacets={next => run(current => list(current, filter, next))}
+    onMore={() => run(current => list(current, filter, facets, nextOffset.current))}
+    onEdit={(id, patch, close) => run(async current => {
       await updateKbDocument(id, patch)
+      if (!current()) return
       close()
       changed()
       setNotice('文档已更新')
-      await list(filter)
+      await list(current, filter)
     })}
-    onBatch={(save, scope) => run(async () => {
+    onBatch={(save, scope) => run(async current => {
       const result = await save()
+      if (!current()) return
       setNotice(result.notice)
       if (!result.success) return
       changed()
       setRevision(value => value + 1)
-      await list(filter ? scope : filter, {})
+      await list(current, filter ? scope : filter, {})
     })}
-    onList={scope => run(() => list(scope))}
-    onSearch={query => run(async () => {
+    onList={scope => run(current => list(current, scope))}
+    onSearch={query => run(async current => {
       setDetail(undefined)
-      setHits((await searchKb({ query, scopes: filter ? [filter] : undefined })).results)
+      const result = await searchKb({ query, scopes: filter ? [filter] : undefined })
+      if (current()) setHits(result.results)
     })}
-    onPreview={id => run(async () => setDetail(detail?.id === id ? undefined : await fetchKbDocument(id)))}
-    onDelete={id => run(async () => {
+    onPreview={id => run(async current => {
+      const next = detail?.id === id ? undefined : await fetchKbDocument(id)
+      if (current()) setDetail(next)
+    })}
+    onDelete={id => run(async current => {
       await deleteKbDocument(id)
+      if (!current()) return
       changed()
       setNotice('文档已删除')
-      await list(filter)
+      await list(current, filter)
     })}
-    onCreate={save => run(async () => {
+    onCreate={save => run(async current => {
       const doc = await save()
+      if (!current()) return
       changed()
       setRevision(value => value + 1)
       setNotice('文档已添加')
-      await list(filter && filter !== doc.scope ? doc.scope : filter, {})
+      await list(current, filter && filter !== doc.scope ? doc.scope : filter, {})
     })}/>
 }

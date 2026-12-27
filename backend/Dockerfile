@@ -1,5 +1,5 @@
 FROM python:3.14-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 RUNTIME_DIR=/srv/breastcare/runtime
 WORKDIR /srv/breastcare
 COPY requirements.txt .
 RUN --mount=type=secret,id=breastcare_build_ca \
@@ -9,6 +9,7 @@ RUN --mount=type=secret,id=breastcare_build_ca \
         trap 'rm -f /tmp/breastcare-build-ca.pem' EXIT; \
     fi; \
     pip install -r requirements.txt && useradd --create-home --uid 10001 breastcare
+RUN mkdir -p /srv/breastcare/runtime && chown breastcare:breastcare /srv/breastcare/runtime
 COPY alembic.ini .
 COPY app app
 COPY migrations migrations

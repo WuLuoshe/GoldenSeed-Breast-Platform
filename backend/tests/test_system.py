@@ -586,7 +586,7 @@ def test_patient_portal_ownership_and_revocation(system):
 
 
 def test_workspace_pagination_and_ownership(system, monkeypatch):
-    from app import main
+    from app import main, v1_routes
     from app.db import now
     from app.tasks import execute
 
@@ -629,8 +629,15 @@ def test_workspace_pagination_and_ownership(system, monkeypatch):
     for item in (uploaded, other_image):
         asyncio.run(execute(item["task_id"]))
     review_path = f"tasks/{uploaded['task_id']}/reviews"
+    # Freeze the review clock too, and force UUID order to oppose write order.
+    monkeypatch.setattr(v1_routes, "now", lambda: timestamp)
+    review_ids = iter(["ffffffff-ffff-4fff-bfff-ffffffffffff", "00000000-0000-4000-8000-000000000001"])
+    monkeypatch.setattr(v1_routes, "uid", lambda: next(review_ids))
     post(client, actors, review_path, {"decision": "rejected", "notes": "Synthetic first review"}, who="clinician")
     post(client, actors, review_path, {"decision": "approved", "notes": "Synthetic second review"}, who="clinician")
+    history = get(review_path, who="clinician")
+    assert history["status"] == "approved"
+    assert [r["decision"] for r in history["reviews"]] == ["approved", "rejected"]
     detail = get(f"screenings/{eid}", limit=1)
     next_images = get(f"screenings/{eid}", limit=1, cursor=detail["images"]["next_cursor"])["images"]
     assert {detail["images"]["items"][0]["id"], next_images["items"][0]["id"]} == {
@@ -1073,6 +1080,13 @@ def test_recurring_tasks_are_independent_and_retries_are_safe(system):
     assert first.status_code == 201, first.text
     assert client.post(events, headers=doctor, json=request).json()["id"] == first.json()["id"]
     assert client.post(events, headers=doctor, json=request | {"notes": "changed"}).status_code == 409
+    assert client.post(events, headers=doctor, json=request | {"tasks": []}).status_code == 409
+    message = {"kind": "message", "title": "plan reminder", "request_id": str(uuid4())}
+    original = client.post(events, headers=doctor, json=message)
+    assert original.status_code == 201
+    conflicting_plan = request | {"request_id": message["request_id"]}
+    assert client.post(events, headers=doctor, json=conflicting_plan).status_code == 409
+    assert client.post(events, headers=doctor, json=message).json()["id"] == original.json()["id"]
 
     def plans():
         return [e for e in client.get(url, headers=doctor).json()["events"] if e["kind"] == "followup_plan"]
@@ -1138,6 +1152,12 @@ def test_appointment_requires_date_and_single_cancellation(system):
               "related_id": saved.json()["id"], "request_id": str(uuid4())}
     first = send(cancel)
     assert first.status_code == 201 and send(cancel).json()["id"] == first.json()["id"]
+    other = send(appointment | {"date": "2027-01-02T00:00:00Z"})
+    assert other.status_code == 201
+    second_cancel = cancel | {"related_id": other.json()["id"]}
+    assert send(second_cancel).status_code == 409
+    assert send(second_cancel | {"request_id": str(uuid4())}).status_code == 201
+    assert send({"kind": "message", "title": "changed", "request_id": cancel["request_id"]}).status_code == 409
     for request_id in (None, str(uuid4())):
         duplicate = send(cancel | {"request_id": request_id})
         assert duplicate.status_code == 409 and duplicate.json()["detail"]["code"] == "NOT_READY"

@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +27,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from labels import resolve_label
+from labels import STATUS_KEYS, _discrete_token, _is_missing, resolve_label
 
 # 治疗前基线特征：键 -> 类型（numeric / cat）
 FEATURE_COLS: dict[str, str] = {
@@ -68,9 +69,9 @@ LABEL_SOURCE_COLS = [
 # ---------- 枚举归一化（中文 / 英文 / 后端枚举统一） ----------
 
 def _norm_receptor(value: Any) -> str:
-    if value is None:
+    if pd.isna(value):
         return "unknown"
-    s = str(value).strip().lower()
+    s = _discrete_token(value)
     if s in ("positive", "pos", "+", "阳性", "阳", "1", "yes", "有"):
         return "positive"
     if s in ("negative", "neg", "-", "阴性", "阴", "0", "no", "无"):
@@ -81,9 +82,9 @@ def _norm_receptor(value: Any) -> str:
 
 
 def _norm_her2(value: Any) -> str:
-    if value is None:
+    if pd.isna(value):
         return "unknown"
-    s = str(value).strip().lower().replace(" ", "")
+    s = _discrete_token(value).replace(" ", "")
     if s in ("0", "1+", "2+", "3+"):
         return s
     if s in ("positive", "pos", "阳性", "阳"):
@@ -98,7 +99,7 @@ def _norm_her2(value: Any) -> str:
 
 
 def _norm_subtype(value: Any) -> str:
-    if value is None:
+    if pd.isna(value):
         return "unknown"
     raw = str(value).strip()
     low = raw.lower().replace(" ", "").replace("-", "")
@@ -113,18 +114,41 @@ def _norm_subtype(value: Any) -> str:
     return raw
 
 
+def _norm_integer_category(value: Any) -> str:
+    if pd.isna(value) or str(value).strip() in _MISSING:
+        return "unknown"
+    # Preserve stage text, case and leading zeros. Only drop a zero fraction.
+    return re.sub(r"^([0-9]+)\.0+$", r"\1", str(value).strip())
+
+
 CAT_NORMALIZERS = {
     "er_status": _norm_receptor,
     "pr_status": _norm_receptor,
     "her2_status": _norm_her2,
     "molecular_subtype": _norm_subtype,
+    "grade": _norm_integer_category,
+    "ct_stage": _norm_integer_category,
+    "cn_stage": _norm_integer_category,
 }
+
+
+_EMPTY = {"", "NaN", "nan", "NULL", "null", "None", "<NA>"}
+_MISSING = _EMPTY | {"NA", "N/A", "n/a"}
+
+
+def _missing_value(value: Any) -> bool:
+    return pd.isna(value) or str(value).strip() in _MISSING
 
 
 def load_records(path: str | Path) -> list[dict]:
     p = Path(path)
     if p.suffix.lower() == ".csv":
-        df = pd.read_csv(p)
+        # Keep identifiers and stages lexical. NA/N/A are exclusion states in
+        # status columns, but missing values in e.g. patient IDs and features.
+        df = pd.read_csv(p, dtype=str, keep_default_na=False)
+        for key in df.columns:
+            markers = _EMPTY if key in STATUS_KEYS else _MISSING
+            df[key] = df[key].mask(df[key].str.strip().isin(markers))
         return df.to_dict("records")
     with open(p, encoding="utf-8") as f:
         data = json.load(f)
@@ -144,12 +168,23 @@ def flatten_record(rec: dict) -> dict:
     bp = rec.get("breast_profile")
     if isinstance(bp, dict):
         for k, v in bp.items():
-            flat.setdefault(k, v)
+            # NA/N/A in status columns explicitly exclude a case, even when
+            # the nested profile has a usable label.
+            if k in STATUS_KEYS:
+                if _is_missing(flat.get(k)):
+                    flat[k] = v
+            elif k in FEATURE_COLS and _missing_value(flat.get(k)):
+                flat[k] = v
+            else:
+                flat.setdefault(k, v)
     patient = rec.get("patient")
     if isinstance(patient, dict):
-        if flat.get("age") is None and patient.get("age") is not None:
+        if _missing_value(flat.get("age")) and patient.get("age") is not None:
             flat["age"] = patient["age"]
-        flat.setdefault("patient_id", patient.get("id") or patient.get("patient_id"))
+        if _missing_value(flat.get("patient_id")):
+            flat["patient_id"] = patient.get("patient_id")
+            if _missing_value(flat["patient_id"]):
+                flat["patient_id"] = patient.get("id")
     return flat
 
 
@@ -165,12 +200,10 @@ def _encode(df: pd.DataFrame, train_idx):
         names += NUMERIC_COLS
 
     if CAT_COLS:
-        cat = df.reindex(columns=CAT_COLS)
+        cat = df.reindex(columns=CAT_COLS).astype(object)
         for col in CAT_COLS:
             if col in CAT_NORMALIZERS:
                 cat[col] = cat[col].map(CAT_NORMALIZERS[col])
-            else:
-                cat[col] = cat[col].astype(str).fillna("unknown")
         cat = cat.fillna("unknown").astype(str)
         oh = OneHotEncoder(handle_unknown="ignore")
         oh.fit(cat.iloc[train_idx])
@@ -192,17 +225,22 @@ def build_dataset(records: list[dict]):
     for raw_rec in records:
         rec = flatten_record(raw_rec)
         label, reason = resolve_label(rec)
-        pid = rec.get("patient_id") or rec.get("case_code") or rec.get("id")
+        pid = next((str(value).strip() for value in
+                    (rec.get("patient_id"), rec.get("case_code"), rec.get("id"))
+                    if not _missing_value(value)), None)
         if label is None:
             dropped.append({"patient_id": pid, "reason": reason})
             continue
         row = {}
         for k in FEATURE_COLS:
-            row[k] = rec.get(k)
+            value = rec.get(k)
+            row[k] = None if _missing_value(value) else value
         rows.append(row)
         y.append(label)
-        ids.append(str(pid))
+        if pid is None:
+            raise ValueError("Missing patient_id, case_code or id for labeled record")
+        ids.append(pid)
         split = rec.get("split")
-        splits.append("" if pd.isna(split) else str(split).strip().lower())
+        splits.append("" if _missing_value(split) else str(split).strip().lower())
 
     return pd.DataFrame(rows), np.asarray(y, dtype=int), ids, splits, dropped

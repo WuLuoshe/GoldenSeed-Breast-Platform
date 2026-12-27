@@ -22,7 +22,7 @@ export function SpecialtyPanel({ role, status }: { role: string; status: MemoryS
     <strong>{specialty.title}</strong>
     <p>{specialty.description}</p>
     <details>
-      <summary>内置专科记忆 · {specialty.practices.length} 条</summary>
+      <summary>专科规范 · {specialty.practices.length} 条</summary>
       <small>供核对资料和准备追问使用，不保存个人病情，不替代医生判断。</small>
       {specialty.practices.map(item => <article key={item.title}>
         <b>{item.title}</b>
@@ -66,9 +66,9 @@ export function PreferencesPanel({ role, status }: { role: string; status: Memor
     <p>偏好仅跟随当前账号。规则回答和拒答保持原样。</p>
     <div className="bc-pair">
       <button aria-pressed={section === 'tone'} onClick={() => select('tone')}>
-        <b>人设</b><span>{tones[draft.tone]} · {lengths[draft.length]}</span><Heart weight="fill"/></button>
+        <b>沟通风格</b><span>{tones[draft.tone]} · {lengths[draft.length]}</span><Heart weight="fill"/></button>
       <button aria-pressed={section === 'habits'} onClick={() => select('habits')}>
-        <b>记忆</b><span>{draft.habits.length} 条沟通偏好</span><Sparkle weight="fill"/></button>
+        <b>表达习惯</b><span>{draft.habits.length} 条沟通偏好</span><Sparkle weight="fill"/></button>
     </div>
     <fieldset disabled={busy}>
       {section === 'tone' ? <>
@@ -80,11 +80,11 @@ export function PreferencesPanel({ role, status }: { role: string; status: Memor
         <div className="bc-choices">{(Object.keys(lengths) as Preferences['length'][]).map(l =>
           <button key={l} aria-pressed={draft.length === l} onClick={() => change({ length: l })}>{lengths[l]}</button>)}</div>
       </> : <>
-        <legend>希望智伴记住什么？</legend>
+        <legend>表达习惯</legend>
         {(Object.keys(habits) as Preferences['habits']).map(h =>
           <label key={h}><input type="checkbox" checked={draft.habits.includes(h)}
             onChange={e => change({ habits: e.target.checked ? [...draft.habits, h] : draft.habits.filter(x => x !== h) })}/>{habits[h]}</label>)}
-        <small>取消勾选并保存即可忘记。这里不保存病情和对话原文。</small>
+        <small>取消勾选并保存即可停用。这里不保存病情和对话原文。</small>
       </>}
       <div className="bc-actions">
         <button onClick={() => change(defaults)}>恢复默认</button>
@@ -92,6 +92,6 @@ export function PreferencesPanel({ role, status }: { role: string; status: Memor
       </div>
       <span role="status">{message}</span>
     </fieldset>
-    <details><summary>查看原有记忆库</summary><MemoryPanel role={role} status={status}/></details>
+    <details><summary>查看经验记录</summary><MemoryPanel role={role} status={status}/></details>
   </div>
 }

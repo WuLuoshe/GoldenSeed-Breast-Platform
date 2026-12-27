@@ -10,7 +10,7 @@ from test_breast_agent import case, system, ask, status, audits
 @pytest.fixture(autouse=True)
 def provider(monkeypatch):
     from app.breast_agent import llm
-    for key, value in dict(ENABLED="yes", BASE_URL="https://example.invalid/v1/", API_KEY="fake", MODEL="demo").items():
+    for key, value in dict(ENABLED="yes", ALLOW_EXTERNAL="1", BASE_URL="https://example.invalid/v1/", API_KEY="fake", MODEL="demo").items():
         monkeypatch.setenv("AGENT_LLM_" + key, value)
     async def unexpected(*args):
         pytest.fail("unexpected provider call")

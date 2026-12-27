@@ -37,7 +37,7 @@ def evaluate(name, manifest, cases, hashes, repeats):
             api.gate(False,False)
             for split,items in cases.items():
                 meta = dict(run_id=secrets.token_hex(6),split=split,repeats=repeats,mode="deterministic",
-                            llm=dict(base_url=None,model=None,kb_llm=False),api_revision="0010",
+                            llm=dict(base_url=None,model=None,kb_llm=False),api_revision="0011",
                             dataset_sha256=hashes,config=name,followup_plan_count=api.plan_count)
                 results = R.dataset(api,items,meta)
                 summary = S.aggregate(results,[],[],meta)

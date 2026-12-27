@@ -2,6 +2,7 @@ import asyncio
 import base64
 from collections import Counter
 import hashlib
+import json
 import logging
 import os
 import sqlite3
@@ -78,7 +79,9 @@ def prepare_content(parsed):
         fail(422, "KB_EMPTY_CONTENT", "资料正文为空")
     if len(chunks) > C.KB_MAX_CHUNKS_PER_DOC:
         fail(413, "KB_CONTENT_TOO_LARGE", "资料分段过多")
-    digest = hashlib.sha256(unicodedata.normalize("NFKC", text).encode()).hexdigest()
+    canonical = [(unicodedata.normalize("NFKC", b.locator).strip(),
+                  unicodedata.normalize("NFKC", b.text)) for b in parsed.blocks]
+    digest = hashlib.sha256(json.dumps(canonical, ensure_ascii=False).encode()).hexdigest()
     return text, chunks, digest
 
 
@@ -196,15 +199,25 @@ async def delete(actor, doc_id):
 
 
 def resolve_doc_filter(scopes, kb_doc_ids):
-    if not kb_doc_ids:
+    if kb_doc_ids is None:
         return None
     return store.authorized_doc_ids(tuple(sorted(set(map(str, kb_doc_ids)))), scopes)
 
 
 def _search(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
+    for _ in range(2):
+        hits = _search_once(scopes, query, limit, query_mode, kb_doc_ids, use_cache)
+        if hits is not None:
+            return hits
+    return []
+
+
+def _search_once(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
     from ..breast_agent import cache
 
     doc_filter = resolve_doc_filter(scopes, kb_doc_ids)
+    if doc_filter == ():
+        return []
     mode = os.getenv("AGENT_KB_RETRIEVER_MODE", "enhanced")
     basic = mode == "basic"
     provider = None if basic else retriever.get_embedding_provider()
@@ -215,6 +228,16 @@ def _search(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
         options["doc_filter"] = doc_filter
     if model:
         options["embedding_model"] = model
+
+    def checked(hits, stamp, *, publish=False):
+        ids = {str(hit.doc_id) for hit in hits}
+        if ids and ids != set(store.authorized_doc_ids(tuple(ids), scopes)):
+            return None
+        if stamp != store.corpus_version(scopes, **options):
+            return None
+        if publish and hits:
+            cache.cache_set(result_key(stamp), hits)
+        return hits
 
     index = None
     if use_cache:
@@ -229,7 +252,7 @@ def _search(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
 
         cached = cache.cache_get(result_key(version))
         if cached is not None:
-            return cached
+            return checked(cached, version)
         if not basic:
             index = retriever.get_cached_index((*prefix, version))
         if index is None:
@@ -237,7 +260,7 @@ def _search(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
             if not basic:
                 index = retriever.put_cached_index((*prefix, version), retriever.build_index(chunks, model))
     else:
-        chunks = store.all_chunks(scopes, **options)
+        version, chunks = store.corpus_snapshot(scopes, **options)
         if model:
             index = retriever.build_index(chunks, model)
 
@@ -247,16 +270,15 @@ def _search(scopes, query, limit, query_mode, kb_doc_ids, use_cache):
         vector = None
         if provider and index.dense is not None:
             try:
+                scan_kb_phi(query)
                 vector = embeddings.normalize(provider.embed_query(query))
                 if vector.size != index.dense.shape[1]:
                     raise ValueError("Embedding dimension changed")
             except Exception:
                 # A transient provider failure must never populate the dense result cache.
-                return retriever.enhanced_search_indexed(index, query, limit)
+                return checked(retriever.enhanced_search_indexed(index, query, limit), version)
         hits = retriever.enhanced_search_indexed(index, query, limit, vector, model, threshold)
-    if use_cache and hits and version == store.corpus_version(scopes, **options):
-        cache.cache_set(result_key(version), hits)
-    return hits
+    return checked(hits, version, publish=use_cache)
 
 
 async def search_hits(actor, query, limit=5, scopes=None, use_cache=False, query_mode="kb", kb_doc_ids=None):
@@ -282,8 +304,11 @@ def _reindex(actor, data):
     batch = store.stale_chunks(model, data.limit, ids)
     if not batch:
         return C.KbReindexOut(embedded=0, skipped=0, failed=0, model_id=model)
+    documents = [r["title"] + "\n" + r["text"] for r in batch]
+    for document in documents:
+        scan_kb_phi(document)
     try:
-        vectors = provider.embed_documents([r["title"] + "\n" + r["text"] for r in batch])
+        vectors = provider.embed_documents(documents)
         if len(vectors) != len(batch):
             raise embeddings.EmbeddingUnavailable
     except Exception:

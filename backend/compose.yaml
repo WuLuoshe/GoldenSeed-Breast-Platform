@@ -3,7 +3,8 @@ x-backend: &backend
   image: breastcare-local:0.1.0
   build: .
 x-runtime: &runtime
-  DATABASE_URL: postgresql+psycopg://breastcare_app:${POSTGRES_APP_PASSWORD:?Run python -m scripts.configure}@postgres:5432/breastcare
+  DATABASE_URL: postgresql+psycopg://breastcare_app@postgres:5432/breastcare
+  PGPASSWORD: ${POSTGRES_APP_PASSWORD:?Run python -m scripts.configure}
   BROKER_URL: redis://redis:6379/0
   STORAGE_BACKEND: minio
   MINIO_ENDPOINT: minio:9000
@@ -25,6 +26,7 @@ x-runtime: &runtime
   POST_TREATMENT_DAYS: ${POST_TREATMENT_DAYS:-14}
   SURVEILLANCE_DAYS: ${SURVEILLANCE_DAYS:-90}
   RECALL_DAYS: ${RECALL_DAYS:-180}
+  RUNTIME_DIR: /srv/breastcare/runtime
 services:
   postgres:
     image: postgres:17
@@ -78,7 +80,8 @@ services:
     <<: *backend
     command: ["alembic", "upgrade", "head"]
     environment:
-      MIGRATION_DATABASE_URL: postgresql+psycopg://breastcare_owner:${POSTGRES_OWNER_PASSWORD:?Run python -m scripts.configure}@postgres:5432/breastcare
+      MIGRATION_DATABASE_URL: postgresql+psycopg://breastcare_owner@postgres:5432/breastcare
+      PGPASSWORD: ${POSTGRES_OWNER_PASSWORD:?Run python -m scripts.configure}
       OBJECT_MAP_KEY: ${OBJECT_MAP_KEY:-}
       OBJECT_MAP_KEY_FILE: /secrets/object-map
     volumes: [secrets:/secrets:ro]
@@ -97,7 +100,9 @@ services:
       SCREENER2_PASSWORD: ${SCREENER2_PASSWORD:?Run python -m scripts.configure}
       CLINICIAN_PASSWORD: ${CLINICIAN_PASSWORD:?Run python -m scripts.configure}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run python -m scripts.configure}
-    volumes: [secrets:/secrets:ro]
+    volumes:
+      - secrets:/secrets:ro
+      - runtime_data:/srv/breastcare/runtime
     ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     networks: [backend, ingress]
     depends_on:
@@ -112,7 +117,9 @@ services:
     <<: *backend
     command: ["celery", "-A", "app.worker:celery", "worker", "--loglevel=INFO", "--concurrency=2"]
     environment: *runtime
-    volumes: [secrets:/secrets:ro]
+    volumes:
+      - secrets:/secrets:ro
+      - runtime_data:/srv/breastcare/runtime
     networks: [backend]
     depends_on:
       migrate: {condition: service_completed_successfully}
@@ -133,3 +140,4 @@ volumes:
   pgdata: {}
   objects: {}
   secrets: {}
+  runtime_data: {}

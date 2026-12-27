@@ -29,12 +29,12 @@ export type MemoryItem = {
 
 async function call<T>(path: string, method = 'GET', body?: unknown) {
   const session = readBreastSession()
-  if (session?.localDemo || session?.access_token?.startsWith('demo-fallback-')) throw new Error('本地演示未启用记忆')
+  if (session?.localDemo || session?.access_token?.startsWith('demo-fallback-')) throw new Error('本地演示暂不支持该功能')
   try {
     return await breastApi<T>('/agent/memory' + path, method, body)
   } catch (failure) {
     const { status, code } = (failure || {}) as { status?: number; code?: string }
-    const message = code === 'MEMORY_PHI_REJECTED' ? '内容可能包含敏感信息，未保存' : '记忆服务暂不可用，请稍后重试'
+    const message = code === 'MEMORY_PHI_REJECTED' ? '内容可能包含敏感信息，未保存' : '服务暂不可用，请稍后重试'
     throw Object.assign(new Error(message), { status, code })
   }
 }

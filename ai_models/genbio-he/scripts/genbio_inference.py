@@ -5,7 +5,9 @@ import hashlib
 import json
 import logging
 import re
+import tempfile
 import threading
+from contextlib import contextmanager
 import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,6 +22,13 @@ import extract_pathfm_manifest_v2 as pathfm
 import genbio_context as context
 import genbio_quick as quick
 import genbio_tile_scorer as tiles
+
+MAX_PENDING_JOBS = 16
+
+
+class QueueFullError(RuntimeError):
+    pass
+
 
 ROOT = Path(__file__).resolve().parent.parent
 FEATURES = ROOT / "数据" / "features"
@@ -37,10 +46,21 @@ def digest(path, algorithm="sha256"):
         return hashlib.file_digest(source, algorithm).hexdigest()
 
 
+@contextmanager
+def atomic_output(path):
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=path.name + ".", suffix=".tmp",
+                                     delete=False) as handle:
+        temp = Path(handle.name)
+    try:
+        yield temp
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def write_json(path, value):
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-    temp.replace(path)
+    with atomic_output(path) as temp:
+        temp.write_text(json.dumps(value, ensure_ascii=False, allow_nan=False), encoding="utf-8")
 
 
 def file_revision(path):
@@ -101,6 +121,9 @@ class Inference:
             cutoff = confidence["thresholds"][confidence["release_budget"]]
             if cutoff is None or not np.isfinite(cutoff):
                 raise ValueError("置信度阈值不可用")
+            if (confidence["variant"] in context.FEATURE_SETS
+                    or confidence["variant"] == "first_hint_agreement" or "scale" in confidence):
+                context.validate_scale(confidence)
             self.confidence = confidence
             components += [confidence_model_path, Path(context.__file__)]
         self.version = hashlib.sha256("".join(digest(p) for p in components).encode()).hexdigest()
@@ -143,10 +166,16 @@ class Inference:
             current = self.jobs.get(job_id)
             if current and current["status"] != "failed":
                 return current.copy()
+            if sum(job["status"] in {"queued", "running"} for job in self.jobs.values()) >= MAX_PENDING_JOBS:
+                raise QueueFullError("推理队列已满，请稍后重试")
             pending = {"job_id": job_id, "slide_id": slide_id, "status": "queued",
                        "progress": {"phase": "queued", "scored_tiles": 0, "total_tiles": None}}
             self.jobs[job_id] = pending
-            self.worker.submit(self.run, pending, path, revision)
+            try:
+                self.worker.submit(self.run, pending, path, revision)
+            except RuntimeError:
+                self.jobs.pop(job_id)
+                raise
             return pending.copy()
 
     def status(self, job_id):
@@ -229,9 +258,8 @@ class Inference:
         if progress is not None:
             progress("rendering", len(coords), len(coords))
         heatmap = accept.render_heatmap(thumb, size, meta, coords, np.arange(len(coords)), logits)
-        heat_tmp = heat.with_suffix(".tmp")
-        heatmap.save(heat_tmp, format="JPEG", quality=88)
-        heat_tmp.replace(heat)
+        with atomic_output(heat) as heat_tmp:
+            heatmap.save(heat_tmp, format="JPEG", quality=88)
         side = int(meta["read_l0"])
         offset = int(meta["offset_l0"])
 
@@ -323,6 +351,8 @@ def handler_for(service):
                 if not isinstance(body, dict):
                     raise ValueError("请求需要 JSON 对象")
                 job = service.submit(body.get("slide_id"))
+            except QueueFullError as exc:
+                return self.reply(429, {"error": str(exc)})
             except (json.JSONDecodeError, UnicodeError):
                 return self.reply(400, {"error": "请求需要合法的 JSON"})
             except ValueError as exc:

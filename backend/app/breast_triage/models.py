@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import Field
 
 from ..contracts import Label, Score, Short, Strict, Version
+from ..measurements import MeasurementInput, Percent, measurement
 
 Shape = Literal["oval", "round", "irregular", "unknown"]
 Margin = Literal["circumscribed", "microlobulated", "indistinct", "spiculated", "unknown"]
@@ -22,10 +23,10 @@ Her2Status = Literal["0", "1+", "2+", "3+", "positive", "negative", "equivocal",
 Suggestion = Literal["benign", "indeterminate", "suspicious"]
 
 
-class LesionDescriptors(Strict):
+class LesionDescriptors(MeasurementInput):
     """Structured mammogram/imaging descriptors. No raw pixels are accepted here."""
 
-    size_mm: Annotated[float, Field(ge=0, le=200)] | None = None
+    size_mm: Annotated[float, Field(ge=0, le=200), measurement(200)] | None = None
     shape: Shape | None = None
     margin: Margin | None = None
     calcification: Calcification | None = None
@@ -36,16 +37,16 @@ class LesionDescriptors(Strict):
     birads: Birads | None = None
 
 
-class ReceptorFeatures(Strict):
+class ReceptorFeatures(MeasurementInput):
     """Pathology/receptor features when already recorded; optional at pre-screening."""
 
     er_status: ReceptorStatus | None = None
     pr_status: ReceptorStatus | None = None
     her2_status: Her2Status | None = None
-    ki67_percent: Annotated[float, Field(ge=0, le=100)] | None = None
+    ki67_percent: Percent | None = None
 
 
-class BreastTriageIn(Strict):
+class BreastTriageIn(MeasurementInput):
     age: Annotated[int, Field(ge=0, le=120, strict=True)] | None = None
     sex: Literal["female", "male", "other", "unknown"] = "unknown"
     risk_factors: dict[Label, bool] = Field(default_factory=dict, max_length=30)

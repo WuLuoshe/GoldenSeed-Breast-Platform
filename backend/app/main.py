@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import math
@@ -40,6 +41,7 @@ from .v1_routes import router as v1_router
 from .workspace_routes import router as workspace_router
 
 log = logging.getLogger(__name__)
+EXPECTED_ALEMBIC_REVISION = "0011"
 ERRORS = {401:"Authentication required",403:"Role denied",404:"Object not accessible",
     408:"Request body timeout",409:"Business precondition or version conflict",413:"Request body too large",
     415:"Unsupported image type",422:"Invalid request",429:"Rate limit exceeded",
@@ -79,9 +81,9 @@ async def bad_request(request, exc):
 @app.get("/health", tags=["operations"])
 async def health() -> dict[str,str]:
     try:
-        async with engine.connect() as conn:
+        async with asyncio.timeout(2), engine.connect() as conn:
             revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0010":
+        if revision != EXPECTED_ALEMBIC_REVISION:
             raise RuntimeError("Wrong schema revision")
     except Exception:
         fail(503,"NOT_READY","Database or migration not ready")
@@ -476,6 +478,8 @@ async def followup_complete(fid:UUID,actor:Review):
         if changed:
             await record(conn,actor,"followup_completed","followup_plan",str(fid))
         row = changed or await one(conn,followup_plan,followup_plan.c.id==str(fid))
+        if row is None:
+            fail(409, "NOT_READY", "Follow-up plan is no longer active")
     return dict(row)
 
 @app.get(API+"/audit",tags=["operations"],response_model=list[C.AuditOut])

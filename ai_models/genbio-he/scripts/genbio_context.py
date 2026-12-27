@@ -45,13 +45,27 @@ def candidate_features(coords, logits, reference):
     return indices, matrix
 
 
+def validate_scale(model):
+    scale = np.asarray(model.get("scale"), dtype=float)
+    if (scale.shape != (len(model["columns"]),) or not np.isfinite(scale).all()
+            or np.any(scale <= 0)):
+        raise ValueError("Calibration scale must have one finite positive value per column")
+    return scale
+
+
 def model_scores(features, model):
+    scale = validate_scale(model)
     values = features[:, model["columns"]]
-    return ((values - np.asarray(model["center"])) / np.asarray(model["scale"])
-            @ np.asarray(model["coefficients"])) + float(model["intercept"])
+    scores = ((values - np.asarray(model["center"])) / scale
+              @ np.asarray(model["coefficients"])) + float(model["intercept"])
+    if scores.shape != (len(features),) or not np.isfinite(scores).all():
+        raise ValueError("Expected one finite calibration score per candidate")
+    return scores
 
 
 def top2(indices, scores):
+    if not np.isfinite(scores).all():
+        raise ValueError("Cannot rank non-finite scores")
     order = np.argsort(-scores, kind="stable")[:2]
     return indices[order], scores[order]
 
@@ -85,5 +99,7 @@ def calibrated_picks(coords, logits, reference, model):
     quick = np.searchsorted(index, pick_quick(coords, logits, reference))
     positions, values = selection(features, quick, np.searchsorted(index, np.argmax(reference)), model)
     threshold = model["thresholds"][model["release_budget"]]
+    if not np.isfinite(values).all() or not np.isfinite(threshold):
+        raise ValueError("Non-finite calibration values or threshold")
     eligible = values >= threshold
     return index[positions[eligible]], values[eligible]

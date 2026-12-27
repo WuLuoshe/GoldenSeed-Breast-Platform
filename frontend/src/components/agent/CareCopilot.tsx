@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { roleBase, roles } from '../../layouts/workflowConfig'
 import { fetchAgentStatus, queryAgent, staleSnapshot } from '../../services/agentApi'
 import {
-  buildQuery, citationTab, clampLauncher, clampPanelBox, confidenceLabel, demoMessage, isCurrent, isDrag, launcherMargin,
+  beginRequest, completeTurn, turnsForSnapshot, buildQuery, citationTab, clampLauncher, clampPanelBox, confidenceLabel, demoMessage, isCurrent, isDrag, launcherMargin,
   patientMessage, quickQuestions, reasoningStepLabel, resolveNavigation, resizePanelBox, scopeKey, statusLabel, unavailable,
   initialMode, workspaceLabel
 } from './agentModel'
@@ -147,7 +147,7 @@ function usePanelBox(enabled: boolean) {
   })
   const [mode, setMode] = useState<'move' | 'resize' | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return
     const element = node.current
     if (!element) return
@@ -245,6 +245,7 @@ type ViewProps = Scope & {
   mode?: QueryMode
   onMode?: (mode: QueryMode) => void
   onKbChanged?: () => void
+  onRetryStatus?: () => void
   open: boolean
   mobile: boolean
   busy: boolean
@@ -326,7 +327,7 @@ function Answer({ response: r, view, rating, rate }: {
       title={r.confidence_reason || undefined} aria-label={[confidenceLabel(r.confidence), r.confidence_reason].filter(Boolean).join('，')}>
       {confidenceLabel(r.confidence)}
     </span>}
-    {refused && <strong>无法回答 · {r.guardrail.code}</strong>}
+    {refused && <strong>{r.guardrail.code === 'OUT_OF_SCOPE' ? '超出乳腺专科范围 · ' : ''}无法回答 · {r.guardrail.code}</strong>}
     {r.guardrail.manual_review_required && <strong>需人工复核</strong>}
     <p>{r.answer}</p>
     {!!r.reasoning_trace?.length && <details className="bc-copilot-reasoning">
@@ -389,13 +390,13 @@ export function CareCopilotView(v: ViewProps) {
   const [view, setView] = useState<PanelTab>(v.tab ?? 'chat')
   const [ratings, setRatings] = useState<Record<string, Rating>>({})
   const drag = useLauncherDrag(v.launcher)
-  const panelBox = usePanelBox(!v.mobile)
+  const panelBox = usePanelBox(v.open && !v.mobile)
   useEffect(() => { if (v.tab) setView(v.tab) }, [v.tab, v.tabSeq])
   useEffect(() => { if (v.resetSeq) { drag.reset(); panelBox.reset() } }, [v.resetSeq])
   const label = workspaceLabel(v.role, v.workspaceTab)
   const memoryEnabled = v.memory?.enabled === true
   const kbEnabled = v.status?.kb_enabled === true
-  const tabs = { chat: '问答', kb: '知识库', memory: '人设与记忆' } as const
+  const tabs = { chat: '问答', kb: '知识库', memory: '个性偏好' } as const
   const active = (view === 'kb' && !kbEnabled) || (view === 'memory' && !memoryEnabled) ? 'chat' : view
   async function rate(turn: ChatTurn, signal: 'helpful' | 'needs_review') {
     if (!turn.response) return
@@ -463,7 +464,10 @@ export function CareCopilotView(v: ViewProps) {
           {!reason && (v.status?.snapshot_id ? ' · 已获取快照' : ' · 等待同步')}</>}
         </div>
         <div className="bc-copilot-messages" ref={v.messages} aria-live="polite" aria-busy={v.busy}>
-          {reason || <>
+          {!v.localDemo && !v.status && v.error && !v.retry && v.onRetryStatus ? <>
+            <p role="alert">{v.error}</p>
+            <button disabled={v.busy} onClick={v.onRetryStatus}>重新加载助手</button>
+          </> : reason || <>
             {!v.turns.length && !v.busy && !v.error && <div className="bc-copilot-welcome">
               <IpMark size={96} className="bc-copilot-ip-hero"/>
               <span>有依据的回答，才值得相信</span>
@@ -553,7 +557,7 @@ function ScopedCopilot(scope: Scope) {
     'divider',
     { label: '问答 · 循证提问', onSelect: () => openTab('chat') },
     { label: '知识库', onSelect: () => openTab('kb') },
-    { label: '人设与记忆', onSelect: () => openTab('memory') },
+    { label: '个性偏好', onSelect: () => openTab('memory') },
     'divider',
     { label: '恢复默认位置', onSelect: () => setResetSeq(n => n + 1) },
     { label: '隐藏悬浮图标', hint: '设置可恢复', onSelect: () => setCopilotHidden(true) },
@@ -628,9 +632,16 @@ function ScopedCopilot(scope: Scope) {
     return () => { active = false }
   }, [open, localDemo])
 
+  const statusSequence = useRef(0)
+  const latestStatus = useRef<AgentStatus | undefined>(undefined)
   async function refresh(id: number) {
+    const current = beginRequest(statusSequence)
     const next = await fetchAgentStatus(patientId || undefined)
-    if (isCurrent(sequence, id)) setStatus(next)
+    if (current() && isCurrent(sequence, id)) {
+      latestStatus.current = next
+      setStatus(next)
+      setTurns(previous => turnsForSnapshot(previous, next.snapshot_id))
+    }
     return next
   }
 
@@ -665,23 +676,26 @@ function ScopedCopilot(scope: Scope) {
       const requestKbOnly = requestMode === 'kb'
       if (!current.enabled || (!requestKbOnly && !current.snapshot_id)) throw new Error(unavailable)
       const request_id = crypto.randomUUID()
-      setTurns(previous => [...previous, { question }])
+      const pending: ChatTurn = { question, mode: requestMode, pendingSnapshot: current.snapshot_id }
+      setTurns(previous => [...previous, pending])
       if (value === draft) setDraft('')
       const response = await queryAgent(buildQuery(requestMode, request_id, question, patientId, current.snapshot_id, scope.workspaceTab))
       if (!isCurrent(sequence, id)) return
       if (response.request_id !== request_id || (!requestKbOnly &&
-        (response.patient_id !== current.patient_id || response.snapshot_id !== current.snapshot_id))) throw new Error(unavailable)
+        (response.patient_id !== current.patient_id || response.snapshot_id !== current.snapshot_id ||
+          latestStatus.current?.snapshot_id !== current.snapshot_id))) throw new Error(unavailable)
       retryMode.current = undefined
-      setTurns(previous => [...previous.slice(0, -1), { question, response, mode: requestMode, workspaceTab: scope.workspaceTab?.trim() || undefined }])
+      setTurns(previous => completeTurn(previous, pending, { question, response, mode: requestMode, workspaceTab: scope.workspaceTab?.trim() || undefined }))
     } catch (failure) {
       if (!isCurrent(sequence, id)) return
       const e = failure as Error & { status?: number; code?: string }
       setError(e.message)
       setTurns(previous => previous.at(-1)?.response ? previous : previous.slice(0, -1))
-      setDraft(question)
+      setDraft(previous => previous || question)
       setRetry(question)
       retryMode.current = requestMode
       if (requestMode !== 'kb' && staleSnapshot(e)) {
+        setTurns(previous => turnsForSnapshot(previous, null))
         setStatus(previous => previous && { ...previous, snapshot_id: null })
         try { await refresh(id) } catch {
           if (isCurrent(sequence, id)) setError(e.message + '。' + unavailable)
@@ -706,6 +720,7 @@ function ScopedCopilot(scope: Scope) {
       setRetry('')
     }}
     onKbChanged={() => { void refresh(sequence.current).catch(() => undefined) }}
+    onRetryStatus={() => setActivation(value => value + 1)}
     onDraft={setDraft} onSend={value => send(value, value === retry ? retryMode.current : undefined)} onToggle={() => {
       if (open) return dismiss()
       if (!status && !busy) setActivation(value => value + 1)

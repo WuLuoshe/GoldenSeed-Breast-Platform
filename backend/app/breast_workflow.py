@@ -1,5 +1,6 @@
 """Local demo enrolment and authenticated patient/staff workflow persistence."""
 import base64
+import hashlib
 import re
 import os
 import json
@@ -8,13 +9,14 @@ from datetime import datetime, timezone, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid5
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, Field
-from sqlalchemy import insert, select, update
+from pydantic import BaseModel, Field, StringConstraints, field_validator
+from sqlalchemy import JSON, func, insert, select, type_coerce, update
 from .auth import Actor, issue_token, login, principal, rate_limit_login, roles, STAFF_PASSWORDS
 from .contracts import PatientOut, Strict, Timeline
 from .breast_rules import extract, infer_stage, infer_subtype
 from .db import aware, engine, now, one, reserve_sqlite_write, uid
 from .domain import fail, owned_patient, patient_access, record
+from .http_guard import JSONInputRoute
 from .schema_v1 import patient
 from .schema_v4 import portal_account
 from .schema_v10 import followup_plan
@@ -23,7 +25,7 @@ from .schema_v9 import workflow_event
 from .breast_routes import (BreastProfileOut, PatientBreastProfileOut, add_months, profile_with_birads,
                             _build_patient_view, _default_profile, _with_conflicts)
 
-router = APIRouter(prefix='/v1', tags=['breast workflow'])
+router = APIRouter(prefix='/v1', tags=['breast workflow'], route_class=JSONInputRoute)
 Current = Annotated[Actor, Depends(principal)]
 
 
@@ -238,13 +240,31 @@ class WorkflowOut(Strict):
     timeline: Timeline
 
 
+def event_metadata(dialect):
+    columns = workflow_event.c
+    detail = columns.detail
+    if dialect == "postgresql":
+        metadata = detail.op("-")("content")
+    else:
+        metadata = func.json_remove(detail, "$.content")
+    # Historical records have no byte count. Return only scalar lengths and metadata.
+    content = detail["content"].as_string()
+    unpadded = func.length(func.rtrim(content, "="))
+    return select(*(c for c in columns if c.key != "detail"),
+                  type_coerce(metadata, JSON).label("detail"),
+                  unpadded.label("attachment_chars"))
+
+
 def public_event(event):
+    event = dict(event)
+    chars = event.pop("attachment_chars", None)
     detail = dict(event["detail"])
+    detail.pop("request", None)
     content = detail.pop("content", None)
     if content:
-        # Uploaded Base64 is validated on write. Account for padding without decoding the file.
-        padding = 2 if content.endswith("==") else int(content.endswith("="))
-        detail.update(size_bytes=len(content) // 4 * 3 - padding, download_id=event["id"])
+        chars = len(content.rstrip("="))
+    if chars:
+        detail.update(size_bytes=chars * 3 // 4, download_id=event["id"])
     return dict(event) | {"detail": detail}
 
 
@@ -254,7 +274,9 @@ async def detail(pid: UUID, actor: Current):
     async with engine.begin() as conn:
         person = await owned_patient(conn, actor, str(pid))
         profile = await profile_with_birads(conn, str(pid))
-        events = (await conn.execute(select(workflow_event).where(workflow_event.c.patient_id == str(pid)).order_by(workflow_event.c.created_at, workflow_event.c.id))).mappings().all()
+        events = (await conn.execute(event_metadata(conn.dialect.name)
+            .where(workflow_event.c.patient_id == str(pid))
+            .order_by(workflow_event.c.created_at, workflow_event.c.id))).mappings().all()
         timeline = await read_timeline(conn, person)
         await record(conn, actor, 'view_record', 'patient', str(pid), section='breast_workflow')
         return {'patient': {key: value for key, value in dict(person).items() if key != 'owner_id'},
@@ -266,15 +288,25 @@ INTERVALS = {"daily": 0, "monthly": 1, "quarterly": 3, "half_year": 6, "yearly":
 
 
 class PlanTask(Strict):
-    title: Annotated[str, Field(min_length=1, max_length=100)]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     frequency: Literal["daily", "monthly", "quarterly", "half_year", "yearly", "once"]
+
+
+def utc_date(value):
+    try:
+        return aware(value).astimezone(timezone.utc)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("Date outside the supported UTC range") from exc
 
 
 async def save_plan(conn, item, profile):
     detail = item["detail"]
     nature = profile.lesion_nature if profile else "pending"
     followup_type = {"benign": "surveillance", "malignant": "post_treatment"}.get(nature, "recall")
-    scheduled = aware(datetime.fromisoformat(detail["date"])).astimezone(timezone.utc)
+    try:
+        scheduled = utc_date(datetime.fromisoformat(detail["date"]))
+    except (ValueError, OverflowError):
+        fail(422, "VALIDATION_ERROR", "Date outside the supported UTC range")
     await conn.execute(insert(followup_plan).values(
         id=item["id"], patient_id=item["patient_id"], followup_type=followup_type,
         scheduled_at=scheduled, status="planned", summary=(detail["notes"] or item["title"])[:500],
@@ -291,8 +323,8 @@ async def schedule_next(conn, plan, profile):
     period = detail["period"] + 1
     if months == 3 and period >= 8:
         return
-    start = datetime.fromisoformat(detail["first_date"])
     try:
+        start = datetime.fromisoformat(detail["first_date"])
         date = add_months(start, months * period) if months else start + timedelta(days=period)
     except (ValueError, OverflowError):
         fail(422, "VALIDATION_ERROR", "Next date is outside the supported range")
@@ -317,6 +349,14 @@ class EventIn(Strict):
     filename: Annotated[str, Field(max_length=120)] = ''
     mime: Literal['image/png', 'image/jpeg', 'application/pdf'] | None = None
     content: Annotated[str, Field(max_length=720000)] = ''
+
+    @field_validator("date")
+    @classmethod
+    def valid_utc_date(cls, value: datetime | None):
+        if value is not None:
+            utc_date(value)
+        return value
+
 
 @router.post('/workflow/patients/{pid}/events', status_code=201, response_model=EventOut,
              response_model_exclude_unset=True)
@@ -362,17 +402,42 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
                         and previous.detail == data.model_dump(mode="json", exclude={"kind", "title", "tasks"})):
                     return public_event(previous)
                 fail(409, "NOT_READY", "Appointment already cancelled")
-        if data.kind == "task_complete":
-            previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
-                workflow_event.c.kind == "task_complete", workflow_event.c.detail["related_id"].as_string() == related.id)
-            if previous:
-                fail(409, "NOT_READY", "Feedback already reviewed")
         if data.kind == 'followup_plan' and not data.date:
             fail(422, 'VALIDATION_ERROR', 'A follow-up date is required')
         item = {'id': uid(), 'patient_id': str(pid), 'author_id': actor.id, 'role': actor.role,
             'kind': data.kind, 'title': data.title.strip(), 'detail': data.model_dump(mode='json', exclude={'kind', 'title', 'tasks', 'request_id'}), 'created_at': now()}
         if not item['title']:
             fail(422, 'VALIDATION_ERROR', 'A title is required')
+        # The patient row is locked above. Resolve retries before one-time
+        # transitions (feedback, task completion) can advance the schedule.
+        if data.request_id:
+            event_id = str(uuid5(data.request_id, f"event:{pid}:{actor.id}"))
+            first_id = str(uuid5(data.request_id, f"{pid}:{actor.id}:0"))
+            # Older cancellations used random IDs. Exact cancellation retries
+            # already returned above, so any remaining match is a conflict.
+            columns = workflow_event.c
+            conflict = await conn.scalar(select(columns.id).where(
+                columns.patient_id == str(pid), columns.author_id == actor.id,
+                (columns.id == (event_id if data.tasks else first_id)) |
+                ((columns.kind == "appointment_cancel") &
+                 (columns.detail["request_id"].as_string() == str(data.request_id))),
+            ).limit(1))
+            if conflict:
+                fail(409, "NOT_READY", "Request id already used for another event")
+        if data.request_id and not data.tasks:
+            item["id"] = event_id
+            previous = await one(conn, workflow_event, workflow_event.c.id == event_id)
+            if previous:
+                if (previous.patient_id != str(pid) or previous.author_id != actor.id
+                        or previous.kind != item["kind"] or previous.title != item["title"]
+                        or previous.detail != item["detail"]):
+                    fail(409, "NOT_READY", "Request id already used for another event")
+                return public_event(previous)
+        if data.kind == "task_complete":
+            previous = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid),
+                workflow_event.c.kind == "task_complete", workflow_event.c.detail["related_id"].as_string() == related.id)
+            if previous:
+                fail(409, "NOT_READY", "Feedback already reviewed")
         if data.kind == "followup_plan":
             profile = await one(conn, breast_clinical_profile, breast_clinical_profile.c.patient_id == str(pid))
             if not profile or profile.lesion_nature not in {"benign", "malignant"}:
@@ -380,12 +445,19 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
             if data.tasks:
                 if len({task.title for task in data.tasks}) != len(data.tasks):
                     fail(422, "VALIDATION_ERROR", "Duplicate follow-up task")
-                first_id = str(uuid5(data.request_id, f"{pid}:{actor.id}:0"))
+                # Task titles replace the envelope title. Keep the original offset for recurrence.
+                payload = item["detail"] | data.model_dump(mode="json", include={"tasks"})
+                digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
                 previous = await one(conn, workflow_event, workflow_event.c.id == first_id)
                 if previous:
                     if previous.kind != "followup_plan":
                         fail(409, "NOT_READY", "Follow-up plan is no longer active")
-                    if previous.detail.get("request") != data.model_dump(mode="json", include={"tasks", "date", "notes"}):
+                    saved = previous.detail.get("request")
+                    if isinstance(saved, dict):  # Legacy requests stored only tasks, date and notes.
+                        matches = all(saved.get(k, previous.detail.get(k)) == v for k, v in payload.items())
+                    else:
+                        matches = saved == digest
+                    if not matches:
                         fail(409, "NOT_READY", "Request id already used for different tasks")
                     return public_event(previous)
                 for index, task in enumerate(data.tasks):
@@ -396,7 +468,7 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
                             "first_date": item["detail"]["date"], "nature": profile.lesion_nature},
                     }
                     if index == 0:
-                        task_item["detail"]["request"] = data.model_dump(mode="json", include={"tasks", "date", "notes"})
+                        task_item["detail"]["request"] = digest
                     await save_plan(conn, task_item, profile)
                     if index == 0:
                         first = task_item
@@ -433,10 +505,11 @@ async def create_event(pid: UUID, data: EventIn, actor: Current):
             responses={200: {"content": {mime: {"schema": {"type": "string", "format": "binary"}}
                                          for mime in ("image/png", "image/jpeg", "application/pdf")}}})
 async def download(pid: UUID, event_id: UUID, actor: Current):
-    async with engine.connect() as conn:
+    async with engine.begin() as conn:
         await owned_patient(conn, actor, str(pid))
         event = await one(conn, workflow_event, workflow_event.c.patient_id == str(pid), workflow_event.c.id == str(event_id))
         if not event or not event.detail.get('content'):
             fail(404, 'NOT_FOUND', 'Attachment not accessible')
+        await record(conn, actor, "attachment_download", "patient", str(pid), event_id=str(event_id))
         return Response(base64.b64decode(event.detail['content']), media_type=event.detail['mime'],
             headers={'Content-Disposition': 'attachment', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'})

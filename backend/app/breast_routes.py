@@ -19,6 +19,7 @@ from .contracts import FollowupOut, Strict
 from .db import engine, now, one, reserve_sqlite_write, uid
 from .domain import fail, owned_patient, record, upsert
 from .http_guard import JSONInputRoute
+from .measurements import MeasurementInput, Percent, measurement
 from .schema_v1 import patient
 from .schema_v10 import followup_plan
 from .schema_v8 import breast_clinical_profile
@@ -110,24 +111,28 @@ async def retire_templates(conn, pid, nature, risk):
         await conn.execute(delete(followup_plan).where(followup_plan.c.id == row.id))
 
 
-class BreastProfileIn(Strict):
+class _ProfileFields(Strict):
     lesion_nature: LesionNature = "pending"
     management_stage: ManagementStage = "stage1_assessment"
     birads: Literal["0", "1", "2", "3", "4A", "4B", "4C", "5", "6"] | None = None
     er_status: ReceptorStatus | None = None
-    er_percent: Annotated[float, Field(ge=0, le=100)] | None = None
+    er_percent: Percent | None = None
     pr_status: ReceptorStatus | None = None
-    pr_percent: Annotated[float, Field(ge=0, le=100)] | None = None
+    pr_percent: Percent | None = None
     her2_status: Her2Status | None = None
-    ki67_percent: Annotated[float, Field(ge=0, le=100)] | None = None
+    ki67_percent: Percent | None = None
     molecular_subtype: Annotated[str, Field(min_length=1, max_length=32)] | None = None
     pcr_response: PcrResponse = "not_applicable"
-    recurrence_risk_score: Annotated[float, Field(ge=0, le=1)] | None = None
+    recurrence_risk_score: Annotated[float, Field(ge=0, le=1), measurement(1)] | None = None
     recurrence_risk_level: RiskLevel | None = None
     clinical_summary: Annotated[str, Field(max_length=1000)] = ""
 
 
-class BreastProfileOut(BreastProfileIn):
+class BreastProfileIn(_ProfileFields, MeasurementInput):
+    pass
+
+
+class BreastProfileOut(_ProfileFields):
     patient_id: UUID
     is_initialized: bool = True
     updated_by: UUID | None = None

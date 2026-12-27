@@ -47,6 +47,13 @@ it('clamps the floating window inside the viewport with minimum size', () => {
   expect(clampPanelBox({ left: 10, top: 10, width: 100, height: 100 }, 1200, 900))
     .toEqual({ left: 10, top: 10, width: 360, height: 420 })
 })
+it('keeps a restored panel and both resize edges visible on short landscape screens', () => {
+  const restored = clampPanelBox({ left: 900, top: 300, width: 460, height: 640 }, 844, 390)
+  expect(restored).toEqual({ left: 376, top: 8, width: 460, height: 374 })
+  for (const edge of ['n', 's'] as const) {
+    expect(resizePanelBox(restored, edge, 0, 80, 844, 390)).toEqual(restored)
+  }
+})
 it('resizes from an edge without moving the opposite side', () => {
   const base = { left: 200, top: 100, width: 460, height: 640 }
   const west = resizePanelBox(base, 'w', -60, 0, 1600, 1000)

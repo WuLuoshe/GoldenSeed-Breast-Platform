@@ -83,7 +83,8 @@ class KbUrlIn(KbBase):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
 
 class KbSearchIn(Strict):
-    kb_doc_ids: list[UUID] | None = Field(default=None, max_length=20)
+    kb_doc_ids: list[UUID] | None = Field(
+        default=None, max_length=20, description="省略或 null 时检索全部授权文档，空列表不检索任何文档")
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     scopes: list[KbScope] | None = Field(default=None, min_length=1, max_length=2)
     limit: Annotated[int, Field(ge=1, le=10)] = 5

@@ -32,11 +32,11 @@
 .bc-copilot-panel {
   position: fixed;
   right: 24px;
-  bottom: calc(106px + env(safe-area-inset-bottom));
+  bottom: clamp(8px, 100vh - 428px, 106px + env(safe-area-inset-bottom));
   width: min(460px, calc(100vw - 48px));
-  height: min(640px, calc(100vh - 96px));
+  height: min(640px, calc(100vh - 114px - env(safe-area-inset-bottom)));
   min-width: 360px;
-  min-height: 420px;
+  min-height: min(420px, calc(100vh - 16px));
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   z-index: 90;
@@ -185,6 +185,7 @@
     height: 100%;
     min-width: 0;
     min-height: 0;
+    max-width: none;
     max-height: none;
     border: 0;
     border-radius: 0;

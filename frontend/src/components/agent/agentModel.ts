@@ -59,7 +59,7 @@ export type AgentResponse = {
   disclaimer: string
   generated_at: string
 }
-export type Turn = { question: string; response?: AgentResponse }
+export type Turn = { question: string; response?: AgentResponse; pendingSnapshot?: string | null }
 
 export function confidenceLabel(c: Confidence) {
   return c === 'high' ? '高置信度' : c === 'medium' ? '中置信度' : '需核实'
@@ -158,6 +158,20 @@ export const citationTabs: Record<LegacyTool, Tab> = {
 export const citationTab = (tool: Tool) => tool === 'search_knowledge_base' ? undefined : citationTabs[tool]
 export const statusLabel = (mode?: AgentStatus['mode']) => mode === 'llm_enhanced' ? 'LLM 增强' : '离线规则'
 export const scopeKey = ({ role, patientId, localDemo }: Scope) => JSON.stringify([role, patientId, localDemo])
+export function beginRequest(sequence: { current: number }) {
+  const id = ++sequence.current
+  return () => isCurrent(sequence, id)
+}
+
+export function turnsForSnapshot<T extends Turn & { mode?: QueryMode }>(turns: T[], snapshot?: string | null) {
+  return turns.filter(turn => turn.mode === 'kb' ||
+    (snapshot && (turn.response ? turn.response.snapshot_id : turn.pendingSnapshot) === snapshot))
+}
+
+export function completeTurn<T extends Turn>(history: T[], pending: T, completed: T): T[] {
+  return history.map(turn => turn === pending ? completed : turn)
+}
+
 export const isCurrent = (sequence: { current: number }, request: number) => sequence.current === request
 export const demoMessage = '本地演示模式暂不支持证据助手'
 export const patientMessage = '请先打开一位患者档案'
@@ -182,11 +196,11 @@ export const panelMinHeight = 420
 export type PanelBox = { left: number; top: number; width: number; height: number }
 export type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
-// 窗口尺寸与位置一起夹取，保证整窗在视口内且不小于最小尺寸
+// 视口不足以容纳常规最小尺寸时，优先保证整窗可见。
 export function clampPanelBox(box: PanelBox, viewportWidth: number, viewportHeight: number,
   margin = launcherMargin): PanelBox {
-  const maxWidth = Math.max(panelMinWidth, viewportWidth - margin * 2)
-  const maxHeight = Math.max(panelMinHeight, viewportHeight - margin * 2)
+  const maxWidth = Math.max(0, viewportWidth - margin * 2)
+  const maxHeight = Math.max(0, viewportHeight - margin * 2)
   const width = Math.min(Math.max(panelMinWidth, box.width), maxWidth)
   const height = Math.min(Math.max(panelMinHeight, box.height), maxHeight)
   const left = Math.min(Math.max(margin, box.left), Math.max(margin, viewportWidth - width - margin))

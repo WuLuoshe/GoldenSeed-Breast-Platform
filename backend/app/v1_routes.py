@@ -1,5 +1,6 @@
 """Patient portal, stable lesion identity and append-only clinician reviews."""
 import json
+from datetime import timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -8,10 +9,10 @@ from sqlalchemy import delete, insert, select
 
 from . import contracts as C, v1_contracts as V
 from .auth import Actor, hash_portal_password, roles
-from .db import engine, now, one, uid
+from .db import engine, now, one, reserve_sqlite_write, uid
 from .domain import fail, owned_encounter, owned_image, owned_patient, record, upsert
 from .http_guard import JSONInputRoute
-from .schema_v1 import ai_task, image, lesion_annotation
+from .schema_v1 import ai_task, encounter, image, lesion_annotation
 from .schema_v4 import lesion, lesion_observation, model_review, portal_account
 
 router = APIRouter(prefix="/v1", route_class=JSONInputRoute)
@@ -126,8 +127,9 @@ async def reviewable_task(conn, actor, tid):
 
 @router.post("/tasks/{tid}/reviews", status_code=201, tags=["review"], response_model=V.ReviewOut)
 async def review_task(tid: UUID, data: V.ReviewIn, actor: Review):
-    row = data.model_dump(mode="json") | dict(id=uid(), task_id=str(tid), reviewer_id=actor.id, reviewed_at=now())
+    row = data.model_dump(mode="json") | dict(id=uid(), task_id=str(tid), reviewer_id=actor.id)
     async with engine.begin() as conn:
+        await reserve_sqlite_write(conn)
         task = await reviewable_task(conn, actor, str(tid))
         if data.corrected_result is not None:
             expected = {"quality_check": C.Quality, "lesion_detection": C.LesionResult,
@@ -139,6 +141,17 @@ async def review_task(tid: UUID, data: V.ReviewIn, actor: Review):
             if (any(result.get(key) != task.result.get(key) for key in protected)
                     or len(json.dumps(result, ensure_ascii=False).encode()) > 16384):
                 fail(422, "REVIEW_RESULT_MISMATCH", "Correction exceeds limits or changes result provenance")
+        # Screening status spans every task in this encounter. Serialize writers
+        # before reading the last timestamp so a clock tie cannot reorder reviews.
+        await conn.execute(select(encounter.c.id).where(encounter.c.id == task.encounter_id).with_for_update())
+        latest = await conn.scalar(
+            select(model_review.c.reviewed_at)
+            .join(ai_task, ai_task.c.id == model_review.c.task_id)
+            .where(ai_task.c.encounter_id == task.encounter_id)
+            .order_by(model_review.c.reviewed_at.desc()).limit(1)
+        )
+        stamp = now()
+        row["reviewed_at"] = latest + timedelta(microseconds=1) if latest and stamp <= latest else stamp
         await conn.execute(insert(model_review).values(**row))
         await record(conn, actor, "model_result_reviewed", "ai_task", str(tid),
                      review_id=row["id"], decision=data.decision)

@@ -22,7 +22,7 @@ def test_storage_and_audit(case, tmp_path, monkeypatch):
     from app.breast_kb import store, contracts
     c, h, _, _, db = case
     assert not (tmp_path/"kb.db").exists()
-    assert db.execute("select version_num from alembic_version").fetchone() == ("0010",)
+    assert db.execute("select version_num from alembic_version").fetchone() == ("0011",)
     assert not db.execute("select name from sqlite_master where name like 'kb_%'").fetchall()
     response = c.post(ROOT+"/note", headers=h["screener"], json=NOTE)
     assert response.status_code == 201, response.text

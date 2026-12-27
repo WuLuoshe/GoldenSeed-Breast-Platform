@@ -46,8 +46,9 @@ function drawer(enabled?: boolean) {
 }
 it('offers memory without KB only on explicit enablement', () => {
   expect(drawer()).not.toContain('tablist')
-  expect(drawer(false)).not.toContain('记忆')
-  expect(drawer(true)).toMatch(/问答.*记忆.*随访管理视角/)
+  expect(drawer(false)).not.toContain('个性偏好')
+  expect(drawer(false)).not.toContain('人设与记忆')
+  expect(drawer(true)).toMatch(/问答.*个性偏好.*随访管理视角/)
   expect(mock).not.toHaveBeenCalled()
 })
 it('isolates patient controls and restricts public writes to admins', () => {

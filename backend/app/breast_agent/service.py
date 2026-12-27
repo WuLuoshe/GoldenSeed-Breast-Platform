@@ -17,9 +17,9 @@ from ..domain import fail, record
 from ..schema_v8 import breast_clinical_profile
 from . import llm, reasoning
 from .contracts import AgentResponse, AgentStatusOut
-from .guardrails import classify, REFUSALS, risk_text
+from .guardrails import classify, REFUSALS, risk_text, compact
 from .snapshot import resolve, compute_snapshot
-from .tools import OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE, LABELS, STAFF_ONLY
+from .tools import OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE, LABELS, STAFF_ONLY, UPCOMING
 
 TABS = dict(profile="临床档案", reports="报告", screening="筛查", followup="随访计划",
             timeline="时间线", viewer="切片", appointments="预约")
@@ -52,13 +52,15 @@ def _plan_from_hits(hits, patient, flags):
         hits = list(dict.fromkeys(PROFILE if h in STAFF_ONLY else h for h in hits))
     if len(hits) == 1 and (hits[0] in (TIMELINE, FOLLOWUP) or (not flags and hits[0] != OVERVIEW)):
         return hits
-    base = [OVERVIEW, PROFILE, FOLLOWUP]
-    if not patient:
-        extra = [h for h in hits if h not in base]
-        if "triage_overridden" in flags:
-            extra.append(TRIAGE)
-        base.extend(extra[:1])
-    return base
+    background = [OVERVIEW, PROFILE, FOLLOWUP]
+    if patient:
+        return background
+    # Reserve slots for explicit matches, then emit the established section order.
+    fallback = [TRIAGE] if "triage_overridden" in flags else []
+    selected = list(dict.fromkeys([*hits, *background, *fallback]))[:4]
+    return [name for name in background if name in selected] + [
+        name for name in selected if name not in background
+    ]
 
 
 def disclaimer(patient):
@@ -176,6 +178,11 @@ async def _evidence(conn, actor, person, snapshot, data, analysis, profile):
     except (ValidationError, TypeError):
         fail(422, "AGENT_INVALID_PLAN", "工具计划无效")
     runtime.validate_stage1_plan(stage, actor, patient_context=True)
+    # The probe is already executed. Combined mode also always runs one KB search.
+    budget = tool_loop.LIMITS.max_tool_calls - int(stage.kb) - int(OVERVIEW not in stage.tools)
+    if len(stage.tools) > budget:
+        stage = runtime.Stage1Plan(tools=stage.tools[:budget], kb=stage.kb, source=source)
+        runtime.validate_stage1_plan(stage, actor, patient_context=True)
     results = [probe if name == OVERVIEW else await runtime.execute_tool(name, *args) for name in stage.tools]
     auto_kb = False
     if profile and results:
@@ -185,9 +192,16 @@ async def _evidence(conn, actor, person, snapshot, data, analysis, profile):
             results.sort(key=lambda result: priority.get(result.name, len(priority)))
     # compose mutates citation IDs. Publish pristine evidence only after successful audit.
     pending = None
-    if results and os.getenv("AGENT_CACHE_ENABLED", "1") == "1":
+    time_sensitive = any(r.name == FOLLOWUP for r in results) and UPCOMING.search(compact(data.question))
+    if results and not time_sensitive and os.getenv("AGENT_CACHE_ENABLED", "1") == "1":
         pending = key, deepcopy((probe, results, stage))
     return probe, results, pending, auto_kb
+
+
+def _audit_result(final):
+    return dict(outcome="refused" if final.mode == "refusal" else "answered",
+                mode=final.mode, tools=final.tools, source=final.source, fallback_reason=final.fallback_reason,
+                refusal_code=final.guardrail.code, citation_count=len(final.citations), llm_used=final.source == "llm")
 
 
 async def query(actor, data):
@@ -233,15 +247,13 @@ async def query(actor, data):
         navigation=navigation, guardrail=dict(decision="refuse" if code else "pass", code=code,
             manual_review_required=False if code else probe.facts["需人工复核"]),
         disclaimer=disclaimer(patient) + (KB_DISCLAIMER if KB_TOOL in tools else ""), generated_at=now())
-    final = reasoning.finish(response, data, patient, analysis, results, probe, kb)
+    final = reasoning.finish(response, data, patient, analysis, results, probe, kb, fallback_answer=answer)
     final.suggested_prompts = await suggest_prompts(actor, data, final, probe, results, kb, profile)
     async with engine.begin() as conn:
         await recheck(conn, pid, snapshot)
         await record(conn, actor, "agent_query", "patient", pid,
-                     request_id=data.request_id, snapshot_id=snapshot, outcome="refused" if code else "answered",
-                     mode=response.mode, tools=response.tools, source=response.source, fallback_reason=fallback,
-                     refusal_code=code, citation_count=len(citations), llm_used=bool(enhanced))
-    if pending and not code:
+                     request_id=data.request_id, snapshot_id=snapshot, **_audit_result(final))
+    if pending and final.mode != "refusal":
         cache.cache_set(*pending)
     return final
 
@@ -325,10 +337,9 @@ async def query_kb(actor, data):
         navigation=navigation, guardrail=dict(decision="refuse" if code else "pass", code=code,
             manual_review_required=bool(results and probe.facts["需人工复核"])),
         disclaimer=(disclaimer(patient) if results else "")+KB_DISCLAIMER, generated_at=now())
-    details = dict(request_id=data.request_id, query_mode=data.query_mode, outcome="refused" if code else "answered",
-                   mode=mode, tools=tools, source=response.source, fallback_reason=fallback, refusal_code=code,
-                   citation_count=len(citations), kb_hit_count=hit_count, llm_used=bool(enhanced))
-    final = reasoning.finish(response, data, patient, analysis, results, probe, kb)
+    final = reasoning.finish(response, data, patient, analysis, results, probe, kb, fallback_answer=answer)
+    details = dict(request_id=data.request_id, query_mode=data.query_mode, kb_hit_count=hit_count,
+                   **_audit_result(final))
     final.suggested_prompts = await suggest_prompts(actor, data, final, probe, results, kb, profile)
     async with engine.begin() as conn:
         if combined:
@@ -336,6 +347,6 @@ async def query_kb(actor, data):
             details["snapshot_id"] = snapshot
         await record(conn, actor, "agent_query", "patient" if combined else "knowledge_base",
                      pid if combined else uid(), **details)
-    if pending and not code:
+    if pending and final.mode != "refusal":
         cache.cache_set(*pending)
     return final

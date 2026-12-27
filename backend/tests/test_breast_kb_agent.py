@@ -92,8 +92,9 @@ def test_combined(case):
 
 def test_llm(case, monkeypatch):
     from app.breast_agent import llm
-    for key in ["ENABLED", "MODEL", "BASE_URL", "API_KEY"]:
+    for key in ["ENABLED", "MODEL", "API_KEY"]:
         monkeypatch.setenv("AGENT_LLM_"+key, "1")
+    monkeypatch.setenv("AGENT_LLM_BASE_URL", "http://127.0.0.1:11434/v1")
     calls = []
     message = {"content": '{"answer":"可记录饮食变化。"}'}
     async def provider(url, headers, payload):

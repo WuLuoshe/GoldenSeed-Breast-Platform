@@ -61,11 +61,15 @@ def test_bad_artifact(case,tmp_path,monkeypatch):
 def test_scope_and_retrieval(case,monkeypatch):
     from app.breast_kb import service as s
     seen = []
+    doc_id = uuid4()
     def chunks(scopes):
         seen.append(scopes)
         return [dict(title="超声",text="超声检查",locator="检查",chunk_id="a",scope="public",
-                     doc_id=uuid4(),created_at=datetime.now(timezone.utc))]
-    monkeypatch.setattr(s.store,"all_chunks",chunks)
+                     doc_id=doc_id,created_at=datetime.now(timezone.utc))]
+    monkeypatch.setattr(s.store, "corpus_snapshot", lambda scopes: (1, chunks(scopes)))
+    monkeypatch.setattr(s.store, "corpus_version", lambda scopes: 1)
+    monkeypatch.setattr(s.store, "authorized_doc_ids",
+                        lambda ids, scopes: [str(doc_id)] if list(scopes) == ["public"] else [])
     def search(q):
         return asyncio.run(s.search_hits(SimpleNamespace(role="patient"),q,scopes=["clinical_staff"]))
     monkeypatch.setenv("AGENT_KB_RETRIEVER_MODE","basic")

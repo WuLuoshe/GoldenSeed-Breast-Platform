@@ -67,6 +67,13 @@ it.each([['', false, '请先打开一位患者档案'], ['p', true, '本地演�
     expect(html).toMatch(/<textarea[^>]*disabled/)
     expect(html).toContain('请以医生复核为准')
   })
+it('shows a status retry when no patient is selected and loading the KB capability failed', () => {
+  const html = render({ patientId: '', patientRole: false, role: 'clinician', status: undefined,
+    error: '状态请求失败', onRetryStatus: vi.fn() })
+  expect(html).toContain('状态请求失败')
+  expect(html).toContain('重新加载助手')
+  expect(html).not.toContain('请先打开一位患者档案')
+})
 it('shows evidence, links and fallback', () => {
   const html = render({ turns: [{ question: '安排', response }] })
   for (const text of ['已有记录', '查看依据明细', '记录正文', '[c1] 计划依据', '查看随访计划 →', '已回退规则生成']) expect(html).toContain(text)
@@ -74,6 +81,7 @@ it('shows evidence, links and fallback', () => {
 it('suppresses evidence and links on refusal', () => {
   const html = render({ turns: [{ question: '问题', response: { ...response, mode: 'refusal',
     guardrail: { ...response.guardrail, decision: 'refuse', code: 'OUT_OF_SCOPE' } } }] })
+  expect(html).toContain('超出乳腺专科范围')
   expect(html).toContain('OUT_OF_SCOPE')
   expect(html).not.toMatch(/计划依据|查看随访计划|记录正文/)
 })

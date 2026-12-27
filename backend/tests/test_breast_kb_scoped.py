@@ -22,7 +22,8 @@ def test_scope_intersection_and_top_k(case, isolated):
         return [row["doc_id"] for row in response.json()["results"]]
 
     full = search(None)
-    assert len(full) == 2 and search([]) == full
+    assert len(full) == 2
+    assert search([]) == []
     assert search([full[-1]], limit=1) == [full[-1]]
     assert search(list(ids.values()), "patient") == [ids["public"]]
     assert search([ids["clinical_staff"]], scopes=["public"]) == []
@@ -31,8 +32,8 @@ def test_scope_intersection_and_top_k(case, isolated):
 
 def test_agent_denial_and_combined(case, isolated):
     ids = documents(case)
-    assert kb(case, role="patient", kb_doc_ids=[]).json()["citations"]
-    for selected in ([ids["clinical_staff"]], [str(uuid4())]):
+    assert kb(case, role="patient", kb_doc_ids=None).json()["citations"]
+    for selected in ([], [ids["clinical_staff"]], [str(uuid4())]):
         result = kb(case, role="patient", kb_doc_ids=selected).json()
         assert result["guardrail"]["code"] == "KB_NO_RESULTS" and not result["citations"]
     assert "SECRET" not in kb(case, kb_doc_ids=[ids["public"]]).text

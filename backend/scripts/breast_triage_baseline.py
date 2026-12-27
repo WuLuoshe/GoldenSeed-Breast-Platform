@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -56,17 +57,21 @@ SUSPICIOUS_PROBABILITY_BAND = 0.65
 # ---------------------------------------------------------------- cohort loading
 def load_cohort(path: Path) -> tuple[list[dict], list[int]]:
     """Read a JSONL cohort, keeping ``patient_id`` so splits can be grouped."""
+    return _parse_cohort(path.read_text(encoding="utf-8"))
+
+
+def _parse_cohort(text: str) -> tuple[list[dict], list[int]]:
     records: list[dict] = []
     labels: list[int] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         if not line.strip():
             continue
         row = json.loads(line)
         if row["label"] not in LABEL_INDEX:
             raise ValueError(f"Unsupported label: {row['label']}")
-        patient_id = row.get("patient_id") or row.get("case_id")
+        patient_id = row.get("patient_id")
         records.append({
-            "patient_id": str(patient_id) if patient_id else None,
+            "patient_id": str(patient_id).strip() if patient_id is not None else None,
             "age": row.get("age"),
             "sex": row.get("sex", "unknown"),
             "risk_factors": row.get("risk_factors", {}),
@@ -159,15 +164,26 @@ def predict(X: np.ndarray, weights: np.ndarray, bias: float) -> np.ndarray:
 
 # ------------------------------------------------------------------------- metrics
 def rank_auc(prob: np.ndarray, y: np.ndarray) -> float | None:
-    """Rank-based AUC (Mann-Whitney); None when a class is absent."""
+    """Rank-based AUC (Mann-Whitney) with average ranks for ties; None when a class is absent."""
+    prob = np.asarray(prob, dtype=float)
+    y = np.asarray(y)
     positives = y == 1
     n_pos = int(positives.sum())
     n_neg = int((~positives).sum())
     if not n_pos or not n_neg:
         return None
     order = np.argsort(prob, kind="mergesort")
+    sorted_prob = prob[order]
     ranks = np.empty(len(prob), dtype=float)
-    ranks[order] = np.arange(1, len(prob) + 1)
+    i = 0
+    n = len(prob)
+    while i < n:
+        j = i + 1
+        while j < n and sorted_prob[j] == sorted_prob[i]:
+            j += 1
+        # 1-based positions i+1..j share the average rank
+        ranks[order[i:j]] = (i + 1 + j) / 2.0
+        i = j
     return float((ranks[positives].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
 
 
@@ -194,7 +210,7 @@ def metrics_at(prob: np.ndarray, y: np.ndarray, threshold: float) -> dict:
     accuracy = (tp + tn) / len(y) if len(y) else None
     f1 = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) else None
     return {
-        "threshold": round(float(threshold), 4),
+        "threshold": float(threshold),
         "confusion": {"tp": tp, "fp": fp, "tn": tn, "fn": fn},
         "sensitivity": round(sensitivity, 4) if sensitivity is not None else None,
         "specificity": round(specificity, 4) if specificity is not None else None,
@@ -206,34 +222,39 @@ def metrics_at(prob: np.ndarray, y: np.ndarray, threshold: float) -> dict:
 
 
 def youden_threshold(prob: np.ndarray, y: np.ndarray) -> tuple[float, float]:
-    """Threshold maximising sensitivity + specificity - 1."""
-    candidates = np.unique(np.round(prob, 4))
+    """Threshold maximising sensitivity + specificity - 1 over the raw unique scores."""
+    prob = np.asarray(prob, dtype=float)
+    y = np.asarray(y)
+    candidates = np.unique(prob)
     best_threshold, best_j = 0.5, -1.0
     for threshold in candidates:
-        stats = metrics_at(prob, y, float(threshold))
-        if stats["sensitivity"] is None or stats["specificity"] is None:
+        tp, fp, tn, fn = confusion(prob, y, float(threshold))
+        if tp + fn == 0 or tn + fp == 0:
             continue
-        j = stats["sensitivity"] + stats["specificity"] - 1
+        j = tp / (tp + fn) + tn / (tn + fp) - 1.0
         if j > best_j:
             best_j, best_threshold = j, float(threshold)
     return best_threshold, best_j
 
 
 def high_sensitivity_threshold(prob: np.ndarray, y: np.ndarray, target: float = 0.95) -> float | None:
-    """Lowest threshold that still reaches the target sensitivity."""
-    for threshold in np.unique(np.round(prob, 4)):
-        stats = metrics_at(prob, y, float(threshold))
-        if stats["sensitivity"] is not None and stats["sensitivity"] >= target:
+    """Highest raw threshold that still reaches the target sensitivity (maximizes specificity)."""
+    prob = np.asarray(prob, dtype=float)
+    y = np.asarray(y)
+    for threshold in reversed(np.unique(prob)):
+        tp, fp, tn, fn = confusion(prob, y, float(threshold))
+        if tp + fn and tp / (tp + fn) >= target:
             return float(threshold)
     return None
 
 
 def calibration_table(prob: np.ndarray, y: np.ndarray, bins: int = 10) -> list[dict]:
     """Observed malignant rate vs mean predicted probability per probability bin."""
-    edges = np.linspace(0.0, 1.0, bins + 1)
+    indices = np.minimum(bins - 1, (prob * bins).astype(int))
     table: list[dict] = []
-    for lower, upper in zip(edges[:-1], edges[1:]):
-        mask = (prob >= lower) & (prob < upper if upper < 1.0 else prob <= upper)
+    for index in range(bins):
+        lower, upper = index / bins, (index + 1) / bins
+        mask = indices == index
         count = int(mask.sum())
         if not count:
             continue
@@ -247,13 +268,23 @@ def calibration_table(prob: np.ndarray, y: np.ndarray, bins: int = 10) -> list[d
 
 
 def bootstrap_ci(prob: np.ndarray, y: np.ndarray, threshold: float,
-                 rounds: int = 1000, seed: int = 7) -> dict:
+                 rounds: int = 1000, seed: int = 7, keys: list[str] | None = None) -> dict:
     """Percentile bootstrap 95% CI for AUC, sensitivity and specificity."""
     rng = np.random.default_rng(seed)
     n = len(y)
+    if keys is not None:
+        if len(keys) != n:
+            raise ValueError("Expected one patient key per row")
+        groups = defaultdict(list)
+        for i, key in enumerate(keys):
+            groups[key].append(i)
+        clusters = list(groups.values())
+        n = len(clusters)
     samples: dict[str, list[float]] = {"auc": [], "sensitivity": [], "specificity": []}
     for _ in range(rounds):
         index = rng.integers(0, n, n)
+        if keys is not None:
+            index = np.concatenate([clusters[i] for i in index])
         sample_prob, sample_y = prob[index], y[index]
         if len(np.unique(sample_y)) < 2:
             continue
@@ -275,9 +306,14 @@ def bootstrap_ci(prob: np.ndarray, y: np.ndarray, threshold: float,
     return result
 
 
-def evaluate(prob: np.ndarray, y: np.ndarray) -> dict:
-    """Full metric block for one prediction vector (OOF or external)."""
-    threshold, youden_j = youden_threshold(prob, y)
+def evaluate(prob: np.ndarray, y: np.ndarray, *, keys=None, frozen_thresholds=None) -> dict:
+    """Only select operating points when no development thresholds were supplied."""
+    if frozen_thresholds is None:
+        threshold, _ = youden_threshold(prob, y)
+        high = high_sensitivity_threshold(prob, y, 0.95)
+    else:
+        threshold = frozen_thresholds["youden"]
+        high = frozen_thresholds["high_sensitivity"]
     block = {
         "n": int(len(y)),
         "n_malignant": int((y == 1).sum()),
@@ -286,15 +322,16 @@ def evaluate(prob: np.ndarray, y: np.ndarray) -> dict:
         "brier": round(brier_score(prob, y), 4),
     }
     block["at_youden"] = metrics_at(prob, y, threshold)
-    block["youden_j"] = round(float(youden_j), 4)
+    tp, fp, tn, fn = confusion(prob, y, threshold)
+    block["youden_j"] = (round(tp / (tp + fn) + tn / (tn + fp) - 1, 4)
+                         if tp + fn and tn + fp else None)
     block["at_default_suspicious_0_65"] = metrics_at(prob, y, SUSPICIOUS_PROBABILITY_BAND)
 
-    high = high_sensitivity_threshold(prob, y, 0.95)
     if high is not None:
         block["at_sensitivity_0_95"] = metrics_at(prob, y, high)
 
     block["calibration"] = calibration_table(prob, y)
-    block["bootstrap_ci_95"] = bootstrap_ci(prob, y, threshold)
+    block["bootstrap_ci_95"] = bootstrap_ci(prob, y, threshold, keys=keys)
     return block
 
 
@@ -318,6 +355,29 @@ def _fingerprint(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
+def _provenance(path: Path | None, digest: str) -> dict:
+    """Check supplied declarations against the exact bytes used for training."""
+    fields = ("source_type", "dataset_name", "license_or_approval", "sha256", "label_source")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path else {}
+    except (OSError, ValueError) as exc:
+        print(f"Invalid provenance manifest: {exc}", file=sys.stderr)
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    info = {key: data[key].strip() for key in fields if isinstance(data.get(key), str)}
+    info["attestation"] = "caller_manifest"
+    info["verified"] = (
+        all(info.get(key) for key in fields)
+        and info["source_type"] in {"public_cohort", "authorized_hospital"}
+        and info["sha256"].lower() == digest
+    )
+    if not info["verified"]:
+        print("WARNING: missing, synthetic or invalid provenance (check SHA256 and "
+              "required fields). Marking artifact simulated.", file=sys.stderr)
+    return info
+
+
 def cross_validate(X: np.ndarray, y: np.ndarray, keys: list[str], k: int,
                    seed: int = DEFAULT_SEED) -> tuple[np.ndarray, list[dict], dict]:
     """Grouped k-fold CV; returns pooled OOF probabilities and per-fold summaries."""
@@ -326,6 +386,8 @@ def cross_validate(X: np.ndarray, y: np.ndarray, keys: list[str], k: int,
     per_fold: list[dict] = []
     for index, test_index in enumerate(folds):
         train_index = np.concatenate([folds[j] for j in range(len(folds)) if j != index])
+        if np.unique(y[train_index]).size < 2:
+            raise SystemExit(f"Single-class training fold {index + 1}: both labels are required.")
         weights, bias, loss, epochs = fit(X[train_index], y[train_index])
         oof[test_index] = predict(X[test_index], weights, bias)
         per_fold.append({
@@ -349,9 +411,12 @@ def cross_validate(X: np.ndarray, y: np.ndarray, keys: list[str], k: int,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Grouped-CV retrain of the triage baseline")
+    parser.add_argument("--feature-set", choices=("full", "pre_diagnosis"), default="full")
     parser.add_argument("--cohort", required=True, type=Path)
     parser.add_argument("--external", type=Path, default=None,
                         help="独立外部测试队列（如 CMMD）：只评估，不参与训练")
+    parser.add_argument("--provenance-manifest", type=Path)
+    parser.add_argument("--allow-ungrouped", action="store_true")
     parser.add_argument("--folds", type=int, default=DEFAULT_FOLDS)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--artifact", type=Path, default=ARTIFACT_PATH)
@@ -360,15 +425,40 @@ def main() -> None:
     if not args.cohort.exists():
         raise SystemExit(f"Cohort not found: {args.cohort}")
 
-    records, labels = load_cohort(args.cohort)
+    cohort_bytes = args.cohort.read_bytes()
+    digest = hashlib.sha256(cohort_bytes).hexdigest()
+    provenance = _provenance(args.provenance_manifest, digest)
+    records, labels = _parse_cohort(cohort_bytes.decode("utf-8"))
     if len(records) < 10:
         raise SystemExit("At least 10 labeled records are required to retrain.")
     y = np.asarray(labels, dtype=float)
     if len(np.unique(y)) < 2:
         raise SystemExit("Cohort must contain both benign and malignant labels.")
 
-    X = np.asarray([features.encode(record)[0] for record in records], dtype=float)
+    pre = args.feature_set == "pre_diagnosis"
+    names = features.PRE_DIAGNOSIS_FEATURE_NAMES if pre else features.FEATURE_NAMES
+
+    def matrix(rows):
+        return np.asarray([features.extract_pre_diagnosis(r) if pre else features.encode(r)[0]
+                           for r in rows], dtype=float)
+
+    X = matrix(records)
     keys, ungrouped = group_keys(records)
+    if provenance["verified"] and ungrouped and not args.allow_ungrouped:
+        raise SystemExit("Missing patient_id in training cohort. Use --allow-ungrouped to override.")
+    if args.external:
+        if not args.external.exists():
+            raise SystemExit(f"External cohort not found: {args.external}")
+        ext_records, ext_labels = load_cohort(args.external)
+        ext_keys, ext_missing = group_keys(ext_records)
+        if not ext_keys:
+            raise SystemExit("External cohort is empty.")
+        if provenance["verified"] and ext_missing and not args.allow_ungrouped:
+            raise SystemExit("Missing patient_id in external cohort. Use --allow-ungrouped to override.")
+        if any(key.startswith("patient:") for key in set(keys).intersection(ext_keys)):
+            raise SystemExit("Training and external cohorts have patient_id overlap.")
+        if ungrouped or ext_missing:
+            print("WARNING: missing patient_id prevents full overlap checks.", file=sys.stderr)
     n_groups = len(set(keys))
     if n_groups < 2:
         raise SystemExit("Need at least two distinct patients to build grouped folds.")
@@ -378,17 +468,29 @@ def main() -> None:
     if np.isnan(oof).any():
         raise SystemExit("Some records were never held out; fold construction failed.")
 
-    oof_metrics = evaluate(oof, y)
+    oof_metrics = evaluate(oof, y, keys=keys)
     weights, bias, train_loss, epochs = fit(X, y)
 
     template = _load_template(args.artifact)
     artifact = dict(template)
-    artifact["feature_names"] = list(features.FEATURE_NAMES)
+    artifact["feature_names"] = list(names)
+    artifact["feature_set"] = args.feature_set
     artifact["weights"] = [round(float(w), 6) for w in weights]
     artifact["bias"] = round(float(bias), 6)
-    artifact["trained_on"] = f"public-cohort:{args.cohort.name}"
-    artifact["simulated"] = False
-    artifact["cohort_fingerprint"] = _fingerprint(args.cohort)
+    artifact.pop("external_validation", None)
+    artifact["provenance"] = provenance
+    is_non_simulated = bool(provenance["verified"] and ungrouped == 0)
+    if provenance["verified"] and ungrouped:
+        print("WARNING: ungrouped records present despite provenance manifest; marking artifact simulated.",
+              file=sys.stderr)
+    name = provenance.get("dataset_name") or args.cohort.name
+    if is_non_simulated:
+        source_prefix = str(provenance.get("source_type") or "public_cohort").replace("_", "-")
+        artifact["trained_on"] = f"{source_prefix}:{name}"
+    else:
+        artifact["trained_on"] = f"unverified:{name}"
+    artifact["simulated"] = not is_non_simulated
+    artifact["cohort_fingerprint"] = digest[:16]
     artifact["training"] = {
         "records": len(records),
         "patients": n_groups,
@@ -407,17 +509,20 @@ def main() -> None:
     )
 
     if args.external:
-        if not args.external.exists():
-            raise SystemExit(f"External cohort not found: {args.external}")
-        ext_records, ext_labels = load_cohort(args.external)
-        ext_X = np.asarray([features.encode(r)[0] for r in ext_records], dtype=float)
+        frozen = {
+            "youden": float(youden_threshold(oof, y)[0]),
+            "high_sensitivity": high_sensitivity_threshold(oof, y, 0.95),
+        }
+        ext_X = matrix(ext_records)
         ext_y = np.asarray(ext_labels, dtype=float)
         ext_prob = predict(ext_X, weights, bias)
         artifact["external_validation"] = {
             "cohort": args.external.name,
             "fingerprint": _fingerprint(args.external),
             "note": "固定用上述权重直接推理，未参与训练；用于域偏移对照。",
-            "metrics": evaluate(ext_prob, ext_y),
+            "frozen_thresholds": frozen,
+            "metrics": evaluate(ext_prob, ext_y, keys=ext_keys, frozen_thresholds=frozen),
+            "exploratory_external_retuned": evaluate(ext_prob, ext_y, keys=ext_keys),
         }
 
     args.artifact.parent.mkdir(parents=True, exist_ok=True)

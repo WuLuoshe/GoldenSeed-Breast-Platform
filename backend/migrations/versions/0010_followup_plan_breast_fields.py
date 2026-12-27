@@ -21,7 +21,7 @@ def legacy_checks():
     )
 
 
-def backfill_workflow_plans():
+def prepare_workflow_plans():
     conn = op.get_bind()
     rows = conn.execute(
         select(workflow_event)
@@ -40,21 +40,26 @@ def backfill_workflow_plans():
     for row in rows:
         if row.kind != "followup_plan" or not row.detail.get("date"):
             continue
-        scheduled_at = datetime.fromisoformat(row.detail["date"])
-        if scheduled_at.tzinfo is None:
-            scheduled_at = scheduled_at.replace(tzinfo=timezone.utc)
+        try:
+            scheduled_at = datetime.fromisoformat(row.detail["date"])
+            if scheduled_at.tzinfo is None:
+                scheduled_at = scheduled_at.replace(tzinfo=timezone.utc)
+            scheduled_at = scheduled_at.astimezone(timezone.utc)
+        except (ValueError, TypeError, OverflowError) as exc:
+            raise ValueError(f"Invalid UTC date for followup_plan event {row.id}") from exc
         completed_at = completed.get((row.patient_id, row.id))
         plans.append({
             "id": row.id, "patient_id": row.patient_id, "followup_type": "recall",
-            "scheduled_at": scheduled_at.astimezone(timezone.utc),
+            "scheduled_at": scheduled_at,
             "completed_at": completed_at, "status": "completed" if completed_at else "planned",
             "summary": (row.detail.get("notes") or row.title)[:500],
         })
-    if plans:
-        conn.execute(insert(followup_plan), plans)
+    return plans
 
 
 def upgrade():
+    # SQLite DDL may survive rollback. Validate all historical dates first.
+    plans = prepare_workflow_plans()
     with op.batch_alter_table("followup_plan", table_args=legacy_checks()) as batch:
         batch.alter_column("source_encounter_id", nullable=True)
         batch.alter_column("assessment_id", nullable=True)
@@ -66,7 +71,8 @@ def upgrade():
         batch.create_check_constraint(
             "ck_followup_recurrence_risk", "recurrence_risk_level IN ('low','medium','high','unknown')",
         )
-    backfill_workflow_plans()
+    if plans:
+        op.get_bind().execute(insert(followup_plan), plans)
 
 
 def downgrade():

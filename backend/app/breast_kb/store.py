@@ -52,6 +52,17 @@ def db_path() -> Path:
 
 @contextmanager
 def connection(write=False):
+    try:
+        with _connection(write) as db:
+            yield db
+    except sqlite3.OperationalError as exc:
+        if any(word in str(exc).lower() for word in ("locked", "busy")):
+            fail(503, "KB_UNAVAILABLE", "知识库暂时繁忙，请稍后重试")
+        raise
+
+
+@contextmanager
+def _connection(write):
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path, timeout=5, isolation_level=None)) as db:
@@ -61,7 +72,8 @@ def connection(write=False):
         with _lock:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            if tables - {"kb_documents", "kb_chunks"} or version not in (0, 1):
+            expected = {"kb_documents", "kb_chunks"}
+            if tables - expected or version not in (0, 1) or (version == 1 and not expected <= tables):
                 raise sqlite3.DatabaseError("Not a knowledge base")
             if not version:
                 db.execute("PRAGMA journal_mode=WAL")

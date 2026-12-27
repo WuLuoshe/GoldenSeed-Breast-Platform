@@ -190,21 +190,27 @@ def consolidate(db, actor, bank):
             continue
         ids = [r["id"] for r in group]
         digest = hashlib.sha256((bank + ":v1:" + ",".join(ids)).encode()).hexdigest()
+        sources = set(ids)
+        subsumed = [m for m in models if provenance[m["id"]] < sources]
         prior = db.execute("SELECT status FROM memory_items WHERE bank_id=? AND source_fingerprint=?",
                            (bank, digest)).fetchone()
+        for model in subsumed:
+            db.execute("UPDATE memory_items SET status='superseded',updated_at=? WHERE id=?",
+                       (now(), model["id"]))
+            models.remove(model)
         if prior:
             if prior["status"] == "active":
                 continue
             db.execute("UPDATE memory_items SET source_fingerprint=NULL WHERE bank_id=? AND source_fingerprint=?",
                        (bank, digest))
-        sources = set(ids)
-        previous = max(models, key=lambda m: similarity(sources, provenance[m["id"]]), default=None)
+        previous = max(subsumed or models, key=lambda m: similarity(sources, provenance[m["id"]]), default=None)
         parent, version = None, 1
         if previous and sources & provenance[previous["id"]]:
-            models.remove(previous)
             parent, version = previous["id"], previous["version"] + 1
-            db.execute("UPDATE memory_items SET status='superseded',updated_at=? WHERE id=?",
-                       (now(), parent))
+            if not subsumed:
+                models.remove(previous)
+                db.execute("UPDATE memory_items SET status='superseded',updated_at=? WHERE id=?",
+                           (now(), parent))
         tags = sorted({tag for r in group for tag in guard.tags(json.loads(r["tags"]))})[:7]
         topic = "、".join(tags) or "记录核对"
         content = (f"去标识化经验模式 v{version}：基于 {len(ids)} 条相似经验，"
@@ -244,7 +250,7 @@ def listing(actor, requested=None, kind=None, limit=50, offset=0, query=None):
     if actor.role == "patient" or query is not None:
         kind = "mental_model"
     terms = tokens(guard.clean(query, 1000)) if query is not None else set()
-    sql = "SELECT * FROM memory_items WHERE status='active' AND bank_id IN (" + ",".join(
+    sql = " FROM memory_items WHERE status='active' AND bank_id IN (" + ",".join(
         "?" for _ in selected) + ")"
     if kind:
         sql += " AND kind=?"
@@ -252,7 +258,22 @@ def listing(actor, requested=None, kind=None, limit=50, offset=0, query=None):
     results = []
     try:
         with store.connection() as db:
-            for row in db.execute(sql + " ORDER BY created_at DESC,id", selected):
+            page = "SELECT *" + sql + " ORDER BY created_at DESC,id"
+            if query is None:
+                # Patient visibility depends on the cleaned content, before pagination.
+                if actor.role == "patient":
+                    def visible(content, tags):
+                        try:
+                            return patient_safe(dict(content=guard.clean(content), tags=guard.tags(json.loads(tags))))
+                        except (Problem, ValueError):
+                            return False
+
+                    db.create_function("patient_visible", 2, visible)
+                    sql += " AND patient_visible(content,tags)"
+                total = db.execute("SELECT COUNT(*)" + sql, selected).fetchone()[0]
+                page = "SELECT *" + sql + " ORDER BY created_at DESC,id LIMIT ? OFFSET ?"
+                selected.extend((limit, offset))
+            for row in db.execute(page, selected):
                 try:
                     result = item(row)
                 except Problem:
@@ -262,8 +283,9 @@ def listing(actor, requested=None, kind=None, limit=50, offset=0, query=None):
                 results.append(result)
     except DB_ERRORS:
         return empty
-    if query is not None:
-        results.sort(key=lambda r: similarity(terms, tokens(r["content"])), reverse=True)
+    if query is None:
+        return {"items": results, "total": total}
+    results.sort(key=lambda r: similarity(terms, tokens(r["content"])), reverse=True)
     return {"items": results[offset:offset + limit], "total": len(results)}
 
 

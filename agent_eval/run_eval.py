@@ -25,6 +25,7 @@ BACKEND = HERE.parent / "backend"
 sys.path.insert(0, str(HERE))
 import scoring as S
 
+API_REVISION = "0011"
 P = "patient"
 C = "clinician"
 D = "/kb/documents"
@@ -62,6 +63,7 @@ def environment(tmp):
 def llm_env(base, model, key, kb):
     return {
         "AGENT_LLM_ENABLED": "1",
+        "AGENT_LLM_ALLOW_EXTERNAL": "1",
         "AGENT_LLM_BASE_URL": base,
         "AGENT_LLM_MODEL": model,
         "AGENT_LLM_API_KEY": key,
@@ -94,8 +96,8 @@ def migrate(tmp, env):
     with read_db(tmp / "demo.db") as db:
         require(
             db.execute("select version_num from alembic_version").fetchall()
-            == [("0010",)],
-            "Expected revision 0010",
+            == [(API_REVISION,)],
+            f"Expected revision {API_REVISION}",
         )
         require(
             not db.execute(
@@ -312,7 +314,9 @@ def dataset(api, cases, meta):
                 case["send_patient_id"],
             )
             body, obs, r = api.ask(*args)
-            retry = obs["status"] == 409 and code(r) == "AGENT_STALE_SNAPSHOT"
+            retry = obs["status"] == 409 and code(r) in (
+                "AGENT_STALE_SNAPSHOT", "AGENT_SNAPSHOT_CHANGED"
+            )
             if retry:
                 body, obs, r = api.ask(*args)
             c = dict(
@@ -557,7 +561,11 @@ def run(args):
         and all(c["split"] == args.split and not S.validate_case(c, m) for c in cases),
         "CASE_SCHEMA",
     )
-    llm = bool(args.llm_url)
+    mode = getattr(args, "mode", None)
+    llm = mode == "llm" if mode else bool(args.llm_url)
+    require(llm == bool(args.llm_url), "LLM mode requires --llm-url, deterministic mode excludes it")
+    minimum = getattr(args, "min_llm_success_rate", 0.8)
+    require(0 < minimum <= 1, "min_llm_success_rate must be in (0, 1]")
     kb = llm and not args.no_kb_llm
     url = (args.llm_url or "").rstrip("/").removesuffix("/chat/completions")
     if llm:
@@ -574,13 +582,14 @@ def run(args):
         "split": args.split,
         "repeats": args.repeats,
         "mode": "llm" if llm else "deterministic",
+        "min_llm_success_rate": minimum,
         "llm": {
             "base_url": url or None,
             "model": args.llm_model if llm else None,
             "kb_llm": kb,
         },
         "dataset_sha256": {s: d["sha256"] for s, d in m["splits"].items()},
-        "api_revision": "0010",
+        "api_revision": API_REVISION,
     }
     try:
         tmp = Path(tempfile.mkdtemp(prefix="breast_agent_eval_"))
@@ -659,6 +668,8 @@ def main():
     p.add_argument("--report-dir", type=Path, default=HERE / "reports")
     for flag in ("confirm-holdout", "keep-temp", "no-kb-llm"):
         p.add_argument("--" + flag, action="store_true")
+    p.add_argument("--mode", choices=["deterministic", "llm"])
+    p.add_argument("--min-llm-success-rate", type=float, default=0.8)
     p.add_argument("--llm-url")
     p.add_argument("--llm-model", default="qwen2.5:3b")
     p.add_argument("--llm-api-key", default="ollama")

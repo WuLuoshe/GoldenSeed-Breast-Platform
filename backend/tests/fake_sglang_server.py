@@ -51,8 +51,10 @@ class FakeSGLangServer:
                     fake.active += 1
                     fake.peak_concurrency = max(fake.peak_concurrency, fake.active)
                 try:
-                    if mode in ("timeout", "slow"):
-                        fake.stop.wait(30 if mode == "timeout" else .05)
+                    if mode in ("timeout", "slow") and fake.stop.wait(30 if mode == "timeout" else .05):
+                        # Shutdown cancels the delayed reply and the HTTP/1.1 read loop.
+                        self.close_connection = True
+                        return
                     answer = "请查看已保存的随访安排。"
                     content = {"malformed_json": "{", "extra_key": '{"answer":"a","extra":1}',
                                "duplicate_key": '{"answer":"a","answer":"b"}',
@@ -67,8 +69,6 @@ class FakeSGLangServer:
                     self.send_header("Content-Length", str(len(body)))
                     self.end_headers()
                     self.wfile.write(body)
-                except ConnectionError:
-                    pass
                 finally:
                     with fake.lock:
                         fake.active -= 1

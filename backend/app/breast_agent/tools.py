@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+import hashlib
 import re
 
 from sqlalchemy import case, func, select
@@ -21,6 +22,7 @@ OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE = (
 STAFF_ONLY = {PATHOLOGY, TRIAGE}
 LABELS = dict(zip((OVERVIEW, PROFILE, PATHOLOGY, TRIAGE, FOLLOWUP, TIMELINE),
                   ("患者概况", "临床档案", "病理复核", "分诊状态", "随访安排", "就诊时间线")))
+UPCOMING = re.compile("下次|下回|下一次|几号|哪天|何时|什么时候|啥时候|多久后")
 FOLLOW_KINDS = {"followup_plan", "followup_cancelled", "feedback", "task_complete", "appointment", "appointment_cancel"}
 VISIBLE = FOLLOW_KINDS | {"symptom", "document", "message", "wsi_mark"}
 NATURE = dict(pending="待医生复核", benign="良性", malignant="恶性", excluded="已排除")
@@ -42,6 +44,8 @@ class Result:
     meta: dict = field(default_factory=dict)
 
     def cite(self, source, sid, fields, label, at=None):
+        if source == "patient_guidance":
+            sid = hashlib.sha256(f"patient_guidance:{sid}".encode()).hexdigest()
         names = fields.split() if isinstance(fields, str) else fields
         for offset in range(0, len(names), 8):
             self.citations.append(AgentCitation(id="", tool=self.name, source_type=source, source_id=sid,
@@ -219,7 +223,7 @@ async def get_followup_status(conn, actor, person, question):
     patient = actor.role == "patient"
     result = Result(FOLLOWUP, [follow_tab(actor)])
     query = select(followup_plan).where(p.patient_id == person.id)
-    if re.search("下次|下回|下一次|几号|哪天|何时|什么时候|啥时候|多久后", compact(question)):
+    if UPCOMING.search(compact(question)):
         # Select before limiting so the nearest scheduled visit cannot be truncated.
         cutoff = now()
         upcoming = (p.status == "planned") & (p.scheduled_at >= cutoff)
@@ -235,10 +239,10 @@ async def get_followup_status(conn, actor, person, question):
     if not plans:
         result.lines.append("当前记录中没有随访计划")
     for plan in plans:
-        fields = "scheduled_at status completed_at followup_type lesion_nature"
+        fields = "scheduled_at status completed_at followup_type"
         result.lines.append(f"{plan.scheduled_at.isoformat()} " + ("已完成" if plan.status == "completed" else "待完成"))
         if not patient:
-            fields += " recurrence_risk_level summary"
+            fields += " lesion_nature recurrence_risk_level summary"
             result.describe(plan, fields, "随访计划")
         result.cite("followup_plan", plan.id, fields, "随访计划", plan.scheduled_at)
     for event in await events(conn, person.id, patient, FOLLOW_KINDS):

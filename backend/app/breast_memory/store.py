@@ -70,5 +70,8 @@ def connection(write=False, initialize=False):
             db.execute("PRAGMA query_only=ON")
         if write:
             db.execute("BEGIN IMMEDIATE")
+        elif not initialize:
+            # COUNT and the page query must share a snapshot across worker processes.
+            db.execute("BEGIN")
         with db:
             yield db

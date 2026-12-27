@@ -154,7 +154,7 @@ def test_two_lesions_of_one_patient_are_kept_separately(tmp_path: Path) -> None:
 
 
 # ------------------------------------------------------------------- end to end
-def _write_cohort(path: Path, patients: int = 6, rows_per_patient: int = 4) -> None:
+def _write_cohort(path: Path, patients: int = 6, rows_per_patient: int = 4, prefix: str = "P") -> None:
     lines = []
     for patient in range(patients):
         malignant = patient % 2 == 0
@@ -165,7 +165,7 @@ def _write_cohort(path: Path, patients: int = 6, rows_per_patient: int = 4) -> N
         )
         for _ in range(rows_per_patient):
             lines.append(json.dumps({
-                "patient_id": f"P{patient}",
+                "patient_id": f"{prefix}{patient}",
                 "age": 40 + patient,
                 "sex": "unknown",
                 "risk_factors": {},
@@ -189,7 +189,7 @@ def test_main_writes_grouped_cv_metrics_to_the_artifact(tmp_path: Path, monkeypa
     external = tmp_path / "external.jsonl"
     artifact = tmp_path / "artifact.json"
     _write_cohort(cohort, patients=8, rows_per_patient=3)
-    _write_cohort(external, patients=4, rows_per_patient=1)
+    _write_cohort(external, patients=4, rows_per_patient=1, prefix="EXT")
 
     monkeypatch.setattr(sys, "argv", [
         "breast_triage_baseline",
@@ -201,7 +201,7 @@ def test_main_writes_grouped_cv_metrics_to_the_artifact(tmp_path: Path, monkeypa
     main()
 
     payload = json.loads(artifact.read_text(encoding="utf-8"))
-    assert payload["simulated"] is False
+    assert payload["simulated"] is True
     assert payload["training"]["patients"] == 8
     assert payload["training"]["folds"] == 3
     assert len(payload["weights"]) == payload["training"]["feature_count"] == 16

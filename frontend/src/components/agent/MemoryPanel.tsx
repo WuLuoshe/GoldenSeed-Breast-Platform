@@ -18,9 +18,9 @@ export function MemoryPanel({ role, status }: { role: string; status: MemoryStat
   const banks = patient ? [publicBank] : status.writable_banks.filter(id => id !== publicBank || role === 'admin')
   const [selected, setSelected] = useState('')
   const bank = banks.includes(selected) ? selected : banks[0]
-  if (!status.enabled || !bank) return <div className="bc-copilot-messages">暂无可用记忆库</div>
+  if (!status.enabled || !bank) return <div className="bc-copilot-messages">暂无可用经验记录</div>
   return <div className="bc-copilot-messages bc-memory">
-    {patient ? <b>公共科普 · 只读</b> : <label>记忆库 <select value={bank} onChange={e => setSelected(e.target.value)}>
+    {patient ? <b>公共科普 · 只读</b> : <label>经验记录 <select value={bank} onChange={e => setSelected(e.target.value)}>
       {banks.map(id => <option key={id} value={id}>{bankLabel(id)}</option>)}
     </select></label>}
     <Bank key={bank} bank={bank} patient={patient}/>
@@ -49,7 +49,7 @@ function Bank({ bank, patient }: { bank: string; patient: boolean }) {
   }, [bank, patient, offset, revision])
 
   async function change(id?: string) {
-    if (patient || busy || (id && !window.confirm('确认删除这条记忆？'))) return
+    if (patient || busy || (id && !window.confirm('确认删除这条记录？'))) return
     setBusy(true)
     setError('')
     setNotice('')
@@ -76,8 +76,8 @@ function Bank({ bank, patient }: { bank: string; patient: boolean }) {
     {!patient && <button disabled={busy || !page} onClick={() => change()}>整理经验</button>}
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error} <button onClick={() => setRevision(n => n + 1)}>重新加载</button></p>}
-    {!page && !error && <p role="status">正在读取记忆…</p>}
-    {items?.length === 0 && <p>暂无记忆</p>}
+    {!page && !error && <p role="status">正在读取经验记录…</p>}
+    {items?.length === 0 && <p>暂无经验记录</p>}
     {items?.map(item => <article key={item.id} className="bc-copilot-answer">
       <small>{labels[item.kind]} · 版本 {item.version}{item.status === 'superseded' && ' · 已替代'}</small>
       <p>{item.content}</p>

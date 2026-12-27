@@ -1,4 +1,5 @@
 import asyncio
+from unittest.mock import create_autospec
 
 import httpx
 import pytest
@@ -50,14 +51,27 @@ def test_retry(provider, monkeypatch, mode, status):
         assert server.structured_attempts == server.plain_attempts == 1
 
 
+def test_client_timeout_then_server_shutdown_cancels_pending_reply(provider, monkeypatch):
+    monkeypatch.setenv("AGENT_LLM_TIMEOUT", ".15")
+    with FakeSGLangServer("timeout") as server:
+        # Join the handler at server_close before checking for late writes.
+        server.server.daemon_threads = False
+        handler = server.server.RequestHandlerClass
+        send = create_autospec(handler.send_response, side_effect=handler.send_response)
+        monkeypatch.setattr(handler, "send_response", send)
+        assert invoke(provider, server, monkeypatch) == "LLM_TIMEOUT"
+        assert server.plain_attempts == 0 and server.structured_attempts == 1
+        assert server.active == 1
+    send.assert_not_called()
+    assert server.active == 0
+
+
 @pytest.mark.parametrize("mode,reason", [
-    ("timeout", "TIMEOUT"), ("http_500", "HTTP_500"), ("unsafe_answer", "GUARDRAIL_REJECTED"),
+    ("http_500", "HTTP_500"), ("unsafe_answer", "GUARDRAIL_REJECTED"),
     *((m, "PROVIDER_REJECTED") for m in ("tool_calls", "function_call", "refusal")),
     *((m, "INVALID_OUTPUT") for m in ("malformed_json", "extra_key", "duplicate_key", "non_string", "oversize")),
 ])
 def test_failure(provider, monkeypatch, mode, reason):
-    if mode == "timeout":
-        monkeypatch.setenv("AGENT_LLM_TIMEOUT", ".15")
     with FakeSGLangServer(mode) as server:
         assert invoke(provider, server, monkeypatch) == "LLM_"+reason
         assert server.plain_attempts == 0 and server.structured_attempts == 1

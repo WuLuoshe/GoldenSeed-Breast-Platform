@@ -37,6 +37,19 @@ FEATURE_NAMES = [
     "ki67_high",
 ]
 
+# The legacy birads_high bit pools category 6 with 4B/4C/5.
+POST_DIAGNOSIS_FEATURE_NAMES = ("birads_high", "her2_positive", "ki67_high")
+PRE_DIAGNOSIS_FEATURE_NAMES = tuple(
+    name for name in FEATURE_NAMES if name not in POST_DIAGNOSIS_FEATURE_NAMES
+)
+
+
+def extract_pre_diagnosis(record: dict[str, Any]) -> list[float]:
+    """Return only the pre-diagnosis columns in legacy order."""
+    vector, _ = encode({**record, "receptors": {}})
+    return [v for name, v in zip(FEATURE_NAMES, vector) if name in PRE_DIAGNOSIS_FEATURE_NAMES]
+
+
 BIRADS_HIGH = {"4B", "4C", "5", "6"}
 HER2_POSITIVE = {"3+", "positive"}
 
@@ -92,6 +105,12 @@ def encode(record: dict[str, Any]) -> tuple[list[float], dict[str, list[str]]]:
     receptors = record["receptors"]
 
     age = record["age"]
+    ki67 = receptors.get("ki67_percent")
+    # Offline cohorts bypass the API model. Validate before transforms can
+    # silently turn NaN, infinity or a boolean into a plausible feature.
+    for field, value, upper in (("age", age, 120), ("ki67_percent", ki67, 100)):
+        if value is not None and (type(value) not in (int, float) or not 0 <= value <= upper):
+            raise ValueError(f"{field} must be a number in [0, {upper}] or null")
     age_norm = 0.0
     if age is not None:
         age_norm = max(-1.0, min(1.0, (age - 30) / 50))
@@ -107,7 +126,6 @@ def encode(record: dict[str, Any]) -> tuple[list[float], dict[str, list[str]]]:
     )
     birads = lesion.get("birads")
     her2 = receptors.get("her2_status")
-    ki67 = receptors.get("ki67_percent")
 
     vector = [
         age_norm,

@@ -131,7 +131,7 @@ def chunk_blocks(blocks):
 
 
 def snippet(text, query, max_chars=C.KB_SNIPPET_CHARS):
-    text = " ".join(re.sub(r"<[^>]*>", "", text).split())
+    text = " ".join(re.sub(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>", "", text).split())
     if len(text) <= max_chars:
         return text
     folded = normalize(text)

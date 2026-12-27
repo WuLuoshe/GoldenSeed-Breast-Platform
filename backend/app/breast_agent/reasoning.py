@@ -2,14 +2,14 @@
 import re
 
 from . import router_model
-from .guardrails import CLINICAL, compact, visible, risk_text
+from .guardrails import CLINICAL, REFUSALS, compact, visible, risk_text
 from .contracts import ReasoningStep
 from .tools import PATHOLOGY, PROFILE, STAFF_ONLY
 
 
 def analyze_query(data, classify):
     question = visible(data.question)
-    hard = classify(question)
+    hard = classify(data.question)
     if hard:
         return hard, {}
     normalized = risk_text(question)
@@ -61,6 +61,13 @@ def synthesize(results, kb, low, issues):
                     "记录齐全，依据已核对" if results else "知识库匹配度较高")
 
 
+def _outside_patient_scope(response):
+    return any(tool in STAFF_ONLY for tool in response.tools) or any(
+        c.tool in STAFF_ONLY or (c.source_type == "kb_chunk" and c.kb_scope != "public")
+        or (c.tool == PROFILE and c.source_type != "patient_guidance")
+        for c in response.citations)
+
+
 def self_verify(response, patient, probe=None):
     refs = response.citations
     ids = [c.id for c in refs]
@@ -73,8 +80,7 @@ def self_verify(response, patient, probe=None):
     if patient:
         if response.source == "llm" and re.search(CLINICAL, compact(response.answer)):
             return False
-        if any(c.tool in STAFF_ONLY or (c.source_type == "kb_chunk" and c.kb_scope != "public")
-               or (c.tool == PROFILE and c.source_type != "patient_guidance") for c in refs):
+        if _outside_patient_scope(response):
             return False
         if PROFILE in response.tools:
             if not probe or not any(c.source_type == "patient_guidance" for c in refs):
@@ -84,10 +90,25 @@ def self_verify(response, patient, probe=None):
     return True
 
 
-def finish(response, data, patient, analysis, results, probe, kb):
+def finish(response, data, patient, analysis, results, probe, kb, fallback_answer=None):
     response.router_source = analysis.get("source","legacy")
-    refused = response.mode == "refusal"
     valid = self_verify(response, patient, probe)
+    if not valid and response.source == "llm" and fallback_answer and fallback_answer.strip():
+        response.answer = fallback_answer
+        response.source = "deterministic"
+        response.fallback_reason = response.fallback_reason or "SELF_VERIFY_LLM_FALLBACK"
+        valid = self_verify(response, patient, probe)
+    if not valid:
+        code = "OUT_OF_SCOPE" if patient and _outside_patient_scope(response) else "UNGROUNDED_REQUEST"
+        response.mode = "refusal"
+        response.source = "deterministic"
+        response.answer = REFUSALS[code]
+        response.tools, response.sections, response.citations = [], [], []
+        response.navigation, response.suggested_prompts = [], []
+        response.guardrail.decision = "refuse"
+        response.guardrail.code = code
+        response.guardrail.manual_review_required = False
+    refused = response.mode == "refusal"
     if refused:
         summaries = ["已识别为需安全处理的请求", "无需继续规划依据", "已停止后续检索", "已返回固定安全提示"]
     else:
@@ -97,7 +118,7 @@ def finish(response, data, patient, analysis, results, probe, kb):
         summaries = ["已识别为"+kind+"查询", "已确定可用的依据范围",
                      "已核对依据，仍有待确认信息" if issues else "已核对相关依据", "已整理为当前回答"]
     warning = "回答存在待核实项，请以医生意见为准"
-    if not valid and not refused:
+    if not valid:
         response.confidence, response.confidence_reason = "low", warning
     summaries.append("已确认引用与权限范围" if valid else warning)
     steps = ["analyze_query","plan_evidence","execute_and_crosscheck","synthesize","self_verify"]

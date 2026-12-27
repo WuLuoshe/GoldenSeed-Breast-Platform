@@ -29,9 +29,14 @@ export default function FollowupCheckin() {
   const { session, patients, navPatientId } = useRoleWorkflow()
   const patientId =
     session.patient_id || navPatientId || patients[0]?.id || ''
+  return <PatientCheckin key={patientId} patientId={patientId} />
+}
+
+function PatientCheckin({ patientId }: { patientId: string }) {
   const { data, loading, error, reload } = usePatientRecord(patientId)
   const [planFilter,setPlanFilter]=useState('')
-  const [symptoms, setSymptoms] = useState('')
+  const [draft, setDraft] = useState({ taskId: '', symptoms: '' })
+  const { taskId: selectedTask, symptoms } = draft
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
   const [syncPending, setSyncPending] = useState(false)
@@ -41,13 +46,6 @@ export default function FollowupCheckin() {
     if (data && window.location.hash === '#progress') document.getElementById('progress')?.scrollIntoView()
   }, [data])
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    setSymptoms('')
-    setNotice('')
-    setFailure('')
-    setSyncPending(false)
-  }, [patientId])
 
   useEffect(() => {
     if (!symptoms.trim()) return
@@ -66,7 +64,7 @@ export default function FollowupCheckin() {
       </Panel>
     )
 
-  if (loading && !data)
+  if ((loading && !data) || (data && data.patient.id !== patientId))
     return (
       <Panel>
         <p role="status">正在读取随访档案…</p>
@@ -104,9 +102,10 @@ export default function FollowupCheckin() {
   const checkedTasks = new Set(
     data.events.filter((item) => item.kind === 'feedback').map((item) => item.detail.related_id)
   )
+  const taskUnavailable = !!selectedTask && !open.some(task => task.id === selectedTask)
 
   async function save(taskId: string, notes: string) {
-    if (saving.current) return false
+    if (saving.current || loading) return false
     saving.current = true
     setNotice('')
     setFailure('')
@@ -140,8 +139,8 @@ export default function FollowupCheckin() {
       setFailure('请填写近期有无不适')
       return
     }
-    const taskId = String(new FormData(event.currentTarget).get('task') || '')
-    if (await save(taskId, symptoms.trim())) setSymptoms('')
+    if (taskUnavailable) return
+    if (await save(selectedTask, symptoms.trim())) setDraft({ taskId: '', symptoms: '' })
   }
 
   return (
@@ -209,7 +208,9 @@ export default function FollowupCheckin() {
         <form className="patient-feedback-form" onSubmit={submit}>
           <label>
             打卡任务
-            <select name="task" defaultValue="">
+            <select name="task" value={selectedTask} disabled={busy || loading}
+              onChange={event => setDraft({ ...draft, taskId: event.target.value })}>
+              {taskUnavailable && <option value={selectedTask} disabled>原任务已完成或取消</option>}
               <option value="">主动反馈</option>
               {tasks.filter(task => !checkedTasks.has(task.id)).map((task) => (
                 <option value={task.id} key={task.id}>
@@ -218,6 +219,7 @@ export default function FollowupCheckin() {
               ))}
             </select>
           </label>
+          {taskUnavailable && <p role="alert">请先核对下方打卡记录。如需继续提交，请重新选择任务或主动反馈。</p>}
           <label>
             近期有无不适
             <textarea
@@ -225,7 +227,8 @@ export default function FollowupCheckin() {
               required
               maxLength={2000}
               value={symptoms}
-              onChange={(event) => setSymptoms(event.target.value)}
+              disabled={busy || loading}
+              onChange={(event) => setDraft({ ...draft, symptoms: event.target.value })}
               placeholder="请记录近期身体感受、复查情况，以及希望向医生咨询的问题"
             />
           </label>
@@ -233,7 +236,7 @@ export default function FollowupCheckin() {
             <SealCheck size={18} weight="fill" />
             <span>反馈保存后，医生可在统一档案中查看。</span>
           </div>
-          <button className="button patient-feedback-submit" disabled={busy || loading}>
+          <button className="button patient-feedback-submit" disabled={busy || loading || taskUnavailable}>
             <PaperPlaneTilt size={19} />
             {busy ? '正在保存…' : '提交反馈'}
           </button>

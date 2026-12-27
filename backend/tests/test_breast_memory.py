@@ -1,5 +1,6 @@
 import asyncio
 import sqlite3
+from contextlib import closing, contextmanager
 
 import httpx
 import pytest
@@ -25,6 +26,32 @@ def add(service, actor, tag="随访", kind="experience"):
 def reflect(service, actor):
     from app.breast_memory.contracts import ReflectIn
     return service.reflect(actor, ReflectIn(bank_id=service.PUBLIC, confirm_no_phi=True))
+
+
+def test_listing_uses_one_snapshot_during_concurrent_delete(memory, monkeypatch):
+    service, actor = memory
+    saved = add(service, actor)
+    connect = service.store.connection
+    deleted = []
+
+    # A second worker has its own process lock. Commit after COUNT, before LIMIT.
+    def delete_before_page(sql):
+        if not deleted and sql.startswith("SELECT * FROM memory_items"):
+            with closing(sqlite3.connect(service.store.db_path())) as writer, writer:
+                deleted.append(writer.execute("DELETE FROM memory_items WHERE id=?", (saved["id"],)).rowcount)
+
+    @contextmanager
+    def traced_read():
+        with connect() as db:
+            db.set_trace_callback(delete_before_page)
+            yield db
+
+    monkeypatch.setattr(service.store, "connection", traced_read)
+    page = service.listing(actor)
+    assert deleted == [1]
+    assert page["total"] == len(page["items"]) == 1
+    assert page["items"][0]["id"] == saved["id"]
+    assert service.listing(actor) == {"items": [], "total": 0}
 
 
 def test_reflect(memory):

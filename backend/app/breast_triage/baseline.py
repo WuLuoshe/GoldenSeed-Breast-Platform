@@ -13,21 +13,35 @@ from pathlib import Path
 
 import numpy as np
 
+from .features import FEATURE_NAMES
+
 ARTIFACT_PATH = Path(__file__).parent / "artifacts" / "baseline_v1.json"
 
 
 @lru_cache(maxsize=1)
 def load_artifact() -> dict:
     data = json.loads(ARTIFACT_PATH.read_text(encoding="utf-8"))
-    if len(data["weights"]) != len(data["feature_names"]):
-        raise RuntimeError("Baseline artifact dimension mismatch")
+    if data.get("feature_names") != list(FEATURE_NAMES):
+        raise ValueError("Baseline artifact feature_names mismatch or incorrect order")
+    weights = np.asarray(data["weights"], dtype=float)
+    bias = np.asarray(data["bias"], dtype=float)
+    if weights.shape != (len(FEATURE_NAMES),) or bias.ndim != 0:
+        raise ValueError("Baseline artifact dimension mismatch")
+    if not np.isfinite(weights).all() or not np.isfinite(bias):
+        raise ValueError("Baseline weights and bias must be finite")
+    data.update(weights=weights.tolist(), bias=float(bias))
     return data
 
 
 def predict(x: list[float]) -> tuple[float, float]:
     """Return ``(benign_prob, malignant_prob)``; probabilities sum to 1."""
     artifact = load_artifact()
-    score = artifact["bias"] + float(np.dot(np.asarray(artifact["weights"]), np.asarray(x)))
+    vector = np.asarray(x, dtype=float)
+    if vector.shape != (len(FEATURE_NAMES),) or not np.isfinite(vector).all():
+        raise ValueError("Expected a finite baseline feature vector of the configured length")
+    score = artifact["bias"] + float(np.dot(artifact["weights"], vector))
+    if not np.isfinite(score):
+        raise ValueError("Baseline score must be finite")
     malignant = 1.0 / (1.0 + float(np.exp(-score)))
     malignant = min(1.0, max(0.0, malignant))
     return 1.0 - malignant, malignant

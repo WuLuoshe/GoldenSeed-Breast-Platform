@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import time
 from datetime import datetime
+from itertools import count
 from pathlib import Path
 
 import numpy as np
@@ -26,16 +27,30 @@ ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs" / "02"
 
 
-def _split(splits, y, seed, val_size, test_size=0.2):
+def _split(splits, y, seed, val_size, test_size=0.2, patient_ids=None):
     """返回有效记录的 train、val、test 下标，显式划分不重排。"""
+    if patient_ids is None:
+        patient_ids = range(len(y))
+    if len(patient_ids) != len(y) or len(splits) != len(y):
+        raise ValueError("Expected one patient_id and split per label")
+    groups = {}
+    for i, pid in enumerate(patient_ids):
+        groups.setdefault(pid, []).append(i)
     if any(splits):
         if not set(splits) <= {"train", "val", "test"}:
             raise ValueError("有效记录的 split 必须全部填写 train、val 或 test")
+        if any(len({splits[i] for i in rows}) > 1 for rows in groups.values()):
+            raise ValueError("patient_id overlap across explicit train/val/test splits")
         return tuple([i for i, value in enumerate(splits) if value == part]
                      for part in ("train", "val", "test"))
 
     if not (val_size > 0 and test_size > 0 and val_size + test_size < 1):
         raise ValueError("验证集与测试集比例必须为正且之和小于 1")
+
+    # Stratify patients by presence of any positive response, then expand whole groups.
+    rows = list(groups.values())
+    labels = np.asarray(y)
+    y = np.array([np.max(labels[group]) for group in rows])
 
     def partition(idx, size):
         try:
@@ -45,15 +60,21 @@ def _split(splits, y, seed, val_size, test_size=0.2):
 
     n_val = max(1, round(len(y) * val_size))
     n_test = max(1, round(len(y) * test_size))
-    if len(y) - n_val - n_test < 2:
+    n_train = len(y) - n_val - n_test
+    if n_train < 1 or (n_train == 1 and not any(len(set(labels[group])) == 2 for group in rows)):
         raise ValueError("划分后训练集不足两个样本")
     tr, held = partition(np.arange(len(y)), n_val + n_test)
-    if len(np.unique(y[tr])) == 1 and len(np.unique(y)) == 2:
-        # 单例少数类必须留在训练集，否则二分类器无法拟合。
-        rare = np.flatnonzero(y[held] != y[tr[0]])[0]
-        tr[0], held[rare] = held[rare], tr[0]
+    # A patient's maximum can hide the only negative. Check the actual rows
+    # and swap whole patients only when the selected training rows lack a class.
+    train_classes = {labels[i] for group in tr for i in rows[group]}
+    if len(train_classes) == 1 and len(np.unique(labels)) == 2:
+        for pos, group in enumerate(held):
+            incoming = set(labels[rows[group]])
+            if incoming - train_classes and (n_train > 1 or len(incoming) == 2):
+                tr[0], held[pos] = held[pos], tr[0]
+                break
     va, te = partition(held, n_test)
-    return tr.tolist(), va.tolist(), te.tolist()
+    return tuple([i for g in part for i in rows[g]] for part in (tr, va, te))
 
 
 def main():
@@ -75,7 +96,7 @@ def main():
         print("样本过少，不足以训练评测。")
         return
 
-    tr, va, te = _split(splits, y, args.seed, args.val_size, args.test_size)
+    tr, va, te = _split(splits, y, args.seed, args.val_size, args.test_size, patient_ids=ids)
     if len(np.unique(y[tr])) < 2 or not (va or te):
         print("训练集缺少类别或没有独立评测样本，无法训练评测。")
         return
@@ -88,7 +109,15 @@ def main():
     train_minutes = (time.time() - t0) / 60
 
     date = datetime.now().strftime("%Y%m%d_%H%M")
-    run_dir = RUNS / args.model / f"seed{args.seed}_{date}"
+    # Reserve one directory for both splits, including concurrent same-seed runs.
+    base = RUNS / args.model / f"seed{args.seed}_{date}"
+    for attempt in count():
+        run_dir = base if not attempt else base.with_name(f"{base.name}_{attempt}")
+        try:
+            run_dir.mkdir(parents=True)
+        except FileExistsError:
+            continue
+        break
     config = {
         "model": args.model, "task": "pcr_binary", "seed": args.seed,
         "n_train": len(tr), "n_val": len(va), "n_test": len(te), "n_features": len(feature_names),

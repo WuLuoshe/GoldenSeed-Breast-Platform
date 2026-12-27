@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type {
   Dispatch,
   FormEvent,
@@ -14,6 +14,7 @@ import {
   Outlet,
   useOutletContext
 } from 'react-router-dom'
+import { planRequest, type PlanRequest } from '../services/followupModel'
 import { Empty, Panel } from '../components/patient/PatientUi'
 import PatientContextBar from '../components/PatientContextBar'
 import WorkflowStepper from '../components/WorkflowStepper'
@@ -128,6 +129,22 @@ export function useWorkflow() {
   return useOutletContext<PatientOutletContext>()
 }
 
+export async function submitWorkflowEvent(
+  pending: { current: Map<string, PlanRequest> | null },
+  patientId: string,
+  payload: Record<string, unknown>,
+  post: (body: Record<string, unknown>) => Promise<unknown>
+) {
+  // Keep form identity across record refreshes. Each inline review has its own feedback ID.
+  const formKey = JSON.stringify([patientId, payload.kind, payload.related_id])
+  const requests = pending.current ??= new Map<string, PlanRequest>()
+  const request = planRequest(requests.get(formKey) ?? null, patientId, payload)
+  requests.set(formKey, request)
+  await post({ ...payload, request_id: request.id })
+  // Acknowledged writes are complete even if refreshing the record later fails.
+  if (requests.get(formKey) === request) requests.delete(formKey)
+}
+
 export default function PatientLayout() {
   const role = useRoleWorkflow()
   const { patientId = '' } = useParams<{ patientId: string }>()
@@ -142,16 +159,31 @@ export default function PatientLayout() {
   const [syncPending, setSyncPending] = useState(false)
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
+  const pendingEvent = useRef<Map<string, PlanRequest> | null>(null)
+  const recordVersion = useRef(0)
+  const view = useRef(0)
   const [query, setQuery] = useState('')
   const [kindFilter, setKindFilter] = useState('all')
   const [upload, setUpload] = useState<UploadState | null>(null)
   const [reader] = useState(() => new ReportReader())
   const [reading, setReading] = useState(false)
   useLayoutEffect(() => {
+    // Tabs share one patient record, including unacknowledged writes and sync state.
+    pendingEvent.current = null
+    setSyncPending(false)
+    return () => { recordVersion.current++ }
+  }, [patientId])
+  useLayoutEffect(() => {
+    view.current++
+    setNotice('')
+    setActionError('')
     reader.bind(patientId)
     setReading(false)
     setUpload(null)
-    return () => reader.cancel()
+    return () => {
+      view.current++
+      reader.cancel()
+    }
   }, [reader, patientId, location.pathname])
 
   const [favorite, setFavorite] = useState(() => {
@@ -164,12 +196,6 @@ export default function PatientLayout() {
     }
   })
 
-  useEffect(() => {
-    setNotice('')
-    setActionError('')
-    setSyncPending(false)
-  }, [patientId])
-
   async function updateProfile(payload: Record<string, unknown>) {
     const saved = await breastApi<BreastProfile>(
       '/patients/' + patientId + '/breast-profile', 'PUT', payload
@@ -178,19 +204,22 @@ export default function PatientLayout() {
     return saved
   }
 
-  async function syncRecord() {
+  async function syncRecord(version = recordVersion.current) {
+    if (version !== recordVersion.current) return false
     const results = await Promise.allSettled([reload(), role.refreshPatients()])
     const synced = results.every(result => result.status === 'fulfilled' && result.value)
+    if (version !== recordVersion.current) return false
     setSyncPending(!synced)
     return synced
   }
 
   async function retrySync() {
     if (lock.current) return
+    const current = view.current
     lock.current = true
     setBusy(true)
     try {
-      if (await syncRecord()) setNotice('患者档案和列表已同步')
+      if (await syncRecord() && current === view.current) setNotice('患者档案和列表已同步')
     } finally {
       lock.current = false
       setBusy(false)
@@ -202,13 +231,17 @@ export default function PatientLayout() {
     message = '记录已保存，统一档案与时间线已更新'
   ) {
     if (lock.current) return
+    const current = view.current
+    const version = recordVersion.current
     lock.current = true
     setBusy(true)
     setActionError('')
     setNotice('')
     try {
       await action()
-      if (!(await syncRecord())) return 'saved' as const
+      const synced = await syncRecord(version)
+      if (current !== view.current) return
+      if (!synced) return 'saved' as const
       setNotice(
         role.session.localDemo ||
           role.session.access_token.startsWith('demo-fallback-')
@@ -217,6 +250,7 @@ export default function PatientLayout() {
       )
       return 'synced' as const
     } catch (failure) {
+      if (current !== view.current) return
       setActionError('保存失败，' + (failure as Error).message)
       if (!readBreastSession())
         navigate(
@@ -230,22 +264,28 @@ export default function PatientLayout() {
 
   async function eventSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (lock.current) return
     const form = event.currentTarget
     const values = Object.fromEntries(new FormData(form))
     const payload: Record<string, unknown> = { ...values }
     if (payload.pain !== undefined) payload.pain = Number(payload.pain)
-    if (payload.date)
-      payload.date = new Date(String(payload.date)).toISOString()
-    else delete payload.date
+    if (payload.date) {
+      const date = new Date(String(payload.date))
+      if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1 || date.getUTCFullYear() > 9999) {
+        setActionError('请填写有效的日期和时间')
+        return
+      }
+      payload.date = date.toISOString()
+    } else delete payload.date
     if (!payload.related_id) delete payload.related_id
     if (values.kind === 'document') {
       if (reading || !upload) return
       Object.assign(payload, upload)
     }
     if (
-      await act(() =>
-        breastApi('/workflow/patients/' + patientId + '/events', 'POST', payload)
-      )
+      await act(() => submitWorkflowEvent(pendingEvent, patientId, payload, body =>
+        breastApi('/workflow/patients/' + patientId + '/events', 'POST', body)
+      ))
     ) {
       form.reset()
       setUpload(null)

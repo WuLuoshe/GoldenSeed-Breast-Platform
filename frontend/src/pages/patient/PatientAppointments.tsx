@@ -9,8 +9,17 @@ import {
 } from '@phosphor-icons/react'
 import { Panel, Empty } from '../../components/patient/PatientUi'
 import { patientApi, dateTime } from '../../services/patientApi'
-import type { Appointment } from '../../services/patientApi'
+import type { Appointment, Doctor } from '../../services/patientApi'
 import { usePatient } from '../../services/PatientContext'
+
+export function appointmentSelection(catalog: Doctor[], hospital: string, department: string, doctorId: string) {
+  const doctors = catalog.filter(
+    (item) =>
+      (hospital === 'all' || item.hospital === hospital) &&
+      (department === 'all' || item.department === department)
+  )
+  return { doctors, doctor: doctors.find(item => item.id === doctorId) ?? doctors[0] }
+}
 
 export default function PatientAppointments() {
   const { data, catalog, busy, act } = usePatient()
@@ -22,21 +31,16 @@ export default function PatientAppointments() {
   const [slot, setSlot] = useState('')
   const [tab, setTab] = useState('book')
   if (!data || !catalog) return null
-  const doctor =
-    catalog.doctors.find((item) => item.id === doctorId) || catalog.doctors[0]
-  const doctors = catalog.doctors.filter(
-    (item) =>
-      (hospital === 'all' || item.hospital === hospital) &&
-      (department === 'all' || item.department === department)
-  )
+  const { doctors, doctor } = appointmentSelection(catalog.doctors, hospital, department, doctorId)
   const detail = data.appointments.find((item) => item.id === appointmentId)
   async function book(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!doctor || !slot || busy) return
     const form = new FormData(event.currentTarget)
     const saved = await act(
       () =>
         patientApi<Appointment>('/appointments', 'POST', {
-          doctor: doctor?.id || doctorId,
+          doctor: doctor.id,
           slot,
           reason: form.get('reason')
         }),
@@ -154,7 +158,7 @@ export default function PatientAppointments() {
                   医院
                   <select
                     value={hospital}
-                    onChange={(event) => setHospital(event.target.value)}
+                    onChange={(event) => { setHospital(event.target.value); setSlot('') }}
                   >
                     <option value="all">全部医院</option>
                     {[
@@ -168,7 +172,7 @@ export default function PatientAppointments() {
                   科室
                   <select
                     value={department}
-                    onChange={(event) => setDepartment(event.target.value)}
+                    onChange={(event) => { setDepartment(event.target.value); setSlot('') }}
                   >
                     <option value="all">全部科室</option>
                     {catalog.doctors.map((item) => (
@@ -183,14 +187,14 @@ export default function PatientAppointments() {
                     <button
                       className={
                         'pt-doctor-card ' +
-                        (doctorId === item.id ? 'selected' : '')
+                        (doctor?.id === item.id ? 'selected' : '')
                       }
                       key={item.id}
                       onClick={() => {
                         setDoctorId(item.id)
                         setSlot('')
                       }}
-                      aria-pressed={doctorId === item.id}
+                      aria-pressed={doctor?.id === item.id}
                     >
                       <span className="pt-doctor-avatar">
                         <UserCircle size={38} />
@@ -217,7 +221,7 @@ export default function PatientAppointments() {
               </div>
             </Panel>
           </div>
-          <Panel title="医生详情与时间">
+          {doctor && <Panel title="医生详情与时间">
             <h3>{doctor.name}</h3>
             <span className="pt-tag">{doctor.department}</span>
             <p>{doctor.intro}</p>
@@ -255,7 +259,7 @@ export default function PatientAppointments() {
                 本地号源有冲突检查。重复提交同一预约会返回已有记录。
               </small>
             </form>
-          </Panel>
+          </Panel>}
         </div>
       ) : (
         <Panel title="我的预约">

@@ -23,7 +23,7 @@ def case(system):
     assert response.status_code == 200, response.text
     post(client, actors, f"patients/{pid}/followup-plans/generate", {}, who="clinician")
     with sqlite3.connect(database_url.database) as db:
-        assert db.execute("select version_num from alembic_version").fetchone() == ("0010",)
+        assert db.execute("select version_num from alembic_version").fetchone() == ("0011",)
         yield client, actors, pid, eid, db
 
 
