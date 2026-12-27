@@ -24,7 +24,7 @@ jobs:
       - name: Import app
         run: python -c "import app.main"
       - name: Run tests
-        run: pytest
+        run: python -m pytest
       - name: Verify offline eval integrity
         run: python ../agent_eval/verify_eval.py
 
