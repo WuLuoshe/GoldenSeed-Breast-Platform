@@ -29,29 +29,9 @@ export default function FollowupCheckin() {
   const { session, patients, navPatientId } = useRoleWorkflow()
   const patientId =
     session.patient_id || navPatientId || patients[0]?.id || ''
-  return <PatientCheckin key={patientId} patientId={patientId} />
-}
-
-function PatientCheckin({ patientId }: { patientId: string }) {
   const { data, loading, error, reload } = usePatientRecord(patientId)
   const [planFilter,setPlanFilter]=useState('')
-  const draftKey = 'breastcare.followup.draft.' + patientId
-  const [draft, setDraft] = useState(() => {
-    try {
-      const value = patientId && JSON.parse(sessionStorage.getItem(draftKey) || 'null')
-      if (typeof value?.taskId === 'string' && typeof value.symptoms === 'string')
-        return { taskId: String(value.taskId), symptoms: String(value.symptoms).slice(0, 2000) }
-    } catch { /* 存储不可用或草稿损坏 */ }
-    return { taskId: '', symptoms: '' }
-  })
-  useEffect(() => {
-    if (!patientId) return
-    try {
-      if (draft.taskId || draft.symptoms) sessionStorage.setItem(draftKey, JSON.stringify(draft))
-      else sessionStorage.removeItem(draftKey)
-    } catch { /* 保留内存中的输入 */ }
-  }, [draft, draftKey, patientId])
-  const { taskId: selectedTask, symptoms } = draft
+  const [symptoms, setSymptoms] = useState('')
   const [notice, setNotice] = useState('')
   const [failure, setFailure] = useState('')
   const [syncPending, setSyncPending] = useState(false)
@@ -61,6 +41,13 @@ function PatientCheckin({ patientId }: { patientId: string }) {
     if (data && window.location.hash === '#progress') document.getElementById('progress')?.scrollIntoView()
   }, [data])
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    setSymptoms('')
+    setNotice('')
+    setFailure('')
+    setSyncPending(false)
+  }, [patientId])
 
   useEffect(() => {
     if (!symptoms.trim()) return
@@ -79,7 +66,7 @@ function PatientCheckin({ patientId }: { patientId: string }) {
       </Panel>
     )
 
-  if ((loading && !data) || (data && data.patient.id !== patientId))
+  if (loading && !data)
     return (
       <Panel>
         <p role="status">正在读取随访档案…</p>
@@ -117,10 +104,9 @@ function PatientCheckin({ patientId }: { patientId: string }) {
   const checkedTasks = new Set(
     data.events.filter((item) => item.kind === 'feedback').map((item) => item.detail.related_id)
   )
-  const taskUnavailable = !!selectedTask && !open.some(task => task.id === selectedTask)
 
-  async function save(taskId: string, notes: string, submittingDraft = false) {
-    if (saving.current || loading) return false
+  async function save(taskId: string, notes: string) {
+    if (saving.current) return false
     saving.current = true
     setNotice('')
     setFailure('')
@@ -136,12 +122,6 @@ function PatientCheckin({ patientId }: { patientId: string }) {
         ...(task ? { related_id: task.id } : {})
       })
       pending.current = null
-      if (submittingDraft) {
-        try {
-          if (sessionStorage.getItem(draftKey) === JSON.stringify(draft)) sessionStorage.removeItem(draftKey)
-        } catch { /* 存储不可用 */ }
-        setDraft({ taskId: '', symptoms: '' })
-      }
       if (await reload()) setNotice('反馈已保存到统一档案')
       else setSyncPending(true)
       return true
@@ -160,8 +140,8 @@ function PatientCheckin({ patientId }: { patientId: string }) {
       setFailure('请填写近期有无不适')
       return
     }
-    if (taskUnavailable) return
-    await save(selectedTask, symptoms.trim().slice(0, 2000), true)
+    const taskId = String(new FormData(event.currentTarget).get('task') || '')
+    if (await save(taskId, symptoms.trim())) setSymptoms('')
   }
 
   return (
@@ -229,9 +209,7 @@ function PatientCheckin({ patientId }: { patientId: string }) {
         <form className="patient-feedback-form" onSubmit={submit}>
           <label>
             打卡任务
-            <select name="task" value={selectedTask} disabled={busy || loading}
-              onChange={event => setDraft({ ...draft, taskId: event.target.value })}>
-              {taskUnavailable && <option value={selectedTask} disabled>原任务已完成或取消</option>}
+            <select name="task" defaultValue="">
               <option value="">主动反馈</option>
               {tasks.filter(task => !checkedTasks.has(task.id)).map((task) => (
                 <option value={task.id} key={task.id}>
@@ -240,7 +218,6 @@ function PatientCheckin({ patientId }: { patientId: string }) {
               ))}
             </select>
           </label>
-          {taskUnavailable && <p role="alert">请先核对下方打卡记录。如需继续提交，请重新选择任务或主动反馈。</p>}
           <label>
             近期有无不适
             <textarea
@@ -248,8 +225,7 @@ function PatientCheckin({ patientId }: { patientId: string }) {
               required
               maxLength={2000}
               value={symptoms}
-              disabled={busy || loading}
-              onChange={(event) => setDraft({ ...draft, symptoms: event.target.value })}
+              onChange={(event) => setSymptoms(event.target.value)}
               placeholder="请记录近期身体感受、复查情况，以及希望向医生咨询的问题"
             />
           </label>
@@ -257,7 +233,7 @@ function PatientCheckin({ patientId }: { patientId: string }) {
             <SealCheck size={18} weight="fill" />
             <span>反馈保存后，医生可在统一档案中查看。</span>
           </div>
-          <button className="button patient-feedback-submit" disabled={busy || loading || taskUnavailable}>
+          <button className="button patient-feedback-submit" disabled={busy || loading}>
             <PaperPlaneTilt size={19} />
             {busy ? '正在保存…' : '提交反馈'}
           </button>

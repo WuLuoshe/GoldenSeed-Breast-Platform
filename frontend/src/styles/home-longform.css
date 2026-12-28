@@ -1,4 +1,4 @@
-/* 公共首页“四幕长卷”：全屏 Hero、左右交替流程、双角色卡片、演示边界。 */
+﻿/* 公共首页“四幕长卷”：全屏 Hero、左右交替流程、双角色卡片、演示边界。 */
 .home-longform {
   background: #3f6db2;
   overflow: clip;
@@ -828,5 +828,3 @@
   .about-pillar { padding: 14px; }
   .about-profile { padding: var(--space-lg); }
 }
-
-#section-statement, #section-journey, #section-roles { scroll-margin-top: 84px; }

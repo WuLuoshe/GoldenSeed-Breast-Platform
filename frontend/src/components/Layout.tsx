@@ -87,7 +87,7 @@ export function Header() {
   </div></header>
 }
 export function Footer() {
-  return <footer className="site-footer"><div className="container"><div className="footer-main"><div className="footer-brand"><Brand /><p><span className="footer-slogan">智护全程，关怀始终。</span><br />连接乳腺癌全周期健康管理。</p><span className="caption">专业团队研发 · 全周期智能辅助</span></div><div><h2>探索平台</h2><Link to="/platform">平台概览</Link><Link to="/technology">AI 技术</Link><Link to="/research">科研创新</Link></div><div><h2>与我们连接</h2><Link to="/about">团队与项目</Link><p>联系方式 · 待补充</p><Link to="/credits">素材来源与授权</Link></div><div className="footer-action"><h2>开启演示体验</h2><Link to="/login" className="button button-secondary">进入系统 <ArrowRight size={17}/></Link><button className="text-button" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>返回顶部 <ArrowUp size={16}/></button></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} MammoAxis · 乳衡智枢</span><span>仅供演示 · 不用于临床决策</span></div></div></footer>
+  return <footer className="site-footer"><div className="container"><div className="footer-main"><div className="footer-brand"><Brand /><p><span className="footer-slogan">智护全程，关怀始终。</span><br />连接乳腺癌全周期健康管理。</p><span className="caption">专业团队研发 · 全周期智能辅助</span></div><div><h2>探索平台</h2><Link to="/platform">平台概览</Link><Link to="/technology">AI 技术</Link><Link to="/research">科研创新</Link></div><div><h2>与我们连接</h2><Link to="/about">团队与项目</Link><p>联系方式 · 待补充</p><Link to="/credits">素材来源与授权</Link></div><div className="footer-action"><h2>开启演示体验</h2><Link to="/login" className="button button-secondary">进入系统 <ArrowRight size={17}/></Link><button className="text-button" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>返回顶部 <ArrowUp size={16}/></button></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} 乳腺智护 · MammoAxis</span><span>仅供演示 · 不用于临床决策</span></div></div></footer>
 }
 export function PageEffects() {
   const { pathname, hash, key } = useLocation()
@@ -96,32 +96,9 @@ export function PageEffects() {
       '/': '平台首页', '/platform': '平台概览', '/technology': 'AI 技术', '/research': '科研创新', '/about': '关于我们', '/credits': '素材来源与授权',
       '/care/screening': '检查与诊断评估', '/care/diagnosis': '按病变性质管理', '/care/rehabilitation': '随访与康复'
     }
-    document.title = (title[pathname.replace(/\/+$/, '') || '/'] || '页面未找到') + ' · MammoAxis · 乳衡智枢'
+    document.title = (title[pathname.replace(/\/+$/, '') || '/'] || '页面未找到') + ' · 乳腺智护'
     if (hash) {
-      let targetId = hash.slice(1)
-      try {
-        targetId = decodeURIComponent(targetId)
-      } catch {
-        // Keep raw fragment if percent-encoding is malformed.
-      }
-      const scrollToTarget = () => {
-        const el = document.getElementById(targetId)
-        if (!el) return false
-        el.scrollIntoView()
-        return true
-      }
-      if (!scrollToTarget()) {
-        // Lazy routes (e.g. Home) may mount after PageEffects runs.
-        const observer = new MutationObserver(() => {
-          if (scrollToTarget()) observer.disconnect()
-        })
-        observer.observe(document.body, { childList: true, subtree: true })
-        const timer = window.setTimeout(() => observer.disconnect(), 4000)
-        return () => {
-          observer.disconnect()
-          window.clearTimeout(timer)
-        }
-      }
+      requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView())
     } else {
       window.scrollTo(0, 0)
       requestAnimationFrame(() => document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true }))

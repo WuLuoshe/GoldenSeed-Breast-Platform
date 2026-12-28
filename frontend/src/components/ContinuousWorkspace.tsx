@@ -1,7 +1,6 @@
 import HeadingLight from './workflow/HeadingLight'
 import ImagingHeadingArt from './workflow/ImagingHeadingArt'
 import StaffIllustration from './workflow/StaffIllustration'
-import { PatientRecordContext, usePatientRecord } from '../hooks/usePatientRecord'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { DirectoryActivity } from '../hooks/useDirectoryActivation'
@@ -12,15 +11,6 @@ import '../styles/continuous-workspace.css'
 
 type Item = WorkflowTab & { href:string }
 export default function ContinuousWorkspace({items, context, paused}: {items:Item[]; context:RoleOutletContext; paused:boolean}) {
-  const patientId = context.patientRole ? context.navPatientId : ''
-  const record = usePatientRecord(patientId)
-  const { reload } = record
-  useEffect(() => {
-    if (!patientId) return
-    const refresh = () => { void reload() }
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
-  }, [patientId, reload])
   const location = useLocation()
   const navigate = useNavigate()
   const navigationType = useNavigationType()
@@ -54,10 +44,7 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
     if (!initial && navigationType === 'REPLACE' && location.state?.continuousScroll) return
     const target = itemsRef.current.find(i=>i.href===location.pathname) || itemsRef.current[0]
     if (!target) return
-    if (location.hash) {
-      if (location.hash === '#progress') document.getElementById('progress')?.scrollIntoView()
-      return
-    }
+    if (location.hash) return
     navigating.current = true
     const align = () => {
       const section = host.current?.querySelector<HTMLElement>('[data-directory="'+target.path+'"]')
@@ -114,8 +101,7 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
     return ()=>{window.removeEventListener('scroll',sync);cancelAnimationFrame(frame)}
   },[location.pathname,navigate,paused])
 
-  return <PatientRecordContext.Provider value={patientId ? { patientId, record } : null}>
-    <div ref={host} className="continuous-workspace">
+  return <div ref={host} className="continuous-workspace">
     {items.map((item,index)=><section key={item.path} className="continuous-section" data-directory={item.path} aria-labelledby={'directory-'+item.path}>
       <header className="continuous-heading">
         <HeadingLight />
@@ -125,6 +111,5 @@ export default function ContinuousWorkspace({items, context, paused}: {items:Ite
       </header>
       {<DirectoryActivity value={selected?.path === item.path}><WorkspaceFrame href={item.href} context={context} state={states.current.get(item.path) ?? null}/></DirectoryActivity>}
     </section>)}
-    </div>
-  </PatientRecordContext.Provider>
+  </div>
 }

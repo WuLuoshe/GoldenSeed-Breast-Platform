@@ -1,5 +1,5 @@
 import SectionArt from '../../components/workflow/SectionArt'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   CheckCircle,
   CircleNotch,
@@ -10,8 +10,7 @@ import {
 } from '@phosphor-icons/react'
 import '../../styles/highlight-pages.css'
 import { canOpenTab } from '../../layouts/workflowConfig'
-import type { PlanRequest } from '../../services/followupModel'
-import { submitWorkflowEvent, useWorkflow } from '../../layouts/PatientLayout'
+import { useWorkflow } from '../../layouts/PatientLayout'
 import { breastApi, type BreastProfile } from '../../services/breastApi'
 
 export type Report = Record<
@@ -62,13 +61,6 @@ export function OcrError({ error }: { error: string }) {
   return error ? <p role="alert" className="pt-error">{error}</p> : null
 }
 
-export function reviewPayload(title: string, note: string, fields: { label: string; value: string | null }[], text: string) {
-  const summary = fields.filter(field => field.value)
-    .map(field => field.label + '：' + field.value?.slice(0, 60)).join('，')
-  const notes = [note.trim().slice(0, 1000), '提取字段：' + summary, '原文预览：' + text.trim()].join('\n')
-  return { kind: 'message', title, notes: notes.slice(0, 2000).replace(/[\uD800-\uDBFF]$/, '') }
-}
-
 export default function Ocr() {
   const { patientId, session } = useWorkflow()
   return <ReportEditor key={patientId + session.role} />
@@ -81,8 +73,7 @@ function ReportEditor() {
   const [fields, setFields] = useState<OcrFields | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const { session, patientId, profile, busy, act, updateProfile } = useWorkflow()
-  const pendingReview = useRef<Map<string, PlanRequest> | null>(null)
+  const { session, patientId, profile, busy, act, updateProfile, eventForm } = useWorkflow()
   const canSave = session.role === 'clinician' || session.role === 'admin'
   const updates = fields ? Object.entries(reportUpdates(fields.report)) : []
 
@@ -310,24 +301,7 @@ function ReportEditor() {
         </section>
       </div>
 
-      {session.role === 'screener' && fields && <section className="pt-panel"><h2>提交复核</h2><p>请核对原文与提取结果，通过共享档案留言提交医生。此操作不会写入诊断字段，医生复核结果请在处理记录中查看。</p>
-        <form className="pt-form" onSubmit={async event => {
-          event.preventDefault()
-          if (busy) return
-          const form = event.currentTarget
-          const values = new FormData(form)
-          const payload = reviewPayload(String(values.get('title')), String(values.get('notes')), resultFields, text)
-          const saved = await act(() => submitWorkflowEvent(pendingReview, patientId, payload, body =>
-            breastApi('/workflow/patients/' + patientId + '/events', 'POST', body)
-          ), '影像报告已提交医生复核')
-          if (saved) form.reset()
-        }}>
-          <label>记录名称<input name="title" required maxLength={120} defaultValue="影像报告待医生复核" /></label>
-          <label>补充说明<textarea name="notes" required maxLength={1000}
-            placeholder="请填写报告名称、核对结果和需医生确认的内容" /></label>
-          <button className="button" disabled={busy}>{busy ? '正在保存…' : '提交复核'}</button>
-        </form>
-      </section>}
+      {session.role === 'screener' && fields && <section className="pt-panel"><h2>提交复核</h2><p>请核对原文与提取结果，通过共享档案留言提交医生。此操作不会写入诊断字段，医生复核结果请在处理记录中查看。</p>{eventForm('message', '影像报告待医生复核', <p>请在补充说明中填写报告名称、核对结果和需医生确认的内容。</p>)}</section>}
     </>
   )
 }

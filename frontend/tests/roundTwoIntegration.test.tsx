@@ -1,25 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { renderToStaticMarkup } from 'react-dom/server'
-import { reviewPayload } from '../src/pages/doctor/Ocr'
 import { restoreLauncher } from '../src/components/agent/CareCopilot'
 import { launcherMargin } from '../src/components/agent/agentModel'
 import { menuIndex } from '../src/components/agent/CopilotMenu'
-import { setSession } from '../src/pages/BreastLogin'
-import { clearPatientState } from '../src/layouts/WorkflowLayout'
-import FollowupCheckin from '../src/pages/patient/FollowupCheckin'
 import { breastApi, BREAST_SESSION } from '../src/services/breastApi'
 import { uploadKbFiles } from '../src/services/kbApi'
-import { getMockWorkflow, MOCK_BENIGN_PATIENT_ID } from '../src/services/mockDemoData'
-
-const record = vi.hoisted(() => vi.fn())
-vi.mock('../src/hooks/usePatientRecord', () => ({ usePatientRecord: record }))
-vi.mock('react-router-dom', async importOriginal => ({
-  ...await importOriginal<typeof import('react-router-dom')>(),
-  useOutletContext: () => ({ session: { patient_id: MOCK_BENIGN_PATIENT_ID } })
-}))
+import { MOCK_BENIGN_PATIENT_ID } from '../src/services/mockDemoData'
 
 const last = 'breastcare.lastPatientId'
-const draft = 'breastcare.followup.draft.'
 beforeEach(() => {
   const data = new Map<string, string>()
   vi.stubGlobal('sessionStorage', {
@@ -29,18 +16,10 @@ beforeEach(() => {
     setItem: (k: string, v: string) => data.set(k, v),
     removeItem: (k: string) => data.delete(k)
   })
-  setSession({ access_token: 'valid', role: 'patient', patient_id: MOCK_BENIGN_PATIENT_ID })
+  sessionStorage.setItem(BREAST_SESSION, JSON.stringify({ access_token: 'valid', role: 'patient', patient_id: MOCK_BENIGN_PATIENT_ID }))
   sessionStorage.setItem(last, 'old')
 })
 afterEach(() => { vi.unstubAllGlobals() })
-
-it('keeps the note, extracted fields and report preview within EventIn.notes', () => {
-  const payload = reviewPayload('复核', '请核对', [{ label: 'ER 受体', value: '阳性 90%' }],
-    '病理原文' + '长'.repeat(3000))
-  expect(payload.kind).toBe('message')
-  expect(payload.notes).toHaveLength(2000)
-  for (const part of ['请核对', 'ER 受体：阳性 90%', '病理原文']) expect(payload.notes).toContain(part)
-})
 
 it('clamps a hidden launcher after shrink and again when actual dimensions return', () => {
   vi.stubGlobal('window', { innerWidth: 360, innerHeight: 320 })
@@ -62,26 +41,12 @@ it.each([['/auth/token', '/'], ['/demo-session', '/'], ['/workflow/me', '/staff/
   }
 )
 
-it('clears the last patient on login and on expiry of the active session', async () => {
-  setSession({ access_token: 'new', role: 'clinician' })
-  expect(sessionStorage.getItem(last)).toBeNull()
+it('clears the last patient on expiry of the active session', async () => {
   sessionStorage.setItem(last, 'active')
   vi.stubGlobal('window', { location: { pathname: '/doctor/workspace' }, dispatchEvent: vi.fn() })
   vi.stubGlobal('fetch', async () => Response.json({}, { status: 401 }))
   await expect(breastApi('/workflow/me')).rejects.toMatchObject({ status: 401 })
   expect(sessionStorage.getItem(last)).toBeNull()
-})
-
-it('clamps hydrated symptoms and clears every patient draft in logout cleanup', () => {
-  record.mockReturnValue({ data: getMockWorkflow(MOCK_BENIGN_PATIENT_ID), loading: false })
-  sessionStorage.setItem(draft + MOCK_BENIGN_PATIENT_ID, JSON.stringify({ taskId: '', symptoms: '痛'.repeat(2100) }))
-  sessionStorage.setItem(draft + 'other', 'private')
-  sessionStorage.setItem('unrelated', 'keep')
-  expect(renderToStaticMarkup(<FollowupCheckin />).match(/<textarea[^>]*>(.*?)<\/textarea>/)?.[1]).toBe('痛'.repeat(2000))
-  clearPatientState()
-  expect(sessionStorage.getItem(draft + MOCK_BENIGN_PATIENT_ID)).toBeNull()
-  expect(sessionStorage.getItem(draft + 'other')).toBeNull()
-  expect(sessionStorage.getItem('unrelated')).toBe('keep')
 })
 
 it('cycles menu buttons and jumps to the first and last item', () => {

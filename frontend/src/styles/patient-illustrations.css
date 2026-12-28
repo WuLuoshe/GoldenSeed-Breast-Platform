@@ -1,4 +1,4 @@
-/* Only the signed-in patient workspace uses these palettes. */
+﻿/* Only the signed-in patient workspace uses these palettes. */
 .bw-app.pt-app--patient {
   --accent:#235bc0;
   --highlight:#6bb7ff;

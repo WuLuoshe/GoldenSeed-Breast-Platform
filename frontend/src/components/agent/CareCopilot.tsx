@@ -629,9 +629,13 @@ function ScopedCopilot(scope: Scope) {
     { label: '个性偏好', onSelect: () => openTab('memory') },
     'divider',
     { label: '恢复默认位置', onSelect: () => { setResetSeq(n => n + 1); launcher.current?.focus() } },
-    { label: '隐藏悬浮图标', hint: '设置可恢复', onSelect: () => setCopilotHidden(true) },
-    'divider',
-    { label: '助手设置', hint: '个人设置', onSelect: () => navigate(roleBase(scope.role) + 'account') }
+    ...(scope.role === 'clinician' || scope.role === 'admin'
+      ? [
+          { label: '隐藏悬浮图标', hint: '设置可恢复', onSelect: () => setCopilotHidden(true) },
+          'divider' as const,
+          { label: '助手设置', hint: '个人设置', onSelect: () => navigate(roleBase(scope.role) + 'account') }
+        ]
+      : [])
   ]
 
   const [selected, setSelected] = useState<QueryMode>(() => initialMode(scope))

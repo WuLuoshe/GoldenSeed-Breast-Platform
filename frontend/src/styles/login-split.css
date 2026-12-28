@@ -174,8 +174,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
 }
-.demo-scenario { display:flex; align-items:center; gap:8px; font-size:14px; min-width:0; }
-.demo-scenario select { flex:1; min-width:0; min-height:44px; border:1px solid #bdcfe4; border-radius:10px; padding:0 8px; background:white; color:#233f63; font-size:16px; }
 .login-demo-grid .button { min-height: 44px; font-size: 13px; }
 .login-role-empty {
   display: grid;
@@ -226,12 +224,7 @@
 @media(max-width:700px) {
   .login-split { padding-top:54px }
   .login-split-card { padding:16px;gap:14px }
-  .login-split-head { position:relative }
-  .login-split-head :is(.login-split-eyebrow,h1,p) {
-    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
-    overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0
-  }
-  .login-role-heading p,.login-role-tabs small { display:none }
+  .login-split-head :is(.login-split-eyebrow,h1,p),.login-role-heading p,.login-role-tabs small { display:none }
   .login-role-tabs { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px }
   .login-role-tabs button { min-height:48px;padding:8px;gap:5px;justify-content:center }
   .login-role-tabs button strong { font-size:14px }

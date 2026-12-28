@@ -31,7 +31,6 @@ import {
   BREAST_SESSION,
   eventLabels,
   natureLabels,
-  readArticleFavorites,
   readBreastSession,
   stageLabels
 } from '../services/breastApi'
@@ -107,14 +106,14 @@ export function BreastLogin({ staff = false }: { staff?: boolean }) {
     })
   }
   useEffect(() => {
-    document.title = (staff ? '工作人员登录' : '患者登录') + ' · MammoAxis · 乳衡智枢'
+    document.title = (staff ? '工作人员登录' : '患者登录') + ' · 乳腺智护'
   }, [staff])
   return (
     <main className="pt-auth">
       <section className="pt-auth-story">
         <Brand />
         <div>
-          <span className="pt-eyebrow">MAMMOAXIS · CONNECTED CARE</span>
+          <span className="pt-eyebrow">BREASTCARE · CONNECTED CARE</span>
           <h1>
             以专业判断，
             <br />
@@ -271,7 +270,15 @@ export default function BreastWorkflow() {
     mime: string
     content: string
   } | null>(null)
-  const [favorite, setFavorite] = useState(readArticleFavorites)
+  const [favorite, setFavorite] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem('breastcare.article-favorites') || '[]'
+      ) as string[]
+    } catch {
+      return []
+    }
+  })
   async function reload(id = selected) {
     const version = ++reloadVersion.current
     const list = await breastApi<BreastCase[]>('/workflow/patients')
@@ -304,7 +311,7 @@ export default function BreastWorkflow() {
     setError('')
     document.title =
       (tabs.find((item) => item.path === tab)?.label || '工作台') +
-      ' · MammoAxis · 乳衡智枢'
+      ' · 乳腺智护'
     window.scrollTo(0, 0)
   }, [tab])
   async function act(
@@ -526,7 +533,7 @@ export default function BreastWorkflow() {
       <div className="pt-main">
         <header className="pt-topbar">
           <div>
-            <span className="pt-eyebrow">MAMMOAXIS / CONNECTED WORKFLOW</span>
+            <span className="pt-eyebrow">BREASTCARE / CONNECTED WORKFLOW</span>
             <strong>{tabs.find((item) => item.path === tab)?.label}</strong>
           </div>
           <div className="pt-topbar-user">
@@ -1267,7 +1274,7 @@ export default function BreastWorkflow() {
           )}
         </main>
         <footer className="pt-footer">
-          MammoAxis · 乳衡智枢 · 乳腺肿瘤全程管理平台
+          乳腺智护 · 乳腺肿瘤全程管理平台
           <span>检查评估 / 诊疗管理 / 随访康复</span>
         </footer>
       </div>

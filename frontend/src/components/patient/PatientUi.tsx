@@ -37,8 +37,8 @@ export function Panel({
       {title && (
         <div className="pt-panel-heading">
           <h2>{icon}{title}</h2>
-          {artwork && <span className="doctor-panel-art"><SectionArt scene={artwork} /></span>}
           {action}
+          {artwork && <span className="doctor-panel-art"><SectionArt scene={artwork} /></span>}
         </div>
       )}
       {children}

@@ -21,7 +21,7 @@ import useScrollReveal from '../hooks/useScrollReveal'
 import '../styles/home-longform.css'
 
 const welcomeLines = [
-  '你好呀，我是乳衡智枢小伙伴。在这里，我负责欢迎你，也陪你轻松逛逛。',
+  '你好呀，我是乳腺智护小伙伴。在这里，我负责欢迎你，也陪你轻松逛逛。',
   '收到你的招呼啦，回你一个闪亮亮的回应！',
   '送你一份小小的关怀，记得接住哦。',
   '不着急，按自己的节奏慢慢逛。',
@@ -131,7 +131,7 @@ export default function Home() {
             'home-hero-ip' +
             (ipOpen ? ' is-open' : '')
           }
-          aria-label="和乳衡智枢小伙伴打招呼"
+          aria-label="和乳腺智护小伙伴打招呼"
           aria-expanded={ipOpen}
           onClick={() => {
             if (!welcomeQueue.current.length) {
@@ -331,18 +331,9 @@ export default function Home() {
 
       <section id="section-statement" className="home-act home-about home-about--editorial">
         <div className="home-shell about-grid">
-          <header
-            ref={aboutReveal.ref}
-            className={
-              'about-copy reveal' +
-              (aboutReveal.isVisible ? ' is-visible' : '')
-            }
-          >
-            <span className="home-act-eyebrow">ABOUT MAMMOAXIS</span>
-            <h2>关于乳衡智枢平台</h2>
-            <p>
-              由医学、影像与人工智能工程背景的专业团队研发的全周期智能辅助系统，围绕筛查、诊断、治疗与随访构建连续、可追溯的管理路径。
-            </p>
+          <header ref={aboutReveal.ref} className={'about-copy reveal' + (aboutReveal.isVisible ? ' is-visible' : '')}>
+            <h2>关于乳腺智护平台</h2>
+            <p>由医学、影像与人工智能工程背景的专业团队研发的全周期智能辅助系统，围绕筛查、诊断、治疗与随访构建连续、可追溯的管理路径。</p>
           </header>
           <div className="about-surface">
             <div className="about-pillars">

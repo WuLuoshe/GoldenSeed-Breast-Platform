@@ -24,8 +24,7 @@ const loginTips = [
 ]
 
 // 点击波纹：从指针位置扩散，disabled 按钮不触发
-export function rippleAt(event: ReactPointerEvent<HTMLElement>) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+function rippleAt(event: ReactPointerEvent<HTMLElement>) {
   const host = (event.target as HTMLElement).closest<HTMLElement>('button, a.button')
   if (!host || host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true') return
   if (!host.classList.contains('button') && !host.closest('.login-role-tabs')) return
@@ -37,47 +36,14 @@ export function rippleAt(event: ReactPointerEvent<HTMLElement>) {
   dot.style.left = event.clientX - rect.left - size / 2 + 'px'
   dot.style.top = event.clientY - rect.top - size / 2 + 'px'
   host.appendChild(dot)
-  setTimeout(() => dot.remove(), 700)
   dot.addEventListener('animationend', () => dot.remove(), { once: true })
 }
 
-export function setSession(value: BreastSession) {
-  sessionStorage.removeItem('breastcare.lastPatientId')
+function setSession(value: BreastSession) {
   sessionStorage.setItem(BREAST_SESSION, JSON.stringify(value))
 }
 
-export async function authenticate(values: Record<string, FormDataEntryValue>) {
-  const token = await breastApi<{ access_token: string }>('/auth/token', 'POST', values)
-  const identity = await breastApi<{ role: string; patient_id?: string }>(
-    '/workflow/me', 'GET', undefined, undefined, token.access_token
-  )
-  return { ...token, ...identity }
-}
-
 export default function BreastLogin() {
-  const [localDemo, setLocalDemo] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    fetch('/v1/workflow/capabilities')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data && typeof data.local_demo === 'boolean') {
-          setLocalDemo(data.local_demo)
-        }
-      })
-      .catch(() => {
-        /* Default to real-auth mode when capabilities endpoint is unreachable */
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  return <LoginForm localDemo={localDemo} />
-}
-
-export function LoginForm({ localDemo }: { localDemo: boolean }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [audience, setAudience] = useState<Audience | null>(() => {
@@ -86,11 +52,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
     return null
   })
   const [error, setError] = useState('')
-  const [scenario, setScenario] = useState('malignant')
   const [busy, setBusy] = useState(false)
-  const busyRef = useRef(false)
-  const attemptRef = useRef(0)
-  useEffect(() => () => { attemptRef.current++ }, [])
   const [ipOpen, setIpOpen] = useState(false)
   const [tipIndex, setTipIndex] = useState(0)
   const [tipSequence, setTipSequence] = useState(0)
@@ -99,14 +61,11 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
   useEffect(() => () => { if (tipTimer.current) clearTimeout(tipTimer.current) }, [])
 
   async function enter(action: () => Promise<BreastSession>) {
-    if (busyRef.current) return
-    busyRef.current = true
-    const id = ++attemptRef.current
+    if (busy) return
     setBusy(true)
     setError('')
     try {
       const session = await action()
-      if (attemptRef.current !== id) return
       setSession(session)
       navigate(
         session.role === 'patient'
@@ -116,24 +75,30 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
             : '/doctor/workspace'
       )
     } catch (failure) {
-      if (attemptRef.current === id) setError((failure as Error).message)
+      setError((failure as Error).message)
     } finally {
-      if (attemptRef.current === id) {
-        busyRef.current = false
-        setBusy(false)
-      }
+      setBusy(false)
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = Object.fromEntries(new FormData(event.currentTarget))
-    void enter(() => authenticate(values))
+    void enter(async () => {
+      const token = await breastApi<{ access_token: string }>(
+        '/auth/token',
+        'POST',
+        values
+      )
+      setSession({ ...token, role: '' })
+      const identity = await breastApi<{ role: string; patient_id?: string }>(
+        '/workflow/me'
+      )
+      return { ...token, ...identity }
+    })
   }
 
   function choose(next: Audience) {
-    if (busyRef.current) return
-    attemptRef.current++
     setAudience(next)
     setError('')
     if (pathname === '/login') return
@@ -148,7 +113,7 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
         : audience === 'staff'
           ? '工作人员登录'
           : '选择登录入口'
-    document.title = title + ' · MammoAxis · 乳衡智枢 V1.2'
+    document.title = title + ' · 乳腺智护'
   }, [audience])
 
   return (
@@ -161,8 +126,8 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
       <section className="login-split-card" onPointerDown={rippleAt}>
         <header className="login-split-head">
           <Brand />
-          <span className="login-split-eyebrow">SECURE ACCESS · MAMMOAXIS</span>
-          <h1>选择身份，进入乳衡智枢</h1>
+          <span className="login-split-eyebrow">SECURE ACCESS · BREASTCARE</span>
+          <h1>选择身份，进入乳腺智护</h1>
           <p>医护与影像人员进入临床工作台，患者进入个人随访空间。</p>
         </header>
 
@@ -170,7 +135,6 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
           <button
             type="button"
             role="tab"
-            disabled={busy}
             aria-selected={audience === 'staff'}
             className={audience === 'staff' ? 'is-active' : ''}
             onClick={() => choose('staff')}
@@ -184,7 +148,6 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
           <button
             type="button"
             role="tab"
-            disabled={busy}
             aria-selected={audience === 'patient'}
             className={audience === 'patient' ? 'is-active' : ''}
             onClick={() => choose('patient')}
@@ -247,7 +210,6 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
                   required
                   maxLength={64}
                   autoComplete="username"
-                  placeholder={audience === 'staff' ? '例如 admin / clinician / screener' : '例如 pt_xxxxxxxx'}
                 />
               </label>
               <label>
@@ -258,7 +220,6 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
                   type="password"
                   maxLength={256}
                   autoComplete="current-password"
-                  placeholder="请输入登录密码"
                 />
               </label>
               {error && (
@@ -272,80 +233,59 @@ export function LoginForm({ localDemo }: { localDemo: boolean }) {
               </button>
             </form>
 
-            {localDemo ? (
-              <div className="login-demo">
-                <div className="login-demo-heading">
-                  <strong>本地免密演示入口</strong>
-                  <small>仅限本机调试环境开放。</small>
-                </div>
-                <div className="login-demo-grid">
-                  {audience === 'staff' ? (
-                    <>
-                      <button
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          void enter(() =>
-                            breastApi('/demo-session', 'POST', {
-                              role: 'clinician'
-                            })
-                          )
-                        }
-                      >
-                        医生工作台演示
-                      </button>
-                      <button
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          void enter(() =>
-                            breastApi('/demo-session', 'POST', {
-                              role: 'screener'
-                            })
-                          )
-                        }
-                      >
-                        病理 / 影像工作台演示
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <label className="demo-scenario">演示病例
-                        <select disabled={busy} value={scenario} onChange={event => setScenario(event.target.value)}>
-                          <option value="benign">良性病例</option>
-                          <option value="malignant">恶性病例</option>
-                        </select>
-                      </label>
-                      <button
-                        className="button button-secondary"
-                        disabled={busy}
-                        onClick={() =>
-                          void enter(() =>
-                            breastApi('/demo-session', 'POST', {
-                              role: 'patient',
-                              scenario
-                            })
-                          )
-                        }
-                      >
-                        患者工作台演示
-                      </button>
-                    </>
-                  )}
-                </div>
+            <div className="login-demo">
+              <div className="login-demo-heading">
+                <strong>演示入口</strong>
+                <small>病例均为虚构样例，仅在本机演示环境开放。</small>
               </div>
-            ) : (
-              <div className="login-demo">
-                <div className="login-demo-heading">
-                  <strong>{audience === 'staff' ? '管理员演示说明' : '试用账号说明'}</strong>
-                  <small>
-                    {audience === 'staff'
-                      ? '当前为真实鉴权试用模式。负责演示的管理员请使用 admin 账号密码登录，进入工作台后可在「个人中心」一键切换医生、影像或患者演示视角，或为试用者生成患者门户账号。'
-                      : '当前为真实鉴权试用模式，请使用演示管理员分配的患者账号（pt_ 开头）与密码登录。'}
-                  </small>
-                </div>
+              <div className="login-demo-grid">
+                {audience === 'staff' ? (
+                  <>
+                    <button
+                      className="button button-secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        void enter(() =>
+                          breastApi('/demo-session', 'POST', {
+                            role: 'clinician'
+                          })
+                        )
+                      }
+                    >
+                      医生工作台演示
+                    </button>
+                    <button
+                      className="button button-secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        void enter(() =>
+                          breastApi('/demo-session', 'POST', {
+                            role: 'screener'
+                          })
+                        )
+                      }
+                    >
+                      病理 / 影像工作台演示
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void enter(() =>
+                        breastApi('/demo-session', 'POST', {
+                          role: 'patient',
+                          scenario: 'malignant'
+                        })
+                      )
+                    }
+                  >
+                    患者工作台演示
+                  </button>
+                )}
               </div>
-            )}
+            </div>
           </div>
         ) : (
           <div className="login-role-empty">

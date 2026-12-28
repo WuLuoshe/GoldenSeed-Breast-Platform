@@ -1,4 +1,4 @@
-.bw-app .demo-label { display:flex; align-items:center; gap:6px; color:#526b87; font-size:12px; margin-bottom:3px }
+﻿.bw-app .demo-label { display:flex; align-items:center; gap:6px; color:#526b87; font-size:12px; margin-bottom:3px }
 .bw-app .care-start { margin-top:0 }
 .bw-app .care-start h1 { margin:16px 0 22px; font-size:clamp(22px,2vw,30px) }
 .bw-app :is(.care-start,.doctor-greeting) .pt-actions { margin:14px 0 0 }

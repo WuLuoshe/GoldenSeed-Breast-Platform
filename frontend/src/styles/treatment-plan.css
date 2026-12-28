@@ -1,4 +1,4 @@
-/* Keep the patient and stage visible without repeating the full profile banner. */
+﻿/* Keep the patient and stage visible without repeating the full profile banner. */
 [data-directory="treatment"]:has(.treatment-plan) {
   .bw-case-bar.bw-case-bar--personal { padding:14px 20px; min-height:0; background:#fff; }
   .bw-case-main .pt-eyebrow { display:none }

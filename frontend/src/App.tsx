@@ -5,7 +5,7 @@ import Layout from './components/Layout'
 import DoctorLayout from './layouts/DoctorLayout'
 import PatientPortalLayout from './layouts/PatientPortalLayout'
 import ImagingLayout from './layouts/ImagingLayout'
-import { lazy, Suspense } from 'react'
+import Home from './pages/Home'
 import { CareDetail, Credits, DetailPage, NotFound } from './pages/Details'
 import BreastLogin from './pages/BreastLogin'
 import DoctorHub from './pages/doctor/DoctorHub'
@@ -18,14 +18,12 @@ import './styles/care-workspace.css'
 import './styles/record-views.css'
 import './styles/kpi-cards.css'
 
-const Home = lazy(() => import('./pages/Home'))
-
 export default function App() {
   return (
     <SessionProvider>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Suspense fallback={<p role="status">正在加载首页…</p>}><Home /></Suspense>} />
+          <Route index element={<Home />} />
           <Route path="platform" element={<DetailPage kind="platform" />} />
           <Route path="technology" element={<DetailPage kind="technology" />} />
           <Route path="research" element={<DetailPage kind="research" />} />

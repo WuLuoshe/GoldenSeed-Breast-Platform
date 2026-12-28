@@ -5,7 +5,7 @@
 .pain-options button { min-width:0; height:44px; padding:0; background:linear-gradient(165deg,#fffffffa,#ffffff52 52%,#ffffffab); box-shadow:inset 0 2px 2px white,inset 0 -2px 4px #648cc22e,0 2px 5px #355c9421; color:#224674; border:1px solid #ffffffe0; border-radius:12px; cursor:pointer; font-size:16px }
 .pain-options button[aria-pressed=true] { color:white; background:linear-gradient(165deg,#699bed,#2459bd 52%,#376ed0) }
 .pain-options button:focus-visible { outline:2px solid #174fc1 }
-@media(max-width:980px) { .screening-pain { display:grid; gap:10px } .pain-options {position:static;inset:auto;grid-template-columns:repeat(6,1fr)} .screening-pain input {width:100%} }
+@media(max-width:700px) { .screening-pain { display:grid; gap:10px } .pain-options {position:static;grid-template-columns:repeat(6,1fr)} .screening-pain input {width:100%} }
 
 .screening-pain:has(.pain-help) { margin-bottom:24px }
 .pain-help { position:absolute; top:100%; padding-top:4px; font-size:12px }

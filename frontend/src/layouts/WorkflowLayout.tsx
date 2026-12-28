@@ -1,8 +1,6 @@
+import CareCopilot from '../components/agent/CareCopilot'
 import StaffIllustration from '../components/workflow/StaffIllustration'
 import '../styles/staff-workspaces.css'
-import { CopilotVisibilitySwitch } from '../components/agent/CopilotVisibility'
-import CareCopilot from '../components/agent/CareCopilot'
-import { useDoctorRecords } from '../hooks/useDoctorRecords'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Link,
@@ -13,16 +11,14 @@ import {
   useNavigate,
   useOutletContext
 } from 'react-router-dom'
-import { Gear, ShieldCheck, SignOut, UserCircle } from '@phosphor-icons/react'
+import { ShieldCheck, SignOut, UserCircle } from '@phosphor-icons/react'
 import Brand from '../components/Brand'
 import ContinuousWorkspace from '../components/ContinuousWorkspace'
 import {
   breastApi,
-  BREAST_ADMIN_SESSION,
   BREAST_SESSION,
   diseaseStageOf,
   lesionTypeOf,
-  readAdminReturnSession,
   readBreastSession
 } from '../services/breastApi'
 import type { BreastCase, BreastSession } from '../services/breastApi'
@@ -46,7 +42,6 @@ export type RoleOutletContext = {
   patientRole: boolean
   clinician: boolean
   base: string
-  doctorRecords: ReturnType<typeof useDoctorRecords>
   patients: BreastCase[]
   refreshPatients: () => Promise<boolean>
   navPatientId: string
@@ -55,14 +50,6 @@ export type RoleOutletContext = {
 
 export function useRoleWorkflow() {
   return useOutletContext<RoleOutletContext>()
-}
-
-export function clearPatientState() {
-  sessionStorage.removeItem('breastcare.lastPatientId')
-  for (let i = sessionStorage.length - 1; i >= 0; i--) {
-    const key = sessionStorage.key(i)
-    if (key?.startsWith('breastcare.followup.draft.')) sessionStorage.removeItem(key)
-  }
 }
 
 export default function WorkflowLayout({
@@ -77,15 +64,6 @@ export default function WorkflowLayout({
   const location = useLocation()
   const navigate = useNavigate()
   const session = readBreastSession()
-  useEffect(() => {
-    function unauthorized() {
-      if (readBreastSession()) return
-      clearPatientState()
-      navigate(base === '/patient/' ? '/patient/login' : '/staff/login', { replace: true })
-    }
-    window.addEventListener('breastcare:unauthorized', unauthorized)
-    return () => window.removeEventListener('breastcare:unauthorized', unauthorized)
-  }, [base, navigate])
   const patientRole = session?.role === 'patient'
   const clinician = session?.role === 'clinician' || session?.role === 'admin'
   const route = parseWorkflowPath(location.pathname)
@@ -98,7 +76,6 @@ export default function WorkflowLayout({
     (!patientRole || !route.patientId || session.patient_id === route.patientId)
   const localDemo = session?.localDemo || session?.access_token.startsWith('demo-fallback-')
   const [patients, setPatients] = useState<BreastCase[]>([])
-  const doctorRecords = useDoctorRecords(patients, Boolean(allowed && clinician && !route.patientId))
   const [patientsError, setPatientsError] = useState('')
   const [lastPatientId, setLastPatientId] = useState(
     () =>
@@ -136,34 +113,23 @@ export default function WorkflowLayout({
   }, [allowed, route.patientId])
 
   useEffect(() => {
-    if (route.patientId || !patients[0] || patients.some(item => item.id === lastPatientId)) return
+    if (lastPatientId || !patients[0]) return
     setLastPatientId(patients[0].id)
     sessionStorage.setItem('breastcare.lastPatientId', patients[0].id)
-  }, [lastPatientId, patients, route.patientId])
+  }, [lastPatientId, patients])
 
   useEffect(() => {
-    document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · MammoAxis · 乳衡智枢'
+    document.title = (patientRole ? patientTabLabel(route.tab) : clinician ? doctorTabLabel(route.tab) : tabLabel(route.tab)) + ' · 乳腺智护'
   }, [route.tab, patientRole, clinician])
 
   const navPatientId = patientRole
     ? session.patient_id || ''
-    : route.patientId || patients.find(item => item.id === lastPatientId)?.id || patients[0]?.id || ''
+    : route.patientId || lastPatientId || session?.patient_id || patients[0]?.id || ''
 
   function logout() {
     sessionStorage.removeItem(BREAST_SESSION)
-    sessionStorage.removeItem(BREAST_ADMIN_SESSION)
-    clearPatientState()
+    sessionStorage.removeItem('breastcare.lastPatientId')
     navigate(patientRole ? '/patient/login' : '/staff/login')
-  }
-
-  const adminReturnSession = session?.role !== 'admin' ? readAdminReturnSession() : null
-
-  function restoreAdminSession() {
-    if (!adminReturnSession) return
-    sessionStorage.setItem(BREAST_SESSION, JSON.stringify(adminReturnSession))
-    sessionStorage.removeItem(BREAST_ADMIN_SESSION)
-    clearPatientState()
-    navigate('/doctor/workspace')
   }
 
   const activeCase = patients.find((item) => item.id === navPatientId)
@@ -191,8 +157,7 @@ export default function WorkflowLayout({
   const currentDirectory = directories.find(item => item.href.replace(/\/$/, '') === location.pathname.replace(/\/$/, ''))?.path ||
     (location.pathname.replace(/\/$/, '') === base.replace(/\/$/, '') ? 'workspace' : '')
   const imaging = session?.role === 'screener'
-  const settings = !clinician && location.pathname.replace(/\/$/, '') === base + 'account'
-  const swipeEnabled = Boolean(!settings && continuous && allowed && currentDirectory &&
+  const swipeEnabled = Boolean(continuous && allowed && currentDirectory &&
     (patientRole || clinician || (imaging && activeCase)))
 
   useEffect(() => {
@@ -261,7 +226,6 @@ export default function WorkflowLayout({
     clinician,
     base,
     patients,
-    doctorRecords,
     refreshPatients,
     navPatientId,
     logout
@@ -326,9 +290,6 @@ export default function WorkflowLayout({
               <strong>{roles[session.role]}</strong>
               <small>{localDemo ? '本地模拟演示' : patientRole ? '患者端已连接' : '工作台已安全登录'}</small>
             </span>
-            {!clinician && <Link className="icon-button" to={base + 'account'} aria-label="助手设置" title="助手设置">
-              <Gear size={21} />
-            </Link>}
             <button
               className="icon-button"
               aria-label="退出登录"
@@ -345,44 +306,27 @@ export default function WorkflowLayout({
               本地模拟演示数据，未连接后端。更改仅保存在本页内存中，刷新后丢失，未保存到服务器。
             </div>
           )}
-          {adminReturnSession && (
-            <div className="pt-service-note pt-between" role="status">
-              <span>当前处于管理员切换的「{roles[session.role]}」演示视角</span>
-              <button
-                type="button"
-                className="button button-secondary button-small"
-                onClick={restoreAdminSession}
-              >
-                返回管理员账号
-              </button>
-            </div>
-          )}
+
           {patientsError && (
             <p role="alert" className="pt-error">
               {patientsError}
             </p>
           )}
-          {settings ? (
-            <section className="pt-panel">
-              <h1>助手设置</h1>
-              <p>当前身份 · {roles[session.role]}</p>
-              <CopilotVisibilitySwitch />
-              <div style={{ marginTop: 16 }}>
-                <Link className="button button-secondary" to={base + 'workspace'}>返回工作台</Link>
-              </div>
-            </section>
-          ) : swipeEnabled ? <ContinuousWorkspace key={imaging ? navPatientId : session.role} paused={expanded} context={outletContext} items={visibleNavigation.map(item=>({...item,href:tabPath(item.path)}))}/> :
+           {swipeEnabled ? <ContinuousWorkspace key={imaging ? navPatientId : session.role} paused={expanded} context={outletContext} items={visibleNavigation.map(item=>({...item,href:tabPath(item.path)}))}/> :
             <Outlet context={outletContext} />}
         </main>
         <footer className="pt-footer">
-          MammoAxis · 乳衡智枢 V1.2 · 乳腺肿瘤全程管理平台
+          乳腺智护 · 乳腺肿瘤全程管理平台
           <span>仿真病例与人工录入 · AI 指标由对应模型独立验证</span>
         </footer>
       </div>
-      {allowed && session && (
-        <CareCopilot workspaceTab={route.tab} role={session.role} patientRole={patientRole}
-          patientId={patientRole ? session.patient_id || '' : route.patientId || ''} localDemo={Boolean(localDemo)} />
-      )}
+      <CareCopilot
+        workspaceTab={route.tab}
+        role={session.role}
+        patientRole={patientRole}
+        patientId={patientRole ? session.patient_id || '' : route.patientId || ''}
+        localDemo={Boolean(localDemo)}
+      />
     </div>
   )
 }
