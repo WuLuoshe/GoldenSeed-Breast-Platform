@@ -264,13 +264,13 @@ export default function Stage3() {
               pendingPlan.current = null
               setPlanNotice('')
             }}>
-            <fieldset>
+            <fieldset className="pt-plan-tasks">
               <legend>勾选随访任务</legend>
-              <div className="pt-actions">
+              <div className="pt-actions pt-plan-options">
                 {planOptions.map((option) => (
                   <label key={option.title}>
                     <input type="checkbox" name="plan" value={option.title} />
-                    {option.title}
+                    <span>{option.title}</span>
                   </label>
                 ))}
               </div>
