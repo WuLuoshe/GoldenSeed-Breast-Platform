@@ -32,13 +32,15 @@ from __future__ import annotations
 import csv
 import json
 import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
 
 # Lowercased alias groups for tolerant header matching.
 _ALIASES: dict[str, tuple[str, ...]] = {
     "patient_id": ("patient_id", "patient id", "patientid", "病人编号", "患者编号"),
-    "case_id": ("case_id", "case id", "image_id", "id", "编号"),
+    "case_id": ("case_id", "case id", "id", "编号"),
+    "image_id": ("image_id", "image id"),
     "abnormality_id": ("abnormality_id", "abnormality id", "lesion_id", "lesion id", "病灶编号"),
     "side": ("left_or_right_breast", "left or right breast", "side", "breast side", "laterality"),
     "view": ("mammography_image_view", "view", "image view", "image_view"),
@@ -144,18 +146,18 @@ def normalize_her2(value: str) -> str | None:
 def parse_ki67(value: str) -> float | None:
     if not value:
         return None
-    match = re.search(r"\d+(?:\.\d+)?", value)
+    match = re.fullmatch(r"(\d+(?:\.\d+)?|\.\d+)\s*[%％]?", value.strip())
     if not match:
         return None
-    number = float(match.group())
-    return number if 0 <= number <= 100 else None
+    number = Decimal(match.group(1))
+    return float(number) if 0 <= number <= 100 else None
 
 
 def _age(value: str) -> int | None:
-    match = re.search(r"\d+(?:\.\d+)?", value)
+    match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:years?|yrs?|岁)?", value.strip(), re.I)
     if not match:
         return None
-    number = float(match.group())
+    number = Decimal(match.group(1))
     return int(number) if 0 <= number <= 120 else None
 
 
@@ -186,15 +188,17 @@ def row_to_record(row: dict[str, str]) -> tuple[dict[str, Any] | None, str]:
         receptors["ki67_percent"] = ki67
 
     patient_id = _resolve(row, "patient_id") or _resolve(row, "case_id")
+    image_id = _resolve(row, "image_id")
     abnormality_id = _resolve(row, "abnormality_id")
 
     side = _upper(_resolve(row, "side"))
     side = {"LEFT": "L", "RIGHT": "R"}.get(side, side)
-    ref_parts = [patient_id, _resolve(row, "side"), _resolve(row, "view")]
+    ref_parts = [patient_id or image_id, _resolve(row, "side"), _resolve(row, "view")]
     ref = "|".join(part for part in ref_parts if part)
 
     record: dict[str, Any] = {
         "patient_id": patient_id or None,
+        "image_id": image_id or None,
         "lesion_id": abnormality_id or None,
         "side": side,
         "age": _age(_resolve(row, "age")),
@@ -243,8 +247,9 @@ def _dedup_key(record: dict[str, Any], index: int) -> tuple[Any, ...]:
 def convert_rows(rows: Iterable[dict[str, str]]) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Convert native rows, de-duplicating identical lesion descriptors."""
     records: list[dict[str, Any]] = []
-    seen: set[tuple[Any, ...]] = set()
-    stats = {"total": 0, "kept": 0, "benign": 0, "malignant": 0, "skipped_missing_label": 0, "duplicate": 0}
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    stats = {"total": 0, "kept": 0, "benign": 0, "malignant": 0, "skipped_missing_label": 0, "duplicate": 0,
+             "label_conflict_groups": 0, "label_conflict_records": 0}
     for index, row in enumerate(rows):
         stats["total"] += 1
         record, reason = row_to_record(row)
@@ -252,10 +257,14 @@ def convert_rows(rows: Iterable[dict[str, str]]) -> tuple[list[dict[str, Any]], 
             stats["skipped_missing_label"] += 1
             continue
         key = _dedup_key(record, index)
-        if key in seen:
-            stats["duplicate"] += 1
+        groups.setdefault(key, []).append(record)
+    for group in groups.values():
+        record = group[0]
+        if any(item["label"] != record["label"] for item in group):
+            stats["label_conflict_groups"] += 1
+            stats["label_conflict_records"] += len(group)
             continue
-        seen.add(key)
+        stats["duplicate"] += len(group) - 1
         records.append(record)
         stats["kept"] += 1
         stats[record["label"]] += 1

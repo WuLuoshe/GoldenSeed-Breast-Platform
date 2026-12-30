@@ -48,6 +48,20 @@ export const workflowTabs: WorkflowTab[] = [
   { path: 'account', label: '个人中心', icon: UserCircle }
 ]
 
+const patientLabels: Record<string, string> = {
+  workspace: '我的首页', profile: '健康档案', screening: '症状检查',
+  reports: '检查报告', treatment: '治疗安排', followup: '随访康复',
+  timeline: '就医历程', appointments: '就医安排', messages: '联系医护',
+  education: '健康知识', notifications: '消息通知', account: '个人中心'
+}
+export const patientTabs = workflowTabs.map(item => ({ ...item, label: patientLabels[item.path] || item.label }))
+
+export function patientTabLabel(tab: string) {
+  if (tab === 'stage2') return patientLabels.treatment
+  if (tab === 'stage3') return patientLabels.followup
+  return patientLabels[tab] || '我的健康管理'
+}
+
 export const patientListTab: WorkflowTab = {
   path: 'patients',
   label: '患者列表',
@@ -55,25 +69,39 @@ export const patientListTab: WorkflowTab = {
 }
 
 export const doctorTabs: WorkflowTab[] = [
-  workflowTabs[0],
-  patientListTab,
-  ...workflowTabs.slice(1)
+  { path: 'workspace', label: '工作概览', icon: House },
+  { path: 'patients', label: '患者管理', icon: Users },
+  { path: 'screening', label: '诊断评估', icon: Stethoscope },
+  { path: 'treatment', label: '治疗管理', icon: Heartbeat },
+  { path: 'followup', label: '随访管理', icon: CalendarCheck },
+  { path: 'appointments', label: '就诊安排', icon: CalendarCheck },
+  { path: 'messages', label: '患者沟通', icon: ChatCircleDots },
+  { path: 'notifications', label: '消息待办', icon: Bell },
+  { path: 'account', label: '个人设置', icon: UserCircle }
 ]
 
-const imagingTabPaths = new Set([
-  'workspace',
-  'profile',
-  'screening',
-  'reports',
-  'timeline',
-  'messages',
-  'notifications',
-  'account'
-])
+export function doctorSection(tab: string) {
+  if (['profile', 'reports', 'timeline', 'education'].includes(tab)) return 'patients'
+  if (['viewer', 'ocr'].includes(tab)) return 'screening'
+  if (tab === 'stage2') return 'treatment'
+  if (tab === 'stage3') return 'followup'
+  return tab
+}
 
-export const imagingTabs = workflowTabs.filter((item) =>
-  imagingTabPaths.has(item.path)
-)
+export function doctorTabLabel(tab: string) {
+  return doctorTabs.find(item => item.path === doctorSection(tab))?.label || tabLabel(tab)
+}
+
+export const imagingTabs: WorkflowTab[] = [
+  { path:'workspace', label:'工作概览', icon:House },
+  { path:'reports', label:'资料接收', icon:Files },
+  { path:'viewer', label:'阅片工作', icon:Stethoscope },
+  { path:'ocr', label:'报告处理', icon:ClipboardText },
+  { path:'timeline', label:'处理记录', icon:ChartLineUp },
+  { path:'messages', label:'团队沟通', icon:ChatCircleDots },
+  { path:'notifications', label:'消息通知', icon:Bell },
+  { path:'account', label:'个人设置', icon:UserCircle }
+]
 
 export function roleBase(role: string) {
   if (role === 'patient') return '/patient/'
@@ -95,9 +123,11 @@ export function canOpenTab(role: string, tab: string) {
   const base = roleBase(role)
   if (!base) return false
   if (!knownTabs.has(tab)) return true
+  if (role === 'screener' && ['profile', 'screening'].includes(tab)) return true
   if (tab === 'ocr' || tab === 'viewer') return base !== '/patient/'
   const menuTab = tab === 'stage2' ? 'treatment' : tab === 'stage3' ? 'followup' : tab
-  const tabs = base === '/doctor/' ? doctorTabs : base === '/patient/' ? workflowTabs : imagingTabs
+  if (base === '/doctor/') return true // Preserve all existing authorized patient-detail tools.
+  const tabs = base === '/patient/' ? workflowTabs : imagingTabs
   return tabs.some(item => item.path === menuTab)
 }
 

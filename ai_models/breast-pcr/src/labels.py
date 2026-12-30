@@ -31,6 +31,8 @@ pCR 标签归一化与剔除规则。
 """
 from __future__ import annotations
 
+import math
+import re
 from typing import Any
 
 # 归一化后的合法二分类标签
@@ -47,58 +49,132 @@ EXCLUDE_STATES = {"not_applicable", "pending", "n/a", "na", "unknown"}
 STATUS_KEYS = ("pcr_response", "status")
 LABEL_KEYS = ("pcr_response", "label", "pcr_label", "final_label", "pcr")
 
+# 缺失标记（统一小写后匹配）；"n/a"/"unknown" 属于业务排除状态，不在此列
+_MISSING_TOKENS = {"", "nan", "none", "null", "nat", "<na>"}
+_TRUE_TOKENS = {"1", "true", "yes", "y", "t", "是", "有"}
+_FALSE_TOKENS = {"0", "false", "no", "n", "f", "否", "无"}
+
 
 def _norm(value: Any) -> str:
     return str(value).strip().lower() if value is not None else ""
 
 
+def _is_missing(value: Any) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, float) and math.isnan(value):
+        return True
+    try:
+        if value != value:  # NaN / pandas NA 之类
+            return True
+    except Exception:
+        pass
+    return _norm(value) in _MISSING_TOKENS
+
+
+def _discrete_token(value: Any) -> str:
+    # Spreadsheet exports can spell an integer code as "0.0". Never round
+    # fractional values or apply this conversion to patient identifiers.
+    return re.sub(r"^([0-9])\.0+$", r"\1", _norm(value))
+
+
+def _parse_bool(value: Any) -> bool | None:
+    """把 0/1、true/false、yes/no 等归一为布尔；缺失或无法识别返回 None。"""
+    if _is_missing(value):
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        if value == 0:
+            return False
+        if value == 1:
+            return True
+        return None
+    token = _discrete_token(value)
+    if token in _TRUE_TOKENS:
+        return True
+    if token in _FALSE_TOKENS:
+        return False
+    return None
+
+
+_N_PREFIX = r"(?:(?:yp|p)?n)?"
+_N_NOTE = r"(?:\s*\([^()]*\))*"
+
+
 def _is_n0(ypn: str) -> bool:
-    """严格 ypN0：不含微转移、ITC、阳性。"""
-    if not ypn:
-        return False
-    if "mi" in ypn or "i+" in ypn or "itc" in ypn:
-        return False
-    if "+" in ypn or any(t in ypn for t in ("n1", "n2", "n3")):
-        return False
-    return "0" in ypn
+    return bool(re.fullmatch(_N_PREFIX + "0" + _N_NOTE, ypn)) and not (
+        "+" in ypn or "itc" in ypn or re.search(r"\bmi\b", ypn)
+    )
 
 
 def _is_n_positive(ypn: str) -> bool:
-    if not ypn:
-        return False
-    if "mi" in ypn:
-        return True
-    return "+" in ypn or any(t in ypn for t in ("n1", "n2", "n3"))
+    return bool(re.fullmatch(_N_PREFIX + r"(?:[1-3][a-c]?|1mi|\+)" + _N_NOTE, ypn))
 
 
 def _is_itc(ypn: str) -> bool:
-    return bool(ypn) and ("i+" in ypn or "itc" in ypn)
+    return bool(re.fullmatch(_N_PREFIX + r"0\s*\((?:i\+|itc)\)" + _N_NOTE, ypn))
+
+
+# 严格 T 分期：可选 yp/p 前缀 + T + 分期主体 + 可选括号注释（如 "ypT1 (10mm)"）
+_T_STAGE_RE = re.compile(
+    r"^(?:(?:yp|p)?t)?(?P<rest>0/is|0is|is|[0-4](?:mic|mi|[a-d])?)(?:\(.*\))?$"
+)
+
+
+def _parse_t_stage(ypt: str) -> str | None:
+    """严格解析原发灶 T 分期：返回 "0"/"is"/"residual"，非 T 分期返回 None。"""
+    if not ypt:
+        return None
+    text = re.sub(r"\s+", "", _norm(ypt))
+    match = _T_STAGE_RE.match(text)
+    if not match:
+        return None
+    rest = match.group("rest")
+    if rest in ("0", "0is", "0/is"):
+        return "0"
+    if rest == "is":
+        return "is"
+    if rest[0] in "1234":
+        return "residual"
+    return None
 
 
 def _is_t0_is(ypt: str) -> bool:
-    """原发灶无浸润：ypT0 / ypTis（原位癌）。"""
-    if not ypt:
-        return False
-    return any(t in ypt for t in ("0", "is", "tis"))
+    """原发灶无浸润：仅严格接受 ypT0 / ypTis（含 T0is、T0/is），不做子串匹配。"""
+    return _parse_t_stage(ypt) in ("0", "is")
+
+
+def _is_residual_invasive_t(ypt: str) -> bool:
+    """原发灶残留浸润癌：ypT1–ypT4（含 1a/1b/1c/1mi/4b 等亚分期）。"""
+    return _parse_t_stage(ypt) == "residual"
 
 
 def _read_status(raw: dict[str, Any]) -> tuple[str, Any]:
     for key in STATUS_KEYS:
-        if raw.get(key) is not None:
-            return _norm(raw[key]), raw[key]
+        value = raw.get(key)
+        if _is_missing(value):
+            continue
+        return _norm(value), value
     return "", None
 
 
 def _read_direct_label(raw: dict[str, Any]) -> tuple[int | None, Any]:
     for key in LABEL_KEYS:
         value = raw.get(key)
-        if value is None:
+        if _is_missing(value):
             continue
         s = _norm(value)
         if s in VALID_LABELS:
             return VALID_LABELS[s], value
         if s in LABEL_ALIASES:
             return LABEL_ALIASES[s], value
+        if key != "pcr_response":
+            # CSV 中存在空值时，整数标签可能被 pandas 读成 0.0 / 1.0。
+            if re.fullmatch(r"[01](?:\.0+)?", s):
+                return int(s[0]), value
+            if s in {"true", "false"}:
+                return None, value
     return None, None
 
 
@@ -111,18 +187,20 @@ def resolve_label(raw: dict[str, Any]) -> tuple[int | None, str]:
     if status in EXCLUDE_STATES:
         return None, f"剔除：业务状态 {status_raw}"
 
-    if raw.get("surgery_done") is False or raw.get("neoadjuvant_done") is False:
+    if _parse_bool(raw.get("surgery_done")) is False or _parse_bool(raw.get("neoadjuvant_done")) is False:
         return None, "剔除：未手术或未行新辅助治疗"
 
     # 现成二分类标签直接沿用（以后端 pcr_response / 源表标签为准）
     direct, direct_raw = _read_direct_label(raw)
     if direct is not None:
         return direct, f"沿用源标签 {direct_raw}"
+    if direct_raw is not None:
+        return None, f"剔除：源标签 {direct_raw} 的布尔编码未定义"
 
-    ypt = _norm(raw.get("ypT"))
-    ypn = _norm(raw.get("ypN"))
+    ypt = _discrete_token(raw.get("ypT"))
+    ypn = _discrete_token(raw.get("ypN"))
     mp = raw.get("mp_grade")
-    rcb = _norm(raw.get("rcb_grade"))
+    rcb = _discrete_token(raw.get("rcb_grade"))
 
     # RCB 分级
     if rcb in ("0", "rcb-0", "rcb0"):
@@ -131,15 +209,18 @@ def resolve_label(raw: dict[str, Any]) -> tuple[int | None, str]:
         return 0, "RCB-I/II/III 判 non_pCR"
 
     # Miller-Payne：仅 G5 且 ypN0 判 pCR
-    if mp is not None:
-        try:
-            mp_v = int(mp)
-        except (TypeError, ValueError):
-            mp_v = None
-        if mp_v == 5 and _is_n0(ypn):
+    # Unlike a status field, an unavailable grade leaves staging evidence usable.
+    if not _is_missing(mp) and _norm(mp) not in {"na", "n/a"}:
+        grade = re.fullmatch(r"([1-5])(?:\.0+)?", _norm(mp))
+        if not grade:
+            return None, "剔除：MP 分级必须是 1 至 5 的整数"
+        mp_v = int(grade[1])
+        if mp_v < 5:
+            return 0, f"MP G{mp_v} 判 non_pCR"
+        if _is_n0(ypn):
             return 1, "MP G5 且 ypN0 判 pCR"
-        if mp_v is not None:
-            return 0, f"MP G{mp_v}（或伴淋巴结阳性）判 non_pCR"
+        if not (_is_n_positive(ypn) or _is_itc(ypn)):
+            return None, "剔除：MP G5 缺少明确淋巴结分期"
 
     # 淋巴结微转移 / 阳性 → non_pCR
     if _is_n_positive(ypn):
@@ -151,9 +232,12 @@ def resolve_label(raw: dict[str, Any]) -> tuple[int | None, str]:
     # ypT0/is ypN0 → pCR
     if _is_t0_is(ypt) and _is_n0(ypn):
         return 1, "ypT0/is ypN0 判 pCR"
+    # 原发灶残留浸润癌（ypT1–ypT4，含亚分期）→ non_pCR
+    if _is_residual_invasive_t(ypt):
+        return 0, "原发灶残留浸润癌（ypT1–T4）判 non_pCR"
 
     # near-pCR / 部分缓解 → non_pCR
-    if raw.get("near_pcr") is True or _norm(raw.get("response_text")) in ("near-pcr", "pr", "partial"):
+    if _parse_bool(raw.get("near_pcr")) is True or _norm(raw.get("response_text")) in ("near-pcr", "pr", "partial"):
         return 0, "near-pCR/部分缓解 判 non_pCR"
 
     return None, "剔除：标签信息不足，无法判定 pCR 口径"

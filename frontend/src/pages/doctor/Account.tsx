@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Panel } from '../../components/patient/PatientUi'
+import { CopilotVisibilitySwitch } from '../../components/agent/CopilotVisibility'
 import { roles } from '../../layouts/workflowConfig'
 import { useWorkflow } from '../../layouts/PatientLayout'
 
@@ -38,6 +39,9 @@ export default function Account() {
         <p>
           患者只能访问自身档案，临床字段和医生计划仅由授权医生维护。会话过期后需要重新登录。请使用虚构资料演示。
         </p>
+      </Panel>
+      <Panel title="助手显示">
+        <CopilotVisibilitySwitch />
       </Panel>
     </>
   )

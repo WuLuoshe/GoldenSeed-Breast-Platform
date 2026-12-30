@@ -1,0 +1,30 @@
+/* 登录/进入工作台按钮：Material 点击波纹 + 按下缩放 */
+.login-split .button,
+.login-role-tabs button {
+  position: relative;
+  overflow: hidden;
+}
+.login-split .button {
+  transition: transform .12s ease-out, background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out;
+}
+.login-split .button:active:not(:disabled) {
+  transform: scale(.97);
+}
+.ripple-dot {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .32;
+  transform: scale(0);
+  pointer-events: none;
+  animation: login-ripple .55s ease-out forwards;
+}
+.button-secondary .ripple-dot { opacity: .22; }
+@keyframes login-ripple {
+  to { transform: scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ripple-dot { display: none; }
+  .login-split .button { transition: none !important; }
+  .login-split .button:active:not(:disabled) { transform: none; }
+}

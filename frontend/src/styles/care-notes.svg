@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156 88">
+  <defs>
+    <linearGradient id="leaf" x2="1" y2="1">
+      <stop stop-color="#9ee6df"/><stop offset="1" stop-color="#42a6ab"/>
+    </linearGradient>
+    <linearGradient id="paper" x2=".5" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#cde2ff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="84" cy="80" rx="61" ry="5" fill="#4785ba" opacity=".16"/>
+  <path d="M96 80Q99 33 143 24Q141 72 96 80M64 80Q29 72 23 42Q59 45 64 80" fill="url(#leaf)"/>
+  <path d="M104 76L131 42M58 78L34 53" stroke="white" fill="none" stroke-width="2" opacity=".7"/>
+  <g transform="rotate(-9 80 50)">
+    <rect x="50" y="12" width="59" height="68" rx="9" fill="#7da8eb"/>
+    <rect x="50" y="9" width="55" height="67" rx="9" fill="url(#paper)" stroke="#a7c8ee"/>
+    <path d="M62 29H92M62 40H84M62 51H75" stroke="#81a8df" stroke-width="4" stroke-linecap="round"/>
+    <path d="M103 23L112 29L83 68L73 71L75 61Z" fill="#ffb16c"/>
+    <path d="M75 61L83 68L73 71Z" fill="#356099"/>
+  </g>
+  <circle cx="24" cy="24" r="4" fill="#ffd290"/>
+  <path d="M122 8V20M116 14H128" stroke="#93b4ef" stroke-width="3" stroke-linecap="round"/>
+</svg>

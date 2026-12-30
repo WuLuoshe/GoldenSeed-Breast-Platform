@@ -3,14 +3,24 @@ import asyncio
 
 from fastapi.routing import APIRoute
 from starlette.datastructures import MutableHeaders
+from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import settings as cfg
 from .domain import Problem
+from .measurements import MeasurementInput, measurement_json
 
 JSON_MAX_BYTES = 1024 * 1024
 BODY_TIMEOUT = 30
 ACTIVE_REQUESTS = 16
+HEALTH_ACTIVE_REQUESTS = 4
+
+
+class _MeasurementRequest(Request):
+    async def json(self):
+        if not hasattr(self, "_measurements"):
+            self._measurements = measurement_json(await self.body())
+        return self._measurements
 
 
 class JSONInputRoute(APIRoute):
@@ -18,8 +28,12 @@ class JSONInputRoute(APIRoute):
         handler = super().get_route_handler()
         if self.body_field is None:
             return handler
+        model = self.body_field.field_info.annotation
+        exact = isinstance(model, type) and issubclass(model, MeasurementInput)
 
         async def validate_input(request):
+            if exact:
+                request = _MeasurementRequest(request.scope, request.receive)
             try:
                 value = await request.json()
             except (ValueError, RecursionError):
@@ -43,6 +57,7 @@ class HTTPGuard:
     def __init__(self, app):
         self.app = app
         self.active = 0
+        self.health_active = 0
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -57,7 +72,9 @@ class HTTPGuard:
         raw_upload = (scope["method"] == "POST" and len(parts) == 4
                       and parts[:2] == ["v1", "encounters"])
         limit, size_code = JSON_MAX_BYTES, "BODY_TOO_LARGE"
-        if raw_upload and parts[-1] == "images":
+        if scope["method"] == "POST" and parts == ["v1", "kb", "documents", "file"]:
+            limit, size_code = 3 * 1024 * 1024, "KB_FILE_TOO_LARGE"
+        elif raw_upload and parts[-1] == "images":
             limit, size_code = cfg.MAX_BYTES, "IMAGE_TOO_LARGE"
         elif raw_upload and parts[-1] == "ct-studies":
             limit, size_code = cfg.MAX_CT_BYTES, "IMAGE_TOO_LARGE"
@@ -84,15 +101,22 @@ class HTTPGuard:
                     MutableHeaders(scope=message)["Cache-Control"] = "no-store"
             await send(message)
 
-        if self.active >= ACTIVE_REQUESTS:
+        is_health = scope["method"] in {"GET", "HEAD"} and parts == ["health"]
+        if (self.health_active >= HEALTH_ACTIVE_REQUESTS if is_health else self.active >= ACTIVE_REQUESTS):
             response = JSONResponse(status_code=503, content={"detail": {
                 "code": "NOT_READY", "message": "Service is handling too many requests",
             }})
             await response(scope, receive, private_send)
             return
 
-        self.active += 1
+        if is_health:
+            self.health_active += 1
+        else:
+            self.active += 1
         try:
             await self.app(scope, guarded_receive, private_send)
         finally:
-            self.active -= 1
+            if is_health:
+                self.health_active -= 1
+            else:
+                self.active -= 1

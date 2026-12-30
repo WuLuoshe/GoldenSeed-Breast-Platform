@@ -37,16 +37,14 @@ BOX = 512
 
 def pick_level(sl):
     mpp0 = float(sl.properties["openslide.mpp-x"])
-    best = None
+    if not np.isfinite(mpp0) or mpp0 <= 0:
+        raise ValueError(f"Unsupported sampling: invalid level-0 MPP {mpp0}")
+    best = (0, mpp0, 1.0)
     for lvl, dims in enumerate(sl.level_dimensions):
         s = sl.dimensions[0] / dims[0]
         mpp = mpp0 * s
         if mpp <= TARGET_MPP + 1e-9:
             best = (lvl, mpp, s)
-    if best is None:
-        best = (len(sl.level_dimensions) - 1,
-                mpp0 * sl.dimensions[0] / sl.level_dimensions[-1][0],
-                sl.dimensions[0] / sl.level_dimensions[-1][0])
     return best
 
 
@@ -54,6 +52,8 @@ def geometry(sl, n):
     """返回 (level, mpp, scale, read_px, read_l0, off)。"""
     lvl, mpp, scale = pick_level(sl)
     read_px = int(round(SIZE * TARGET_MPP / mpp))
+    if read_px < 1:
+        raise ValueError(f"Unsupported sampling: MPP {mpp} yields read_px={read_px}")
     read_l0 = read_px * scale
     off = int((BOX - read_l0) // 2)
     return lvl, mpp, scale, read_px, read_l0, off

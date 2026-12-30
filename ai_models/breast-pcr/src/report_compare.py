@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import re
+from decimal import Decimal, localcontext
 from typing import Any
 
 # 字段注册表：key / 显示名 / 类型
@@ -42,16 +43,22 @@ _CAT_POS = {"阳", "阳性", "positive", "pos", "1", "yes"}
 
 
 def _qualified(value: Any) -> bool:
-    return bool(re.search(r"[<>≤≥＜＞≦≧]|小于|大于|不超过|至少|至多", str(value)))
+    return bool(re.search(
+        r"[<>≤≥＜＞≦≧]|小于等于|大于等于|不超过|不大于|不高于|不少于|不小于|不低于|小于|低于|大于|高于|超过|最多|最少|至少|至多|约",
+        str(value),
+    ))
 
 
-def _parse_number(value: Any) -> float | None:
+def _parse_number(value: Any) -> Decimal | None:
     if value is None or _qualified(value):
         return None
-    if isinstance(value, (int, float)):
-        return float(value)
+    if type(value) in (int, float, Decimal):
+        number = Decimal(str(value))
+        return number if number.is_finite() else None
+    if re.search(r"\d\s*[%％]?\s*(?:[-–—−~～至到]|to)\s*[+-]?\d", str(value), re.I):
+        return None
     m = re.search(r"-?\d+(?:\.\d+)?", str(value))
-    return float(m.group()) if m else None
+    return Decimal(m.group()) if m else None
 
 
 def _cat_value(value: Any) -> int | None:
@@ -71,14 +78,16 @@ def _compare_size(base: Any, post: Any) -> tuple[str, str]:
     b, p = _parse_number(base), _parse_number(post)
     if b is None or p is None:
         return "无完整数值", ""
-    delta = round(p - b, 2)
+    with localcontext() as ctx:
+        ctx.prec = max(ctx.prec, max(p.adjusted(), b.adjusted()) - min(p.as_tuple().exponent, b.as_tuple().exponent) + 3)
+        delta = p - b
+        rel = delta / b if b else None
     if b == 0:
         change = "增加" if p > 0 else "减少" if p < 0 else "基本不变"
         return change, f"Δ={delta:g}（基线为零，无法计算相对变化率）"
-    rel = delta / b
-    if rel <= -0.1:
+    if rel <= Decimal("-0.1"):
         change = "减少"
-    elif rel >= 0.1:
+    elif rel >= Decimal("0.1"):
         change = "增加"
     else:
         change = "基本不变"
@@ -86,7 +95,7 @@ def _compare_size(base: Any, post: Any) -> tuple[str, str]:
     return change, note
 
 
-def _compare_category(base: Any, post: Any) -> tuple[str, str]:
+def _compare_receptor(base: Any, post: Any) -> tuple[str, str]:
     b, p = _cat_value(base), _cat_value(post)
     if b is not None and p is not None:
         if b == p:
@@ -121,7 +130,7 @@ def _compare_her2(base: Any, post: Any) -> tuple[str, str]:
     b, p = _her2_level(base), _her2_level(post)
     if b is None or p is None:
         # 无法按分级解析时回退到文本比较
-        return _compare_category(base, post)
+        return _compare_text(base, post)
     if b == p:
         return "不变", f"{base} → {post}"
     if p < b:
@@ -132,9 +141,13 @@ def _compare_her2(base: Any, post: Any) -> tuple[str, str]:
 def _compare_grade(base: Any, post: Any) -> tuple[str, str]:
     if _qualified(base) or _qualified(post):
         return "含限定符，待核对", f"{base} → {post}"
-    b, p = _parse_number(base), _parse_number(post)
-    if b is None or p is None:
+    if base in (None, "") or post in (None, ""):
         return "无完整分级", ""
+    b = re.fullmatch(r"G?([123])", str(base).strip())
+    p = re.fullmatch(r"G?([123])", str(post).strip())
+    if not b or not p:
+        return "分级不明确，待核对", f"{base} → {post}"
+    b, p = int(b[1]), int(p[1])
     if p < b:
         return "分级降级", ""
     if p > b:
@@ -151,7 +164,7 @@ def _compare_text(base: Any, post: Any) -> tuple[str, str]:
 def compare_field(spec: dict, base: Any, post: Any) -> dict:
     cmp_map = {
         "size": _compare_size,
-        "category": _compare_category,
+        "category": _compare_receptor if spec["key"] in {"er_status", "pr_status"} else _compare_text,
         "her2": _compare_her2,
         "grade": _compare_grade,
         "text": _compare_text,

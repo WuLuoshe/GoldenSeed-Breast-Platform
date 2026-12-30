@@ -10,6 +10,15 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 import pytest
 
+
+def require_test_database(tmp):
+    # Alembic reads cached app.settings, not necessarily the current environment.
+    from app import settings
+    expected = "sqlite+aiosqlite:///" + (tmp / "app.db").as_posix()
+    if settings.MIGRATION_DATABASE_URL != expected or settings.DATABASE_URL != expected:
+        raise RuntimeError("Refusing migrations outside the fixture database")
+
+
 @pytest.fixture(scope="module")
 def system(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("breastcare")
@@ -22,6 +31,7 @@ def system(tmp_path_factory):
         env.setenv("OBJECT_MAP_KEY","aa"*32)
         env.setenv("RUNTIME_DIR",str(tmp))
         env.setenv("UPLOADS_PER_MIN","100")
+        require_test_database(tmp)
         cfg = Config("alembic.ini")
         command.upgrade(cfg,"head")
         command.downgrade(cfg,"base")
@@ -576,7 +586,7 @@ def test_patient_portal_ownership_and_revocation(system):
 
 
 def test_workspace_pagination_and_ownership(system, monkeypatch):
-    from app import main
+    from app import main, v1_routes
     from app.db import now
     from app.tasks import execute
 
@@ -619,8 +629,15 @@ def test_workspace_pagination_and_ownership(system, monkeypatch):
     for item in (uploaded, other_image):
         asyncio.run(execute(item["task_id"]))
     review_path = f"tasks/{uploaded['task_id']}/reviews"
+    # Freeze the review clock too, and force UUID order to oppose write order.
+    monkeypatch.setattr(v1_routes, "now", lambda: timestamp)
+    review_ids = iter(["ffffffff-ffff-4fff-bfff-ffffffffffff", "00000000-0000-4000-8000-000000000001"])
+    monkeypatch.setattr(v1_routes, "uid", lambda: next(review_ids))
     post(client, actors, review_path, {"decision": "rejected", "notes": "Synthetic first review"}, who="clinician")
     post(client, actors, review_path, {"decision": "approved", "notes": "Synthetic second review"}, who="clinician")
+    history = get(review_path, who="clinician")
+    assert history["status"] == "approved"
+    assert [r["decision"] for r in history["reviews"]] == ["approved", "rejected"]
     detail = get(f"screenings/{eid}", limit=1)
     next_images = get(f"screenings/{eid}", limit=1, cursor=detail["images"]["next_cursor"])["images"]
     assert {detail["images"]["items"][0]["id"], next_images["items"][0]["id"]} == {
@@ -929,11 +946,12 @@ def test_breast_clinical_conflict_warnings_and_patient_guard(system):
     portal_conflict = post(client, actors, f"patients/{pid_conflict}/portal-account", {"password": "demo-password-123"}, who="admin")
     tok_conflict = client.post("/v1/auth/token", json={"username": portal_conflict["username"], "password": "demo-password-123"}).json()["access_token"]
     me_conflict = client.get("/v1/patients/me/breast-profile", headers={"Authorization": f"Bearer {tok_conflict}"}).json()
-    assert me_conflict["review_status"] == "clinician_signed"
+    # Critical conflict pauses deterministic conclusion for patient while hiding internal jargon
+    assert me_conflict["review_status"] == "pending_review"
     assert me_conflict["conflict_warnings"] == []
-    assert me_conflict["requires_manual_review"] is False
-    assert me_conflict["patient_guidance"]["pathway"] == "malignant_care"
-    assert "门诊进一步核对" in me_conflict["patient_guidance"]["summary"]
+    assert me_conflict["requires_manual_review"] is True
+    assert me_conflict["patient_guidance"]["pathway"] == "pending"
+    assert "待医生进一步复核确认" in me_conflict["patient_guidance"]["headline"]
 
 
 def test_breast_workflow_shared_feedback_and_permissions(system):
@@ -977,25 +995,32 @@ def test_breast_workflow_shared_feedback_and_permissions(system):
 
 def test_breast_workflow_document_validation_and_isolation(system):
     import base64
+    from io import BytesIO
+    from PIL import Image
     client, actors = system
     pid, _ = visit(client, actors)
     other, _ = visit(client, actors)
+    buf = BytesIO()
+    Image.new("RGB", (16, 16)).save(buf, "PDF")
+    sample_pdf = buf.getvalue()
     document = post(client, actors, f'workflow/patients/{pid}/events',
         {'kind':'document','title':'仿真检查报告','filename':'demo.pdf','mime':'application/pdf',
-         'content':base64.b64encode(b'%PDF-1.4\n%%EOF').decode(),'notes':'虚构文件'})
+         'content':base64.b64encode(sample_pdf).decode(),'notes':'虚构文件'})
     detail = client.get(f'/v1/workflow/patients/{pid}', headers=actors['clinician']).json()
     for event in (document, detail['events'][0]):
         assert 'content' not in event['detail']
         assert event['detail']['filename'] == 'demo.pdf'
         assert event['detail']['mime'] == 'application/pdf'
-        assert event['detail']['size_bytes'] == len(b'%PDF-1.4\n%%EOF')
+        assert event['detail']['size_bytes'] == len(sample_pdf)
         assert event['detail']['download_id'] == document['id']
     download = client.get(f'/v1/workflow/patients/{pid}/files/{document["id"]}', headers=actors['clinician'])
-    assert download.status_code == 200 and download.content == b'%PDF-1.4\n%%EOF'
+    assert download.status_code == 200 and download.content == sample_pdf
     assert download.headers['content-type'] == 'application/pdf'
     assert client.get(f'/v1/workflow/patients/{other}/files/{document["id"]}', headers=actors['clinician']).status_code == 404
     assert client.post(f'/v1/workflow/patients/{pid}/events', headers=actors['screener'],
         json={'kind':'document','title':'invalid','mime':'image/png','content':base64.b64encode(b'<svg/>').decode()}).status_code == 422
+    assert client.post(f'/v1/workflow/patients/{pid}/events', headers=actors['screener'],
+        json={'kind':'document','title':'stub pdf','mime':'application/pdf','content':base64.b64encode(b'%PDF-1.4\n%%EOF').decode()}).status_code == 422
     assert client.post('/v1/demo-session', json={'role':'clinician'}).status_code == 403
 
 
@@ -1063,6 +1088,13 @@ def test_recurring_tasks_are_independent_and_retries_are_safe(system):
     assert first.status_code == 201, first.text
     assert client.post(events, headers=doctor, json=request).json()["id"] == first.json()["id"]
     assert client.post(events, headers=doctor, json=request | {"notes": "changed"}).status_code == 409
+    assert client.post(events, headers=doctor, json=request | {"tasks": []}).status_code == 409
+    message = {"kind": "message", "title": "plan reminder", "request_id": str(uuid4())}
+    original = client.post(events, headers=doctor, json=message)
+    assert original.status_code == 201
+    conflicting_plan = request | {"request_id": message["request_id"]}
+    assert client.post(events, headers=doctor, json=conflicting_plan).status_code == 409
+    assert client.post(events, headers=doctor, json=message).json()["id"] == original.json()["id"]
 
     def plans():
         return [e for e in client.get(url, headers=doctor).json()["events"] if e["kind"] == "followup_plan"]
@@ -1128,6 +1160,12 @@ def test_appointment_requires_date_and_single_cancellation(system):
               "related_id": saved.json()["id"], "request_id": str(uuid4())}
     first = send(cancel)
     assert first.status_code == 201 and send(cancel).json()["id"] == first.json()["id"]
+    other = send(appointment | {"date": "2027-01-02T00:00:00Z"})
+    assert other.status_code == 201
+    second_cancel = cancel | {"related_id": other.json()["id"]}
+    assert send(second_cancel).status_code == 409
+    assert send(second_cancel | {"request_id": str(uuid4())}).status_code == 201
+    assert send({"kind": "message", "title": "changed", "request_id": cancel["request_id"]}).status_code == 409
     for request_id in (None, str(uuid4())):
         duplicate = send(cancel | {"request_id": request_id})
         assert duplicate.status_code == 409 and duplicate.json()["detail"]["code"] == "NOT_READY"
@@ -1184,3 +1222,36 @@ def test_seed_repairs_missing_portal_without_overwriting_profile(system):
     repaired = seed(cases[0])
     assert repaired["patient_id"] == pid and repaired["portal_username"]
     assert repaired["lesion_nature"] == "excluded"
+
+
+def test_workflow_capabilities_and_admin_demo_impersonation(system):
+    from pathlib import Path
+    from scripts.seed_breast_demo import seed_case
+
+    client, actors = system
+    caps = client.get("/v1/workflow/capabilities")
+    assert caps.status_code == 200
+    assert caps.json() == {"local_demo": False, "admin_demo": True}
+
+    assert client.post("/v1/admin/demo-impersonate", json={"role": "clinician"}).status_code == 401
+    assert client.post("/v1/admin/demo-impersonate", headers=actors["clinician"],
+                       json={"role": "clinician"}).status_code == 403
+
+    cases = json.loads((Path(__file__).parents[2] / "docs/demo-cases-breast-v1.json").read_bytes())["cases"]
+    seeded = [seed_case(client, actors["screener"], actors["clinician"], actors["admin"], case) for case in cases]
+
+    doc_demo = client.post("/v1/admin/demo-impersonate", headers=actors["admin"],
+                           json={"role": "clinician", "scenario": "malignant"})
+    assert doc_demo.status_code == 200, doc_demo.text
+    assert doc_demo.json()["role"] == "clinician"
+    assert doc_demo.json()["demo"] is True
+    doc_me = client.get("/v1/workflow/me", headers={"Authorization": f"Bearer {doc_demo.json()['access_token']}"})
+    assert doc_me.status_code == 200 and doc_me.json()["role"] == "clinician"
+
+    pt_demo = client.post("/v1/admin/demo-impersonate", headers=actors["admin"],
+                          json={"role": "patient", "patient_id": seeded[0]["patient_id"]})
+    assert pt_demo.status_code == 200, pt_demo.text
+    assert pt_demo.json()["role"] == "patient"
+    assert pt_demo.json()["patient_id"] == seeded[0]["patient_id"]
+    pt_me = client.get("/v1/workflow/me", headers={"Authorization": f"Bearer {pt_demo.json()['access_token']}"})
+    assert pt_me.status_code == 200 and pt_me.json()["patient_id"] == seeded[0]["patient_id"]

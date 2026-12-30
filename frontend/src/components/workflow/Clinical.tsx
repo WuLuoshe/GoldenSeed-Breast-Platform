@@ -4,51 +4,50 @@ import { natureLabels, stageLabels } from '../../services/breastApi'
 import type { BreastProfile } from '../../services/breastApi'
 
 export function ClinicalSummary({ profile }: { profile: BreastProfile }) {
+  const markers = [
+    { name: 'ER 阳性比例', value: profile.er_percent, status: profile.er_status },
+    { name: 'PR 阳性比例', value: profile.pr_percent, status: profile.pr_status },
+    { name: 'Ki-67', value: profile.ki67_percent, status: null }
+  ]
+  const fields = [
+    ['BI-RADS', profile.birads], ['HER2', profile.her2_status],
+    ['分子分型', profile.molecular_subtype], ['pCR 疗效', profile.pcr_response],
+    ['静态复发风险提示', profile.recurrence_risk_level], ['静态提示数值', profile.recurrence_risk_score]
+  ] as const
   return (
-    <dl className="bw-clinical-grid">
-      {[
-        ['BI-RADS', profile.birads],
-        ['ER', profile.er_status],
-        [
-          'ER 阳性比例',
-          profile.er_percent == null ? '未登记' : profile.er_percent + '%'
-        ],
-        ['PR', profile.pr_status],
-        [
-          'PR 阳性比例',
-          profile.pr_percent == null ? '未登记' : profile.pr_percent + '%'
-        ],
-        ['HER2', profile.her2_status],
-        [
-          'Ki-67',
-          profile.ki67_percent == null ? '未登记' : profile.ki67_percent + '%'
-        ],
-        ['分子分型', profile.molecular_subtype],
-        ['pCR 疗效', profile.pcr_response],
-        ['静态复发风险提示', profile.recurrence_risk_level],
-        ['静态提示数值', profile.recurrence_risk_score]
-      ].map(([label, value]) => (
-        <div key={String(label)}>
-          <dt>{label}</dt>
-          <dd>
-            {value == null
-              ? '未登记'
-              : {
-                  positive: '阳性',
-                  negative: '阴性',
-                  unknown: '未知',
-                  low: '低',
-                  medium: '中',
-                  high: '高',
-                  pending: '待评估',
-                  not_applicable: '不适用',
-                  equivocal: '待进一步确认'
-                }[String(value)] || String(value)}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="marker-board">
+      <div className="marker-charts">
+        {markers.map(({ name, value, status }) => (
+          <figure key={name}>
+            <div className="marker-ring">
+              {value != null && (
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <circle cx="50" cy="50" r="44" opacity=".13" />
+                  <circle cx="50" cy="50" r="44" pathLength="100" strokeDasharray={value + ' 100'} />
+                </svg>
+              )}
+              <strong>{value == null ? '未登记' : value + '%'}</strong>
+            </div>
+            <figcaption>{name}{name !== 'Ki-67' && <span>{display(status)}</span>}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <dl className="marker-fields">
+        {fields.map(([label, value]) => (
+          <div key={label}><dt>{label}</dt><dd>{display(value)}</dd></div>
+        ))}
+      </dl>
+    </div>
   )
+}
+
+const labels: Record<string, string> = {
+  positive: '阳性', negative: '阴性', unknown: '未知', low: '低', medium: '中', high: '高',
+  pending: '待评估', not_applicable: '不适用', equivocal: '待进一步确认', non_pCR: 'non-pCR'
+}
+
+function display(value: string | number | null) {
+  return value == null ? '未登记' : labels[String(value)] ?? String(value)
 }
 
 export function ClinicalForm({
@@ -66,8 +65,8 @@ export function ClinicalForm({
     <Panel title="乳腺临床档案 · 医生复核">
       <p className="pt-caption">
         {editable
-          ? '保存后进入同一个 Python 数据库，患者端刷新可见。'
-          : '当前为只读展示，患者自述不会覆盖医学诊断。'}
+          ? '保存后，患者可查看更新。'
+          : '只读 · 由医生维护'}
       </p>
       <ClinicalSummary profile={profile} />
       {editable && (

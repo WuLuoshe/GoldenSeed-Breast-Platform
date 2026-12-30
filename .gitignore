@@ -83,3 +83,12 @@ patients/
 
 # 第三批患者中心组件目录：根级 patients/ 规则面向数据集目录，此处明确放行前端源码
 !/frontend/src/components/doctor/patients/
+
+# Local runtime state (demo SQLite databases, JWT keys, object map)
+runtime/
+backend/runtime/
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+

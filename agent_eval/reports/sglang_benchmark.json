@@ -1,0 +1,61 @@
+{
+  "kb": {
+    "cold_ms": 36.059,
+    "warm_mean_ms": 19.529,
+    "cold_hit_rate": 0,
+    "warm_hit_rate": 1.0,
+    "warm_requests": 20,
+    "stats": {
+      "hits": 20,
+      "misses": 1,
+      "evictions": 0,
+      "size": 1,
+      "max_entries": 256
+    }
+  },
+  "patient": {
+    "cold_ms": 66.312,
+    "warm_mean_ms": 47.373,
+    "cold_hit_rate": 0,
+    "warm_hit_rate": 1.0,
+    "warm_requests": 20,
+    "stats": {
+      "hits": 20,
+      "misses": 1,
+      "evictions": 0,
+      "size": 1,
+      "max_entries": 256
+    }
+  },
+  "ok": {
+    "structured": 1,
+    "plain": 0,
+    "statuses": [
+      200
+    ],
+    "source": "llm"
+  },
+  "unsupported_json_schema": {
+    "structured": 1,
+    "plain": 1,
+    "statuses": [
+      400,
+      200
+    ],
+    "source": "llm"
+  },
+  "concurrency": {
+    "p50_ms": 197.532,
+    "p95_ms": 278.229,
+    "p99_ms": 381.851,
+    "workers": 8,
+    "requests": 320,
+    "qps": 38.587,
+    "error_rate": 0.0,
+    "peak_concurrency": 6,
+    "distinct_ports": 8,
+    "provider_requests": 320,
+    "prefix_variants": 1
+  },
+  "assertions_passed": true
+}

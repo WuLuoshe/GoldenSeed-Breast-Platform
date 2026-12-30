@@ -121,7 +121,7 @@ def reconstruct(payload):
         return buffer.getvalue(), geometry
     except CTInputError:
         raise
-    except (zipfile.BadZipFile, InvalidDicomError, AttributeError, KeyError, OSError, OverflowError, RuntimeError,
+    except (zipfile.BadZipFile, zlib.error, EOFError, InvalidDicomError, AttributeError, KeyError, OSError, OverflowError, RuntimeError,
             NotImplementedError, TypeError, ValueError, Warning) as exc:
         raise CTInputError("Invalid DICOM archive or unsupported CT pixel data") from exc
 

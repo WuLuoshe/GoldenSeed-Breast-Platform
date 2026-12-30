@@ -38,7 +38,7 @@ QUADRANTS = {"外上": "upper_outer", "外下": "lower_outer", "内上": "upper_
 
 
 def norm(text: str) -> str:
-    text = unicodedata.normalize("NFKC", text or "")
+    text = unicodedata.normalize("NFKC", text or "").replace("陽性", "阳性").replace("陰性", "阴性")
     return re.sub(r"[ \t\u3000]+", " ", text)
 
 
@@ -104,17 +104,34 @@ def extract(text: str) -> dict:
     size = re.search(r"最大径约?\s*(\d+(?:\.\d+)?)\s*cm", flat)
     out["lesion_size_cm"] = float(size.group(1)) if size else None
 
-    for key, label in (("er", "ER"), ("pr", "PR")):
-        value = _slice_after(flat, label)
-        out[key], out[key + "_percent"] = _hormone(value)
-        out[key + "_percent_raw"] = _percentage(value)[1]
-    out["her2"], out["her2_fish"] = _her2(_slice_after(flat, "HER2"))
+    # Split once at every field boundary, including repeated labels.
+    fields = list(re.finditer(r"(?<![A-Za-z])(" + "|".join(map(re.escape, KEEP)) + r")\s*:", flat))
+    receptors = {"ER": [], "PR": [], "HER2": []}
+    for i, field in enumerate(fields):
+        if field[1] in receptors:
+            end = fields[i + 1].start() if i + 1 < len(fields) else len(flat)
+            receptors[field[1]].append(flat[field.end():end].strip())
+    conflicts = []
+    for label in ("ER", "PR"):
+        key = label.lower()
+        readings = {(*_hormone(v), _percentage(v)[1]) for v in receptors[label]}
+        if len(readings) > 1:
+            conflicts.append(label)
+        out[key], out[key + "_percent"], out[key + "_percent_raw"] = (
+            readings.pop() if len(readings) == 1 else ("unknown", None, None)
+        )
+    scores = {_her2(v) for v in receptors["HER2"]}
+    if len(scores) > 1:
+        conflicts.append("HER2")
+    out["her2"], out["her2_fish"] = scores.pop() if len(scores) == 1 else ("unknown", "not_done")
+    if conflicts:
+        out["receptor_conflicts"] = conflicts
     out["ki67"], out["ki67_raw"] = _percentage(_slice_after(flat, "Ki-67") or _slice_after(flat, "Ki67"))
 
     report_subtype = _slice_after(flat, "分子分型")
     out["report_molecular_subtype"] = _subtype_text(report_subtype)
 
-    tnm = re.search(r"[pP]?\s*T\s*([0-4isx]+)\s*N\s*([0-3x]+)[\s(]*(?:sn)?[\s)]*M\s*([01x])", flat)
+    tnm = re.search(r"(?:[pP]\s*)?T\s*(is|[0-4xX])\s*N\s*([0-3xX])\s*(?:\(sn\)\s*)?M\s*([01xX])(?![A-Za-z0-9_])", flat)
     if tnm:
         out["tnm_t"] = "T" + tnm.group(1).lower() if tnm.group(1).lower() != "is" else "Tis"
         out["tnm_n"] = "N" + tnm.group(2)
@@ -122,8 +139,8 @@ def extract(text: str) -> dict:
     else:
         out["tnm_t"] = out["tnm_n"] = out["tnm_m"] = None
 
-    ln = re.search(r"淋巴结[^\n]{0,12}?(\d+)\s*/\s*(\d+)", flat) or re.search(r"(\d+)\s*/\s*(\d+)", flat)
-    if ln:
+    ln = re.search(r"淋巴结(?:转移情况|转移)?\s*:?\s*(?:第\s*\d+\s*组\s*:?\s*)?[(]?(\d{1,2})\s*/\s*(\d{1,2})(?!\d|\s*/)", t)
+    if ln and 0 < int(ln[2]) and int(ln[1]) <= int(ln[2]):
         out["lymph_positive"], out["lymph_examined"] = int(ln.group(1)), int(ln.group(2))
     else:
         out["lymph_positive"] = out["lymph_examined"] = None
@@ -158,8 +175,11 @@ def extract(text: str) -> dict:
 
     # ---- 影像报告专属字段
     if re.search(r"BI-?RADS|影像诊断|影像所见", flat, re.I):
-        m = re.search(r"BI-?RADS\s*([0-5])\s*([A-C])?", flat, re.I)
-        out["birads"] = (m.group(1) + (m.group(2) or "")) if m else None
+        values = sorted({v.replace(" ", "").upper() for v in re.findall(
+            r"BI-?RADS\s*:?\s*(4[ ]*[A-C]|[0-6])(?![A-Za-z0-9])", flat, re.I)})
+        out["birads"] = values[0] if len(values) == 1 else None
+        if len(values) > 1:
+            out["birads_conflict"] = values
         modality = next((w for w in ("钼靶", "超声", "磁共振") if w in flat), None)
         out["imaging_modality"] = f"乳腺{modality}" if modality else None
         conclusion = None
@@ -181,8 +201,18 @@ def extract(text: str) -> dict:
     return out
 
 
+_QUALIFIERS = {
+    "小于等于": "<=", "大于等于": ">=", "不超过": "<=", "不大于": "<=", "不高于": "<=",
+    "不少于": ">=", "不小于": ">=", "不低于": ">=", "至多": "<=", "最多": "<=",
+    "至少": ">=", "最少": ">=", "小于": "<", "低于": "<", "大于": ">", "高于": ">",
+    "超过": ">",
+}
+
+
 def _percentage(value: str | None):
-    match = re.search(r"(?:[<>]=?|[≤≥])?\s*\d+(?:\.\d+)?(?:\s*%?\s*[-~至–]\s*\d+(?:\.\d+)?)?\s*%", value or "")
+    for word, symbol in _QUALIFIERS.items():
+        value = (value or "").replace(word, symbol)
+    match = re.search(r"(?:[<>]=?|[≤≥约])?\s*\d+(?:\.\d+)?(?:\s*%?\s*[-~至–]\s*\d+(?:\.\d+)?)?\s*%", value or "")
     if not match:
         return None, None
     raw = match.group().strip()
@@ -217,11 +247,13 @@ def _her2(value: str | None):
             score = "unknown"
     fish = "not_done"
     if score == "2+":
-        if re.search(r"FISH[^\n]{0,6}?阳性|扩增[^\n]{0,4}?(阳性|是)", value):
-            fish = "amplified"
-        elif re.search(r"FISH[^\n]{0,6}?阴性|未见扩增", value):
+        if re.search(r"FISH.{0,12}?(?:待查|不确定|待定|可疑|待出|临界)", value, re.I):
+            fish = "pending"
+        elif re.search(r"FISH.{0,12}?(?:未见阳性|阴性|无扩增|未扩增)|未见扩增", value, re.I):
             fish = "not_amplified"
-        elif "FISH" in value:
+        elif re.search(r"FISH.{0,6}?阳性|扩增.{0,4}?(阳性|是)", value, re.I):
+            fish = "amplified"
+        elif "FISH" in value.upper():
             fish = "pending"
     return score, fish
 
@@ -272,6 +304,8 @@ def infer_subtype(f: dict):
     er, pr, her2, ki = f.get("er"), f.get("pr"), f.get("her2"), f.get("ki67")
     fish = f.get("her2_fish")
 
+    if f.get("receptor_conflicts"):
+        return "unknown", "derived", "/".join(f["receptor_conflicts"]) + " 结果冲突，需人工复核"
     if (er in (None, "unknown")) or (pr in (None, "unknown")):
         return "unknown", "derived", "ER/PR 缺失或未识别"
 
@@ -298,8 +332,9 @@ def infer_subtype(f: dict):
 
 def infer_stage(f: dict):
     t, n, m = f.get("tnm_t"), f.get("tnm_n"), f.get("tnm_m")
-    if not t or not n or not m or "x" in (t + n + m).lower():
-        return "unknown", "缺 T/N/M 或含 x"
+    if (t not in ("Tis", "T0", "T1", "T2", "T3", "T4")
+            or n not in ("N0", "N1", "N2", "N3") or m not in ("M0", "M1")):
+        return "unknown", "T/N/M 缺失、无效或含 x"
     if m == "M1":
         return "IV", "M1"
     if (
@@ -329,7 +364,7 @@ def build(text: str) -> dict:
     """一次跑完：抽取 + 分型 + 分期 + 良性建议。"""
     f = extract(text)
     subtype, source, reason = infer_subtype(f)
-    if f.get("report_molecular_subtype"):
+    if f.get("report_molecular_subtype") and not f.get("receptor_conflicts"):
         subtype, source, reason = f["report_molecular_subtype"], "report", "报告原文已写明分子分型"
     stage, stage_reason = infer_stage(f)
     result = dict(f)
@@ -350,6 +385,8 @@ def build(text: str) -> dict:
 
 def _notice(subtype, stage, f):
     notes = []
+    if f.get("birads_conflict"):
+        notes.append("BI-RADS 分级不一致，需按病灶复核")
     if subtype == "unknown":
         notes.append("分子分型暂不可定（见 subtype_reason）")
     if stage == "unknown":

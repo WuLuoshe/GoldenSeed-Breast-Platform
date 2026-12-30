@@ -1,0 +1,22 @@
+/* 三端工作台（医生 / 患者 / 影像）字重与字距统一
+   字号保持各页面原有取值，不做缩放；只收敛字重为常规 400 / 粗体 700，
+   并把字间距归零。 */
+
+.bw-app {
+  letter-spacing: 0;
+}
+
+.bw-app *,
+.bw-app *::before,
+.bw-app *::after {
+  letter-spacing: 0 !important;
+}
+
+/* 标题一律粗体 */
+.bw-app :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 700 !important;
+}
+
+/* 链接、按钮与品牌副标统一常规字重，仅强调态使用粗体 */
+.bw-app :is(a, button, .button, small) { font-weight: 400; }
+.bw-app :is(.button-primary, a.is-active, a[aria-current='page'], button.is-active) { font-weight: 700; }

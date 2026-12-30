@@ -1,0 +1,101 @@
+/* 医生工作台与患者首页共用的实色指标卡：蓝 / 绿 / 红 / 黄，统一白字。 */
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  padding: 18px 20px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--kpi-blue);
+  color: #fff;
+  text-decoration: none;
+}
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card:nth-child(2) { background: var(--kpi-green) }
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card:nth-child(3) { background: var(--kpi-red) }
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card:nth-child(4) {
+  background: var(--kpi-yellow);
+  text-shadow: 0 1px 3px #00000066;
+}
+
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card > .kpi-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: inherit;
+}
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card > .kpi-head > svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #ffffff33;
+  color: inherit;
+}
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card > :is(strong, h3) {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card > h3 { font-size: 20px }
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card > a {
+  margin: auto 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ffffffe6;
+  text-decoration: none;
+}
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card > a:hover { color: #fff; text-decoration: underline }
+:is(.doctor-hub-kpis, .pt-stats) > .kpi-card::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  bottom: -30px;
+  width: 88px;
+  height: 88px;
+  border: 12px double currentColor;
+  border-radius: 50%;
+  opacity: 0.14;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card {
+    min-height: 118px;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 12px;
+  }
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card > .kpi-head {
+    gap: 8px;
+    min-height: 28px;
+    font-size: 13px;
+  }
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card > .kpi-head > svg {
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    border-radius: 8px;
+  }
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card > strong { font-size: 27px }
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card > h3 { font-size: 17px }
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card > a { font-size: 12px }
+  :is(.doctor-hub-kpis, .pt-stats) > .kpi-card::after {
+    right: -22px;
+    bottom: -34px;
+    width: 70px;
+    height: 70px;
+    border-width: 10px;
+  }
+}

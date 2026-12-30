@@ -42,6 +42,12 @@
   --status-pending-light: #fffbeb;
   --status-excluded: #64748b;
 
+  /* 指标卡实色（医生工作台 / 患者首页共用） */
+  --kpi-blue: #1764ef;
+  --kpi-green: #009e7c;
+  --kpi-red: #ed4354;
+  --kpi-yellow: #d89b00;
+
   /* 间距、圆角与阴影 */
   --space-xs: 4px;
   --space-sm: 8px;

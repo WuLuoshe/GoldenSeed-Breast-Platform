@@ -1,3 +1,6 @@
+// LEGACY FLOW: targets the earlier self-registration (/patient/register phone form).
+// In release/breast-v1.1, /patient/register intentionally renders BreastLogin (demo identity selector).
+// Update or skip this script unless self-registration is explicitly re-enabled.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { mkdirSync, writeFileSync } from 'node:fs'

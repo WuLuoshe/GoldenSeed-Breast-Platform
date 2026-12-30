@@ -2,5 +2,5 @@ import WorkflowLayout from './WorkflowLayout'
 import { doctorTabs } from './workflowConfig'
 
 export default function DoctorLayout() {
-  return <WorkflowLayout base="/doctor/" navigation={doctorTabs} />
+  return <WorkflowLayout continuous base="/doctor/" navigation={doctorTabs} />
 }

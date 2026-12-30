@@ -50,8 +50,9 @@ export function recurrenceRiskOf(profile: BreastProfile): RecurrenceRisk {
 export function followupPlansFromEvents(
   events: WorkflowEvent[]
 ): FollowupPlan[] {
+  const cancelled = cancelledPlanIds(events)
   return events
-    .filter((item) => item.kind === 'followup_plan')
+    .filter((item) => item.kind === 'followup_plan' && !cancelled.has(item.id))
     .map((item) => ({
       id: item.id,
       title: item.title,
@@ -84,4 +85,18 @@ export function patientFeedbackFromEvents(events: WorkflowEvent[]): PatientFeedb
       }
     })
     .reverse()
+}
+
+export function cancelledPlanIds(events: WorkflowEvent[]) {
+  return new Set(events.filter(e => e.kind === 'followup_cancelled').flatMap(e => [e.id, e.detail.related_id]).filter(Boolean))
+}
+
+export function followupStatus(events: WorkflowEvent[], now = Date.now()) {
+  const done = new Set(events.filter(e => e.kind === 'feedback').map(e => e.detail.related_id))
+  const plans = followupPlansFromEvents(events)
+  const time = (date?: string | null) => date && Number.isFinite(Date.parse(date)) ? Date.parse(date) : Infinity
+  const open = plans.filter(p => !done.has(p.id)).sort((a,b) => time(a.scheduledAt) - time(b.scheduledAt))
+  const next = open.find(p => time(p.scheduledAt) >= now && time(p.scheduledAt) !== Infinity)
+  const past = open.filter(p => time(p.scheduledAt) < now)
+  return { plans, open, next, past }
 }

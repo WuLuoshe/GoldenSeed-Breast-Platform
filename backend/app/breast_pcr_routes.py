@@ -1,42 +1,30 @@
 """Read-only comparison of structured breast reports."""
-from importlib.util import module_from_spec, spec_from_file_location
-from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import Field, StrictFloat, StringConstraints
+from pydantic import Field, StrictFloat, StrictInt, StringConstraints
 
+from .breast_pcr_core.contracts import build_compare_block
+from .breast_pcr_core.report_compare import compare_reports
 from .breast_routes import Staff
-from .contracts import Short, Strict
+from .contracts import Strict
 from .db import engine
 from .domain import owned_patient
 from .http_guard import JSONInputRoute
+from .measurements import MeasurementInput, measurement
 
 router = APIRouter(prefix="/v1", tags=["breast pCR"], route_class=JSONInputRoute)
 
-
-def _load(name: str):
-    # The source directory contains a hyphen and contracts.py clashes with other modules.
-    path = Path(__file__).resolve().parents[2] / "ai_models" / "breast-pcr" / "src"
-    spec = spec_from_file_location(f"breast_pcr_{name}", path / f"{name}.py")
-    if spec is None or spec.loader is None:
-        raise ImportError(name)
-    module = module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-compare_reports = _load("report_compare").compare_reports
-build_compare_block = _load("contracts").build_compare_block
+Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
-Percent = Annotated[StrictFloat, Field(ge=0, le=100)] | Annotated[
-    str, StringConstraints(max_length=40, pattern=r"^\s*(?:[<>≤≥＜＞≦≧]=?|小于|大于|不超过|至少|至多)?\s*(?:100(?:\.0+)?|[0-9]{1,2}(?:\.[0-9]+)?)\s*%?\s*$")
+Percent = Annotated[StrictFloat, Field(ge=0, le=100), measurement(100)] | Annotated[
+    str, StringConstraints(max_length=40, pattern=r"^\s*(?:[<>≤≥＜＞≦≧]=?|小于等于|大于等于|不超过|不大于|不少于|不小于|不高于|不低于|小于|低于|大于|高于|超过|最多|最少|至少|至多|约)?\s*(?:100(?:\.0+)?|[0-9]{1,2}(?:\.[0-9]+)?)\s*%?\s*$")
 ]
 Value = Text | StrictFloat | None
 
 
-class BaselineFields(Strict):
+class BaselineFields(MeasurementInput):
     er_status: Short | None = None
     er_percent: Percent | None = None
     pr_status: Short | None = None
@@ -46,19 +34,21 @@ class BaselineFields(Strict):
     molecular_subtype: Short | None = None
     ct_stage: Short | None = None
     cn_stage: Short | None = None
-    grade: Short | Annotated[StrictFloat, Field(ge=1, le=3)] | None = None
+    grade: Annotated[Short, Field(pattern=r"(?i)^(?:[1-3]级?|G[1-3]|I{1,3}|[ⅠⅡⅢ])$")] | Annotated[
+        StrictInt, Field(ge=1, le=3)] | None = None
     neoadjuvant_regimen: Text | None = None
 
 
 class PostFields(BaselineFields):
     ypT: Short | None = None
     ypN: Short | None = None
-    mp_grade: Short | Annotated[StrictFloat, Field(ge=1, le=5)] | None = None
+    mp_grade: Annotated[Short, Field(pattern=r"(?i)^(?:[1-5]级?|(?:G|MP)[1-5]|I{1,3}|IV|V|[ⅠⅡⅢⅣⅤ])$")] | Annotated[
+        StrictInt, Field(ge=1, le=5)] | None = None
     rcb_grade: Short | None = None
     response_text: Text | None = None
 
 
-class CompareIn(Strict):
+class CompareIn(MeasurementInput):
     baseline: BaselineFields
     post: PostFields
 

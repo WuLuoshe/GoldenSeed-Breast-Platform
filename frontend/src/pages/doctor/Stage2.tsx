@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import PatientTreatment from '../patient/PatientTreatment'
 import { Link, useNavigate } from 'react-router-dom'
 import { Panel } from '../../components/patient/PatientUi'
 import { useWorkflow } from '../../layouts/PatientLayout'
@@ -40,6 +41,8 @@ export default function Stage2() {
       'TNM 分期已保存到诊疗时间线'
     )
   }
+
+  if (patientRole) return <PatientTreatment />
 
   if (currentPatient.diseaseStage === 'CLOSED')
     return (
@@ -321,18 +324,45 @@ function ReportComparison() {
       </button>
     </form>
     {error && <p role="alert">{error}</p>}
-    {result && <div style={{ overflowX: 'auto', overflowWrap: 'anywhere' }}>
-      <p>{result.disclaimer}</p>
-      <table><thead><tr><th>字段</th><th>基线</th><th>术后 / 复查</th><th>变化与说明</th></tr></thead>
-        <tbody>{result.rows.map(row => <tr key={row.field}>
-          <th>{row.label}</th><td>{row.baseline ?? '—'}</td><td>{row.post ?? '—'}</td><td>{row.change} {row.note}</td>
-        </tr>)}
-        {result.post_only.map(row => <tr key={row.field}>
-          <th>{row.label}</th><td>不适用</td><td>{row.post ?? '—'}</td><td>术后独有，仅展示</td>
-        </tr>)}</tbody>
-      </table>
+    {result && <div className="pcr-compare-result">
+      <p className="pcr-compare-disclaimer">{result.disclaimer}</p>
+      <div className="pcr-compare-scroll">
+        <table className="pcr-compare-table">
+          <colgroup>
+            <col className="pcr-col-field" />
+            <col className="pcr-col-value" />
+            <col className="pcr-col-value" />
+            <col className="pcr-col-note" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">字段</th>
+              <th scope="col">基线</th>
+              <th scope="col">术后 / 复查</th>
+              <th scope="col">变化与说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.rows.map(row => <tr key={row.field}>
+              <th scope="row">{row.label}</th>
+              <td className={row.baseline == null ? 'is-empty' : undefined}>{row.baseline ?? '—'}</td>
+              <td className={row.post == null ? 'is-empty' : undefined}>{row.post ?? '—'}</td>
+              <td>
+                <span className="pcr-change-main">{row.change}</span>
+                {row.note && <span className="pcr-change-note">{row.note}</span>}
+              </td>
+            </tr>)}
+            {result.post_only.map(row => <tr key={row.field} className="is-post-only">
+              <th scope="row">{row.label}</th>
+              <td className="is-na">不适用</td>
+              <td className={row.post == null ? 'is-empty' : undefined}>{row.post ?? '—'}</td>
+              <td><span className="pcr-post-only-tag">术后独有，仅展示</span></td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
     </div>}
-    <Link to={patientBase + 'profile'}>查看临床档案</Link>
+    <div className="pcr-compare-footer"><Link to={patientBase + 'profile'}>查看临床档案</Link></div>
   </Panel>
 }
 

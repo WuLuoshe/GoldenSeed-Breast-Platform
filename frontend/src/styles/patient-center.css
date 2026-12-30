@@ -1,4 +1,4 @@
-/* 患者中心与患者档案（第三批）。
+﻿/* 患者中心与患者档案（第三批）。
    继承 tokens.css 与 doctor-workspace.css 的 dw-* 词汇：面板、标题、说明文字、
    焦点轮廓与断点口径保持一致，不引入第二套视觉体系。 */
 
@@ -11,7 +11,7 @@
 /* 四项紧凑统计：等宽小格，不做英雄式大数字。 */
 .dw-pc__stats ul { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
 .dw-pc__stat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-small); padding: 12px 14px; }
-.dw-pc__stat-value { margin: 0; color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.dw-pc__stat-value { margin: 0; color: var(--ink); font-size: 22px; font-weight:700; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .dw-pc__stat-label { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .dw-pc__stats .dw-caption { margin-top: 8px; }
 
@@ -36,16 +36,16 @@
 
 .dw-pc__quick { display: grid; gap: 10px; margin-top: 12px; }
 .dw-pc__quick-group { display: grid; gap: 6px; }
-.dw-pc__quick-label { color: var(--muted); font-size: 12px; font-weight: 500; }
+.dw-pc__quick-label { color: var(--muted); font-size: 12px; font-weight:400; }
 .dw-pc__chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .dw-pc__chip { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .dw-pc__chip:hover { border-color: var(--blue); color: var(--blue); }
-.dw-pc__chip[aria-pressed='true'] { background: var(--blue-light); border-color: var(--blue); color: var(--blue); font-weight: 500; }
+.dw-pc__chip[aria-pressed='true'] { background: var(--blue-light); border-color: var(--blue); color: var(--blue); font-weight:400; }
 
 .dw-pc__advanced { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .dw-pc__advanced-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dw-pc__field { display: grid; gap: 4px; min-width: 0; }
-.dw-pc__field > span { color: var(--muted); font-size: 12px; font-weight: 500; }
+.dw-pc__field > span { color: var(--muted); font-size: 12px; font-weight:400; }
 .dw-pc__field > span em { color: var(--error); font-style: normal; }
 .dw-pc__field input,
 .dw-pc__field select,
@@ -68,7 +68,7 @@
 
 /* 批量管理 */
 .dw-pc__bulk { display: grid; gap: 10px; background: var(--blue-light); border-color: #c9dcfb; }
-.dw-pc__bulk-count { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; }
+.dw-pc__bulk-count { margin: 0; color: var(--ink); font-size: 14px; font-weight:700; }
 .dw-pc__bulk-actions { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .dw-pc__bulk-actions .dw-pc__field { flex: 0 1 180px; }
 .dw-pc__bulk-confirm { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--radius-small); background: #fff; border: 1px solid var(--line); }
@@ -80,7 +80,7 @@
 .dw-pc__table-panel { padding: 0; overflow: hidden; }
 .dw-pc__table-scroll { min-width: 0; }
 .dw-pc__table { width: 100%; border-collapse: collapse; color: var(--ink); font-size: 14px; }
-.dw-pc__table th { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; text-align: left; white-space: nowrap; }
+.dw-pc__table th { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; font-weight:400; text-align: left; white-space: nowrap; }
 .dw-pc__table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.6; }
 .dw-pc__table tbody tr { cursor: pointer; }
 .dw-pc__table tbody tr:hover { background: #f7fafd; }
@@ -88,7 +88,7 @@
 .dw-pc__table tbody tr:last-child td { border-bottom: 0; }
 .dw-pc__col-check { width: 36px; }
 .dw-pc__col-check input { width: 16px; height: 16px; accent-color: var(--blue); }
-.dw-pc__name { margin: 0; font-weight: 600; }
+.dw-pc__name { margin: 0; font-weight:700; }
 .dw-pc__code { margin: 2px 0 0; color: var(--subtle); font-size: 12px; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
 .dw-pc__col-action { white-space: nowrap; }
 @media (min-width: 701px) {
@@ -99,7 +99,7 @@
 
 .dw-pc__tags { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .dw-pc__tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; background: #f8fbff; color: #405f85; font-size: 12px; white-space: nowrap; }
-.dw-pc__status { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.dw-pc__status { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 6px; font-size: 12px; font-weight:400; white-space: nowrap; }
 .dw-pc__status--active { background: #e8f6ee; color: #1c6b41; }
 .dw-pc__status--contact-pending { background: #fdf3e3; color: #8a5a12; }
 .dw-pc__status--archived { background: var(--surface); color: var(--muted); }
@@ -126,7 +126,7 @@
 
 /* 最近访问 */
 .dw-pc__recent .dw-panel-title { margin: 0; }
-.dw-pc__recent-toggle { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; padding: 0; }
+.dw-pc__recent-toggle { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight:700; cursor: pointer; padding: 0; }
 .dw-pc__recent-toggle svg { transition: transform .18s ease; color: var(--subtle); }
 .dw-pc__recent-toggle svg.is-open { transform: rotate(180deg); }
 .dw-pc__recent-body { display: grid; gap: 10px; margin-top: 10px; }
@@ -135,7 +135,7 @@
 .dw-pc__recent-item:last-child { border-bottom: 0; padding-bottom: 0; }
 .dw-pc__recent-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue-light); color: var(--blue); }
 .dw-pc__recent-main { min-width: 0; }
-.dw-pc__recent-name { color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.dw-pc__recent-name { color: var(--ink); font-size: 14px; font-weight:700; text-decoration: none; }
 .dw-pc__recent-name:hover { color: var(--blue); text-decoration: underline; }
 .dw-pc__recent-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 0; color: var(--subtle); font-size: 12px; }
 .dw-pc__recent-visit { color: var(--subtle); font-size: 12px; white-space: nowrap; }
@@ -144,7 +144,7 @@
 .dw-pc__form { display: grid; gap: 14px; max-width: 760px; }
 .dw-pc__form-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dw-pc__field-set { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
-.dw-pc__field-set legend { padding: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.dw-pc__field-set legend { padding: 0; color: var(--muted); font-size: 12px; font-weight:400; }
 .dw-pc__form-confirm { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--surface); }
 .dw-pc__form-confirm p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
 .dw-pc__form-confirm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -174,7 +174,7 @@
 }
 
 .dw-pc__tabs { display: flex; gap: 4px; overflow-x: auto; min-width: 0; padding-bottom: 2px; scrollbar-width: thin; }
-.dw-pc__tab { flex-shrink: 0; min-height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.dw-pc__tab { flex-shrink: 0; min-height: 38px; padding: 0 14px; border: 1px solid transparent; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight:400; cursor: pointer; }
 .dw-pc__tab:hover { color: var(--blue); background: #f1f6fc; }
 .dw-pc__tab[aria-selected='true'] { color: var(--blue); background: #fff; border-color: var(--line); border-bottom-color: #fff; }
 .dw-pc__tab-panel { min-width: 0; }
@@ -188,7 +188,7 @@
 .dw-pc__ov-list dd { margin: 2px 0 0; color: var(--ink); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
 .dw-pc__ov-stage-list { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
 .dw-pc__ov-line { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.7; }
-.dw-pc__review { display: inline-flex; align-items: center; width: fit-content; margin: 0; padding: 3px 10px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 500; }
+.dw-pc__review { display: inline-flex; align-items: center; width: fit-content; margin: 0; padding: 3px 10px; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight:400; }
 @media (max-width: 700px) {
   .dw-pc__ov-list { grid-template-columns: minmax(0, 1fr); }
 }
@@ -201,9 +201,9 @@
 .dw-pc__timeline-item:last-child::before { display: none; }
 .dw-pc__timeline-dot { position: relative; z-index: 1; width: 11px; height: 11px; margin-top: 4px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); }
 .dw-pc__timeline-body { min-width: 0; }
-.dw-pc__timeline-title { margin: 0; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.6; }
+.dw-pc__timeline-title { margin: 0; color: var(--ink); font-size: 14px; font-weight:700; line-height: 1.6; }
 .dw-pc__timeline-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 0; color: var(--subtle); font-size: 12px; }
-.dw-pc__proc { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; }
+.dw-pc__proc { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight:400; }
 .dw-pc__proc--done { background: #e8f6ee; color: #1c6b41; }
 .dw-pc__proc--ongoing { background: var(--blue-light); color: var(--blue); }
 .dw-pc__proc--pending { background: #fdf3e3; color: #8a5a12; }

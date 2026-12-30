@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
@@ -8,11 +8,36 @@ import {
   User
 } from '@phosphor-icons/react'
 import Brand from '../components/Brand'
+import GreetingEffect from '../components/home/GreetingEffect'
 import { breastApi, BREAST_SESSION } from '../services/breastApi'
 import type { BreastSession } from '../services/breastApi'
 import '../styles/login-split.css'
+import '../styles/press-ripple.css'
 
 type Audience = 'staff' | 'patient'
+const loginTips = [
+  '先在上方选择登录身份。',
+  '医护和影像人员使用工作人员入口。',
+  '患者请选择「患者端」。',
+  '选好身份后，输入账号和密码登录。',
+  '想先看看？可使用下方的演示入口。'
+]
+
+// 点击波纹：从指针位置扩散，disabled 按钮不触发
+function rippleAt(event: ReactPointerEvent<HTMLElement>) {
+  const host = (event.target as HTMLElement).closest<HTMLElement>('button, a.button')
+  if (!host || host.hasAttribute('disabled') || host.getAttribute('aria-disabled') === 'true') return
+  if (!host.classList.contains('button') && !host.closest('.login-role-tabs')) return
+  const rect = host.getBoundingClientRect()
+  const size = Math.max(rect.width, rect.height) * 2
+  const dot = document.createElement('span')
+  dot.className = 'ripple-dot'
+  dot.style.width = dot.style.height = size + 'px'
+  dot.style.left = event.clientX - rect.left - size / 2 + 'px'
+  dot.style.top = event.clientY - rect.top - size / 2 + 'px'
+  host.appendChild(dot)
+  dot.addEventListener('animationend', () => dot.remove(), { once: true })
+}
 
 function setSession(value: BreastSession) {
   sessionStorage.setItem(BREAST_SESSION, JSON.stringify(value))
@@ -28,6 +53,12 @@ export default function BreastLogin() {
   })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [ipOpen, setIpOpen] = useState(false)
+  const [tipIndex, setTipIndex] = useState(0)
+  const [tipSequence, setTipSequence] = useState(0)
+  const tipClicks = useRef(0)
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (tipTimer.current) clearTimeout(tipTimer.current) }, [])
 
   async function enter(action: () => Promise<BreastSession>) {
     if (busy) return
@@ -82,7 +113,7 @@ export default function BreastLogin() {
         : audience === 'staff'
           ? '工作人员登录'
           : '选择登录入口'
-    document.title = title + ' · 乳腺智护'
+    document.title = title + ' · 乳衡智枢'
   }, [audience])
 
   return (
@@ -91,11 +122,12 @@ export default function BreastLogin() {
         返回平台首页
       </Link>
 
-      <section className="login-split-card">
+
+      <section className="login-split-card" onPointerDown={rippleAt}>
         <header className="login-split-head">
           <Brand />
           <span className="login-split-eyebrow">SECURE ACCESS · BREASTCARE</span>
-          <h1>选择身份，进入乳腺智护</h1>
+          <h1>选择身份，进入乳衡智枢</h1>
           <p>医护与影像人员进入临床工作台，患者进入个人随访空间。</p>
         </header>
 
@@ -127,6 +159,37 @@ export default function BreastLogin() {
             </span>
           </button>
         </div>
+
+        <div className="login-entry">
+      <button
+        type="button"
+        className={
+          'login-ip' +
+          (ipOpen ? ' is-open' : '')
+        }
+        aria-label="查看选择身份的小提醒"
+        aria-expanded={ipOpen}
+        onClick={() => {
+          setTipIndex(tipClicks.current % loginTips.length)
+          tipClicks.current += 1
+          setTipSequence(value => value + 1)
+          setIpOpen(true)
+          if (tipTimer.current) clearTimeout(tipTimer.current)
+          tipTimer.current = setTimeout(() => setIpOpen(false), 5000)
+        }}
+      >
+        {tipSequence > 0 && <GreetingEffect key={tipSequence} variant={tipIndex % 2 ? 4 : 1} />}
+        <span className="login-ip-bubble" aria-live="polite">
+          {loginTips[tipIndex]}
+        </span>
+        <img
+          className="login-ip-img"
+          src="/login-page-ip.png"
+          alt=""
+          aria-hidden="true"
+          decoding="async"
+        />
+      </button>
 
         {audience ? (
           <div className="login-role-panel" role="tabpanel">
@@ -206,36 +269,20 @@ export default function BreastLogin() {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'patient',
-                            scenario: 'benign'
-                          })
-                        )
-                      }
-                    >
-                      良性路径患者演示
-                    </button>
-                    <button
-                      className="button button-secondary"
-                      disabled={busy}
-                      onClick={() =>
-                        void enter(() =>
-                          breastApi('/demo-session', 'POST', {
-                            role: 'patient',
-                            scenario: 'malignant'
-                          })
-                        )
-                      }
-                    >
-                      恶性路径患者演示
-                    </button>
-                  </>
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void enter(() =>
+                        breastApi('/demo-session', 'POST', {
+                          role: 'patient',
+                          scenario: 'malignant'
+                        })
+                      )
+                    }
+                  >
+                    患者工作台演示
+                  </button>
                 )}
               </div>
             </div>
@@ -246,6 +293,7 @@ export default function BreastLogin() {
             <p>请选择上方身份，登录表单将在此处展开。</p>
           </div>
         )}
+        </div>
       </section>
 
       <p className="login-split-foot">

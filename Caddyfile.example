@@ -1,0 +1,6 @@
+# Point your domain at this host and replace the example domain below.
+# Set WEB_PORT=127.0.0.1:8080 in .env so host Caddy owns ports 80 and 443.
+breast.example.com {
+    # For Caddy on the Compose ingress network, use reverse_proxy web:80 instead.
+    reverse_proxy 127.0.0.1:8080
+}

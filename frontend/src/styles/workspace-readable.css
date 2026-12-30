@@ -1,0 +1,33 @@
+/* Consistent reading sizes across the three authenticated workspaces. */
+.bw-app .pt-content { font-size:16px; line-height:1.65 }
+.bw-app :is(.pt-panel,.ocr-panel) > p { font-size:15px; line-height:1.7 }
+.bw-app :is(.pt-form label,.pt-details dt,.pt-details dd,.record-search input,.record-search select) { font-size:16px }
+.bw-app .pt-panel-heading h2 { font-size:22px; line-height:1.45 }
+.bw-app .pt-form :is(input,textarea,select) { font-size:16px; line-height:1.6 }
+.bw-app .record-rail .care-event p { font-size:16px; line-height:1.75 }
+.bw-app .record-rail .care-event time { font-size:14px }
+.bw-app .ocr-panel-heading h2 { font-size:23px }
+.bw-app .ocr-dropzone strong { font-size:17px }
+.bw-app .ocr-dropzone p,.bw-app .ocr-preview-empty p { font-size:14px }
+.bw-app .ocr-preview-empty strong,.bw-app .ocr-editor-actions > .button { font-size:16px }
+@media(max-width:700px) { .bw-app .pt-panel-heading h2 { font-size:20px } }
+/* A flat, compact report workspace. */
+.bw-app.pt-app[data-workspace="imaging"] .ocr-workspace { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); align-items:stretch }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-panel { gap:16px; border-radius:16px; box-shadow:0 3px 12px #294d7510 }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-panel-heading .pt-eyebrow { display:none }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-panel-heading { padding-bottom:14px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-dropzone { min-height:108px; display:grid; grid-template-columns:44px minmax(0,1fr); gap:5px 14px; text-align:left; align-content:center; padding:16px; background:#f7faff; border-radius:10px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-upload-icon { grid-column:1; grid-row:1/4; align-self:center }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-dropzone :is(strong,p,.ocr-browse-label) { grid-column:2; margin:0; max-width:none }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-document-preview { min-height:64px; padding:12px 0; background:transparent; border:0; border-bottom:1px solid #edf1f6; border-radius:0 }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-preview-empty { gap:12px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-results-empty { flex:1; min-height:260px; border:0; background:transparent; padding:28px 14px; margin:0; justify-content:center }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-results-empty p { max-width:330px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-upload-panel .ocr-text-label { margin:0; gap:10px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-upload-panel .ocr-text-label textarea { min-height:220px; background:white; border-radius:10px }
+@media(max-width:900px) { .bw-app.pt-app[data-workspace="imaging"] .ocr-workspace { grid-template-columns:1fr } .bw-app.pt-app[data-workspace="imaging"] .ocr-results-empty { min-height:200px } }
+
+.bw-app.pt-app--patient .continuous-heading { min-height:126px; padding:20px 24px; box-sizing:border-box; display:flex; align-items:center; gap:16px; background:linear-gradient(110deg,#edf5ff,#e2f5f2); border:1px solid #d0e3f2; border-radius:18px }
+.bw-app.pt-app--patient .continuous-heading h2 { color:#294b71; margin:0 }
+.bw-app.pt-app--patient .continuous-heading .staff-art { display:block; flex:none; margin-left:auto; width:160px; height:86px; --staff-ink:#3975bb; --staff-secondary:#159b89; --heading-art-ink:#3975bb; pointer-events:none }
+@media(max-width:700px) { .bw-app.pt-app--patient .continuous-heading { min-height:104px; padding:14px 16px; gap:10px } .bw-app.pt-app--patient .continuous-heading .staff-art { width:92px; height:64px } .bw-app.pt-app--patient .continuous-heading h2 { font-size:21px } }

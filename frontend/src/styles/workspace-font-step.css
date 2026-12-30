@@ -1,0 +1,40 @@
+/* 三端阅读字号轻微上调，保持标题、正文和辅助文字的层级。 */
+.bw-app.pt-app .pt-content { font-size:17px }
+.bw-app.pt-app :is(.pt-panel,.ocr-panel) > p { font-size:16px }
+.bw-app.pt-app :is(.pt-form label,.pt-details dt,.pt-details dd,.record-search input,.record-search select) { font-size:17px }
+.bw-app.pt-app .pt-form :is(input,textarea,select) { font-size:17px }
+.bw-app.pt-app .pt-panel-heading h2 { font-size:23px }
+.bw-app.pt-app .pt-content .button { font-size:17px }
+.bw-app.pt-app .record-search .button { font-size:14px }
+.bw-app.pt-app .pt-content .pt-tag { font-size:14px }
+.bw-app.pt-app .record-rail .care-event p { font-size:17px }
+.bw-app.pt-app .record-rail .care-event time { font-size:15px }
+.bw-app.pt-app .dd { font-size:16px }
+.bw-app.pt-app .dd h2 { font-size:20px }
+.bw-app.pt-app .dd h3 { font-size:17px }
+.bw-app.pt-app .dd :is(button,select) { font-size:15px }
+.bw-app.pt-app .dd small { font-size:14px }
+.bw-app.pt-app .dd .dd-name { font-size:17px }
+.bw-app.pt-app .dd .dd-days button { font-size:15px }
+.bw-app.pt-app .dd .dd-days button small { font-size:12px }
+.bw-app.pt-app .dd .rs-heat-key { font-size:13px }
+.bw-app.pt-app .rs-group small { font-size:14px }
+.bw-app.pt-app :is(.rs-stack-key,.rs-table-head) { font-size:13px }
+.bw-app.pt-app[data-workspace="imaging"] .pt-content { font-size:17px }
+.bw-app.pt-app[data-workspace="imaging"] :is(.pt-panel,.ocr-panel) > p { font-size:16px }
+.bw-app.pt-app[data-workspace="imaging"] :is(.pt-form label,.pt-details dt,.pt-details dd,.record-search input,.record-search select) { font-size:17px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-panel-heading h2 { font-size:24px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-dropzone strong { font-size:18px }
+.bw-app.pt-app[data-workspace="imaging"] :is(.ocr-dropzone p,.ocr-preview-empty p,.ocr-results-empty p) { font-size:15px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-browse-label { font-size:16px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-preview-empty strong { font-size:17px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-upload-panel .ocr-text-label { font-size:18px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-upload-panel .ocr-text-label textarea { font-size:17px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-upload-panel .ocr-text-label textarea::placeholder { font-size:16px }
+.bw-app.pt-app[data-workspace="imaging"] .ocr-editor-actions > .button { font-size:17px }
+.bw-app.pt-app[data-workspace="imaging"] .record-rail .care-event p { font-size:17px }
+.bw-app.pt-app[data-workspace="imaging"] .record-rail .care-event time { font-size:15px }
+@media(max-width:700px) {
+  .bw-app.pt-app .pt-panel-heading h2 { font-size:21px }
+  .bw-app.pt-app .dd h2 { font-size:18px }
+}

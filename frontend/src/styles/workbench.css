@@ -1,4 +1,4 @@
-/* 工作台视觉层：仅覆盖壳层与通用业务卡片，不改变旧页面结构。 */
+﻿/* 工作台视觉层：仅覆盖壳层与通用业务卡片，不改变旧页面结构。 */
 .bw-app {
   min-height: 100vh;
   background: var(--bg-page);
@@ -15,7 +15,7 @@
   width: 248px;
   flex-basis: 248px;
   padding: var(--space-lg) var(--space-md) 20px;
-  background: var(--bg-card);
+  background: #f2f7fd;
   border-right: 1px solid var(--border);
   box-shadow: 12px 0 32px -28px rgb(15 23 42 / 45%);
 }
@@ -46,7 +46,7 @@
   display: block;
   color: var(--text-main);
   font-size: 14px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-workspace-identity small {
   display: block;
@@ -73,6 +73,7 @@
 .bw-app .pt-sidebar nav {
   display: grid;
   gap: 6px;
+  position: relative;
 }
 .bw-app .pt-sidebar nav a {
   display: flex;
@@ -85,19 +86,19 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-size: 14px;
-  font-weight: 500;
-  transition: color .16s, background .16s, border-color .16s;
+  font-weight:400;
+  transition: color .16s ease-out, background-color .16s ease-out, border-color .16s ease-out;
 }
 .bw-app .pt-sidebar nav a:hover {
-  color: var(--primary);
-  background: var(--bg-page);
+  color: #17559b;
+  background: #e7f1fc;
 }
 .bw-app .pt-sidebar nav a.active,
 .bw-app .pt-sidebar nav a.is-active {
-  color: var(--primary);
-  background: var(--primary-light);
-  border-color: var(--primary-soft);
-  font-weight: 600;
+  color: #0f4c8a;
+  background: #d7e8fb;
+  border-color: #b9d4f2;
+  font-weight:700;
 }
 .bw-app .pt-sidebar nav a svg {
   color: currentColor;
@@ -120,15 +121,23 @@
   z-index: 20;
   min-height: 76px;
   padding: var(--space-md) var(--space-lg);
-  background: rgb(255 255 255 / 95%);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #a7c9ee;
+  background: #d2e7ff;
+  box-shadow: inset 0 1px 0 #ffffffdf, inset 0 -1px 0 #ffffff99, 0 5px 18px #295e9c20;
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: radial-gradient(ellipse 28% 155% at 65% 108%, #7aaef45c, transparent),
+      linear-gradient(114deg, #e5f5ffc9, #b8dcff80 44%, #d2e7ffaa 80%, #f3faffad);
+    -webkit-backdrop-filter: blur(16px) saturate(155%);
+    backdrop-filter: blur(16px) saturate(155%);
+  }
+  .demo-label, .pt-topbar-avatar { background: #ffffff8a; }
+  .demo-label { text-wrap: balance; }
+  .demo-label, .pt-user-meta small, .icon-button { color: #365576; }
 }
 .bw-app .pt-topbar strong {
-  color: var(--text-main);
+  color: #18385e;
   font-size: 18px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-topbar-user {
   gap: 10px;
@@ -144,7 +153,7 @@
 }
 .bw-app .pt-user-meta strong {
   font-size: 13px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .pt-user-meta small {
   color: var(--text-muted);
@@ -211,7 +220,7 @@
   border: 1px solid rgb(255 255 255 / 90%);
   border-radius: var(--radius-full);
   font-size: 12px;
-  font-weight: 600;
+  font-weight:700;
 }
 
 /* 通用内容卡片与表单 */
@@ -242,7 +251,7 @@
 .bw-app .pt-eyebrow {
   color: var(--primary);
   font-size: 11px;
-  font-weight: 600;
+  font-weight:700;
   letter-spacing: .12em;
 }
 .bw-app .pt-panel {
@@ -300,7 +309,7 @@
 .bw-app .pt-form-grid label {
   color: var(--text-main);
   font-size: 13px;
-  font-weight: 500;
+  font-weight:400;
 }
 .bw-app .pt-form input:not([type='checkbox']):not([type='radio']),
 .bw-app .pt-form select,
@@ -330,6 +339,188 @@
 .bw-app .pt-form fieldset legend {
   color: var(--text-main);
   font-size: 13px;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks {
+  min-height: 168px;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: #f8fbff;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks legend {
+  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+.bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin-top: 4px;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options > label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 14px 18px;
+  border: 1px solid #d5e2f0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text-main);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options > label:hover {
+  border-color: #8eb6f4;
+  background: #f2f7ff;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options > label:has(input:checked) {
+  border-color: #1764ef;
+  background: #eaf2ff;
+  box-shadow: 0 0 0 1px #1764ef22;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options > label > input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #1764ef;
+  cursor: pointer;
+}
+.bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options > label:focus-within {
+  outline: 2px solid #1764ef;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .bw-app .pt-form fieldset.pt-plan-tasks {
+    padding: 16px;
+  }
+  .bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .bw-app .pt-form fieldset.pt-plan-tasks .pt-plan-options > label {
+    min-height: 52px;
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+}
+.bw-app .pcr-compare-result {
+  margin-top: 18px;
+}
+.bw-app .pcr-compare-disclaimer {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #d5e3f4;
+  border-left: 3px solid #1764ef;
+  border-radius: 8px;
+  background: #f5f9ff;
+  color: #29466a;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bw-app .pcr-compare-scroll {
+  overflow-x: auto;
+  border: 1px solid #cddced;
+  border-radius: 12px;
+  background: #fff;
+}
+.bw-app .pcr-compare-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.bw-app .pcr-compare-table .pcr-col-field { width: 20%; }
+.bw-app .pcr-compare-table .pcr-col-value { width: 18%; }
+.bw-app .pcr-compare-table .pcr-col-note { width: 44%; }
+.bw-app .pcr-compare-table thead th {
+  padding: 12px 16px;
+  border-bottom: 1px solid #c6d7eb;
+  border-right: 1px solid #e1ebf6;
+  background: #edf4fc;
+  color: #17314f;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.bw-app .pcr-compare-table tbody th,
+.bw-app .pcr-compare-table tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e4edf7;
+  border-right: 1px solid #edf3fa;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.bw-app .pcr-compare-table thead th:last-child,
+.bw-app .pcr-compare-table tbody td:last-child {
+  border-right: 0;
+}
+.bw-app .pcr-compare-table tbody tr:last-child th,
+.bw-app .pcr-compare-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.bw-app .pcr-compare-table tbody th {
+  background: #fafcff;
+  color: #17314f;
+  font-weight: 600;
+}
+.bw-app .pcr-compare-table tbody tr:nth-child(even) td {
+  background: #fcfdff;
+}
+.bw-app .pcr-compare-table tbody tr.is-post-only th,
+.bw-app .pcr-compare-table tbody tr.is-post-only td {
+  background: #f6f9fe;
+}
+.bw-app .pcr-compare-table tbody tr:hover th,
+.bw-app .pcr-compare-table tbody tr:hover td {
+  background: #f0f6ff;
+}
+.bw-app .pcr-compare-table td.is-empty,
+.bw-app .pcr-compare-table td.is-na {
+  color: #5b6f86;
+}
+.bw-app .pcr-change-main {
+  font-weight: 500;
+}
+.bw-app .pcr-change-note {
+  margin-left: 8px;
+  color: #36506e;
+}
+.bw-app .pcr-post-only-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid #c9dcf9;
+  border-radius: 999px;
+  background: #eaf2ff;
+  color: #124bb5;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.bw-app .pcr-compare-footer {
+  margin-top: 14px;
+}
+@media (max-width: 700px) {
+  .bw-app .pcr-compare-table thead th,
+  .bw-app .pcr-compare-table tbody th,
+  .bw-app .pcr-compare-table tbody td {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
 }
 .bw-app .bw-event {
   margin: 12px 0;
@@ -457,7 +648,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   font-size: 12px;
-  font-weight: 600;
+  font-weight:700;
   line-height: 1.5;
 }
 .bw-app .bw-status--benign {
@@ -483,7 +674,7 @@
   color: var(--primary);
   background: var(--primary-light);
   border-color: var(--primary-soft);
-  font-weight: 500;
+  font-weight:400;
 }
 .bw-app .bw-case-side label {
   display: grid;
@@ -571,7 +762,7 @@
   display: block;
   color: var(--text-muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight:700;
 }
 .bw-app .workflow-step-copy span {
   display: block;
@@ -786,4 +977,51 @@
     margin-right: 8px;
     padding-right: 8px;
   }
+}
+
+/* 侧边导航：在侧栏高度内均匀分布，过矮时内部滚动 */
+@media (min-width: 701px) {
+  .bw-app .pt-sidebar nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-content: space-evenly;
+    grid-auto-rows: minmax(44px, max-content);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding-block: 8px;
+    padding-right: 12px;
+  }
+  .bw-app .pt-sidebar nav a { flex: none; }
+}
+
+/* 侧栏边缘的细长竖条：单条轨道 + 滑块，跟随当前一级目录 */
+.bw-app .pt-sidebar nav .pt-nav-track,
+.bw-app .pt-sidebar nav .pt-nav-thumb {
+  position: absolute;
+  right: 3px;
+  width: 4px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.bw-app .pt-sidebar nav .pt-nav-track {
+  top: 10px;
+  bottom: 10px;
+  background: #dfe9f5;
+}
+.bw-app .pt-sidebar nav .pt-nav-thumb {
+  top: 10px;
+  height: 22px;
+  background: #9dbbdc;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 70%);
+  transition: top .2s ease-out, height .2s ease-out, background-color .2s ease-out;
+}
+.bw-app .pt-sidebar nav .pt-nav-thumb[data-visible='false'] { opacity: 0; }
+@media (max-width: 700px) {
+  .bw-app .pt-sidebar nav .pt-nav-track,
+  .bw-app .pt-sidebar nav .pt-nav-thumb { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bw-app .pt-sidebar nav a { transition: none !important; }
+  .bw-app .pt-sidebar nav .pt-nav-thumb { transition: none !important; }
 }

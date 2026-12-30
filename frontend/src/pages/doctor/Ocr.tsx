@@ -1,3 +1,4 @@
+import SectionArt from '../../components/workflow/SectionArt'
 import { useState } from 'react'
 import {
   CheckCircle,
@@ -72,7 +73,7 @@ function ReportEditor() {
   const [fields, setFields] = useState<OcrFields | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const { session, patientId, profile, busy, act, updateProfile } = useWorkflow()
+  const { session, patientId, profile, busy, act, updateProfile, eventForm } = useWorkflow()
   const canSave = session.role === 'clinician' || session.role === 'admin'
   const updates = fields ? Object.entries(reportUpdates(fields.report)) : []
 
@@ -158,9 +159,7 @@ function ReportEditor() {
               <span className="pt-eyebrow">REPORT TEXT EXTRACTION</span>
               <h2>报告文字提取</h2>
             </div>
-            <span className="ocr-heading-icon" aria-hidden="true">
-              <Scan size={23} />
-            </span>
+            <span className="ocr-heading-art"><SectionArt scene="upload" /></span>
           </div>
 
           <label
@@ -214,8 +213,8 @@ function ReportEditor() {
           </div>
 
           <p>当前平台默认解析粘贴报告文字；图片 OCR 见独立模块 breast-report-ocr。字段名后请加冒号。</p>
-          <label>病理报告文字
-            <textarea rows={5} maxLength={20000} disabled={extracting} value={text}
+          <label className="ocr-text-label">病理报告文字
+            <textarea placeholder="请粘贴报告原文，例如 ER：阳性 90%，PR：阳性 70%…" rows={7} maxLength={20000} disabled={extracting} value={text}
               onChange={event => {
                 setError('')
                 setText(event.target.value)
@@ -223,7 +222,7 @@ function ReportEditor() {
                 setMessage('')
               }} />
           </label>
-          <button type="button" className="button button-secondary" disabled={extracting}
+          <div className="ocr-editor-actions"><button type="button" className="button button-secondary" disabled={extracting}
             onClick={() => {
               setText('ER：阳性 90%，PR：阳性 70%，HER2：1+，Ki-67：10%，分子分型：Luminal A')
               setFields(null)
@@ -247,6 +246,7 @@ function ReportEditor() {
               </>
             )}
           </button>
+          </div>
           <OcrError error={error} />
           {message && (
             <p role="status" className="pt-success pt-feedback">
@@ -301,6 +301,7 @@ function ReportEditor() {
         </section>
       </div>
 
+      {session.role === 'screener' && fields && <section className="pt-panel"><h2>提交复核</h2><p>请核对原文与提取结果，通过共享档案留言提交医生。此操作不会写入诊断字段，医生复核结果请在处理记录中查看。</p>{eventForm('message', '影像报告待医生复核', <p>请在补充说明中填写报告名称、核对结果和需医生确认的内容。</p>)}</section>}
     </>
   )
 }

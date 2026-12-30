@@ -130,6 +130,22 @@ RULES: list[dict[str, Any]] = [
         "weight": 0.5,
         "match": lambda r: _lesion(r).get("birads") == "3",
     },
+    {
+        "rule_id": "R12_birads_0",
+        "direction": "indeterminate",
+        "label": "BI-RADS 0 类",
+        "rationale": "影像评估尚未完成，需补充评估。",
+        "weight": 0.0,
+        "match": lambda r: _lesion(r).get("birads") == "0",
+    },
+    {
+        "rule_id": "R13_birads_4a",
+        "direction": "indeterminate",
+        "label": "BI-RADS 4A 类",
+        "rationale": "影像低度可疑，需复核并评估活检。",
+        "weight": 0.0,
+        "match": lambda r: _lesion(r).get("birads") == "4A",
+    },
 ]
 
 
@@ -160,6 +176,8 @@ def decide(malignant_prob: float, hits: list[dict[str, Any]]) -> str:
     """
     if _strong_suspicious(hits) or malignant_prob >= 0.65:
         return SUSPICIOUS
+    if any(hit["direction"] == "indeterminate" for hit in hits):
+        return "indeterminate"
     benign_hit = any(hit["direction"] == BENIGN for hit in hits)
     if malignant_prob <= 0.35 and benign_hit:
         return BENIGN

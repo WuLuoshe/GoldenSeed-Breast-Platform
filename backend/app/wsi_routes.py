@@ -305,7 +305,7 @@ async def ai_health():
 async def ai_slide(pid, dataset, slide_id, actor):
     async with engine.connect() as conn:
         await owned_patient(conn, actor, str(pid))
-    path = find_slide(dataset, slide_id)
+    path = await asyncio.to_thread(find_slide, dataset, slide_id)
     if dataset != "CAMELYON" or path.suffix.lower() != ".tif" or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", path.stem):
         fail(422, "GENBIO_UNSUPPORTED_SLIDE", "Only CAMELYON .tif slides are supported")
     return path.stem

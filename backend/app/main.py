@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import math
@@ -31,16 +32,21 @@ from .breast_triage.routes import router as triage_router
 from .breast_routes import router as breast_router
 from .breast_pcr_routes import router as pcr_router
 from .breast_workflow import router as breast_workflow_router
+from .breast_kb.routes import router as breast_kb_router
+from .breast_agent.routes import router as breast_agent_router
+from .breast_agent.session_routes import router as breast_agent_sessions_router
+from .breast_memory.routes import router as breast_memory_router
 from .ct_routes import router as ct_router
 from .v1_routes import router as v1_router
 from .workspace_routes import router as workspace_router
 
 log = logging.getLogger(__name__)
+EXPECTED_ALEMBIC_REVISION = "0011"
 ERRORS = {401:"Authentication required",403:"Role denied",404:"Object not accessible",
     408:"Request body timeout",409:"Business precondition or version conflict",413:"Request body too large",
     415:"Unsupported image type",422:"Invalid request",429:"Rate limit exceeded",
     500:"Internal error",503:"Service unavailable"}
-app = FastAPI(title="乳腺智护 · Local demo", version="0.1.0",
+app = FastAPI(title="乳衡智枢 · Local demo", version="1.0.0",
     description="Local-only nonclinical prototype. Bearer JWT. Use Idempotency-Key on image and task submissions.",
     responses={code:{"model":C.Error,"description":desc} for code,desc in ERRORS.items()},
     openapi_url=None, redoc_url=None, docs_url=None)
@@ -55,6 +61,10 @@ app.include_router(wsi_router)
 app.include_router(triage_router)
 app.include_router(breast_workflow_router)
 app.include_router(pcr_router)
+app.include_router(breast_agent_router)
+app.include_router(breast_agent_sessions_router)
+app.include_router(breast_memory_router)
+app.include_router(breast_kb_router)
 All = Annotated[Actor, Depends(roles("screener","clinician","admin"))]
 ImageReaders = Annotated[Actor, Depends(roles("screener","clinician","admin","patient"))]
 Capture = Annotated[Actor, Depends(roles("screener","admin"))]
@@ -71,9 +81,9 @@ async def bad_request(request, exc):
 @app.get("/health", tags=["operations"])
 async def health() -> dict[str,str]:
     try:
-        async with engine.connect() as conn:
+        async with asyncio.timeout(2), engine.connect() as conn:
             revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-        if revision != "0010":
+        if revision != EXPECTED_ALEMBIC_REVISION:
             raise RuntimeError("Wrong schema revision")
     except Exception:
         fail(503,"NOT_READY","Database or migration not ready")
@@ -458,16 +468,35 @@ async def export_patient(pid: UUID, actor: Admin, response: Response):
 
 @app.post(API+"/followups/{fid}/complete",tags=["followups"],response_model=C.FollowupOut)
 async def followup_complete(fid:UUID,actor:Review):
+    from .breast_workflow import INTERVALS
+    from .schema_v8 import breast_clinical_profile as profile
+    from .schema_v9 import workflow_event
+    from .schema_v10 import followup_plan as breast_plan
+
     async with engine.begin() as conn:
-        row = await one(conn,followup_plan,followup_plan.c.id==str(fid))
+        row = await one(conn, breast_plan, breast_plan.c.id == str(fid))
         if not row:
             fail(404,"NOT_FOUND","Follow-up plan not found")
         await owned_patient(conn, actor, row.patient_id)
+        event = (await conn.execute(select(
+            workflow_event.c.detail["frequency"].as_string().label("frequency"),
+            profile.c.lesion_nature.label("current_nature"),
+        ).outerjoin(profile, profile.c.patient_id == workflow_event.c.patient_id).where(
+            workflow_event.c.id == str(fid), workflow_event.c.patient_id == row.patient_id,
+            workflow_event.c.kind == "followup_plan",
+        ))).mappings().first()
+        if event and row.status == "planned":
+            if event.current_nature != row.lesion_nature:
+                fail(409, "NOT_READY", "Follow-up plan no longer matches the clinical profile")
+            if INTERVALS.get(event.frequency) is not None:
+                fail(409, "NOT_READY", "Submit workflow feedback and review it to complete recurring plans")
         changed = (await conn.execute(update(followup_plan).where(followup_plan.c.id==str(fid),followup_plan.c.status=="planned")
             .values(status="completed",completed_at=now()).returning(followup_plan))).mappings().first()
         if changed:
             await record(conn,actor,"followup_completed","followup_plan",str(fid))
         row = changed or await one(conn,followup_plan,followup_plan.c.id==str(fid))
+        if row is None:
+            fail(409, "NOT_READY", "Follow-up plan is no longer active")
     return dict(row)
 
 @app.get(API+"/audit",tags=["operations"],response_model=list[C.AuditOut])

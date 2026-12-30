@@ -106,7 +106,7 @@ export function BreastLogin({ staff = false }: { staff?: boolean }) {
     })
   }
   useEffect(() => {
-    document.title = (staff ? '工作人员登录' : '患者登录') + ' · 乳腺智护'
+    document.title = (staff ? '工作人员登录' : '患者登录') + ' · 乳衡智枢'
   }, [staff])
   return (
     <main className="pt-auth">
@@ -311,7 +311,7 @@ export default function BreastWorkflow() {
     setError('')
     document.title =
       (tabs.find((item) => item.path === tab)?.label || '工作台') +
-      ' · 乳腺智护'
+      ' · 乳衡智枢'
     window.scrollTo(0, 0)
   }, [tab])
   async function act(
@@ -1274,7 +1274,7 @@ export default function BreastWorkflow() {
           )}
         </main>
         <footer className="pt-footer">
-          乳腺智护 · 乳腺肿瘤全程管理平台
+          乳衡智枢 · 乳腺肿瘤全程管理平台
           <span>检查评估 / 诊疗管理 / 随访康复</span>
         </footer>
       </div>
