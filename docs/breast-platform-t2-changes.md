@@ -1,4 +1,4 @@
-# 乳腺智护 T2 集成变更说明
+# 乳衡智枢 T2 集成变更说明
 
 本说明以 `feature/breast-platform-v1` 的 `628808b` 为基础，覆盖前期医患工作流与 WSI / GenBio-HE 集成（`7ae8f5b`），以及本轮全站整体修复（Batch A + Batch B）。本轮修复集中在后端业务约束与随访生命周期、启动脚本与演示数据初始化、WSI / pCR / Triage 模块边界、前端角色守卫与模拟回退隔离、UI / 交互与移动端适配；未新增数据库迁移，未修改 `ai_models/genbio-he/` 交付文件与权重边界。团队可按[阅片启动说明](breast-wsi.md)准备仓库外的公开切片；GenBio-HE 的目录边界、本机环境、接口与合规口径见 [GenBio-HE 模型接入说明](breast-genbio-he.md)；独立的 pCR 研究目录 `ai_models/breast-pcr/` 已随本次工作区同步（见下文 pCR 修复）。
 

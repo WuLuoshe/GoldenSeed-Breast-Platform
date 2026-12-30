@@ -46,7 +46,7 @@ ERRORS = {401:"Authentication required",403:"Role denied",404:"Object not access
     408:"Request body timeout",409:"Business precondition or version conflict",413:"Request body too large",
     415:"Unsupported image type",422:"Invalid request",429:"Rate limit exceeded",
     500:"Internal error",503:"Service unavailable"}
-app = FastAPI(title="乳腺智护 · Local demo", version="0.1.0",
+app = FastAPI(title="乳衡智枢 · Local demo", version="1.0.0",
     description="Local-only nonclinical prototype. Bearer JWT. Use Idempotency-Key on image and task submissions.",
     responses={code:{"model":C.Error,"description":desc} for code,desc in ERRORS.items()},
     openapi_url=None, redoc_url=None, docs_url=None)

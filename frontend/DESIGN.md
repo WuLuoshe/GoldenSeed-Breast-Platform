@@ -1,5 +1,5 @@
 ---
-name: 乳腺智护
+name: 乳衡智枢
 description: 医疗蓝白、清晰克制的乳腺癌全周期健康管理科研原型
 colors:
   blue: "#165dd8"
@@ -87,7 +87,7 @@ components:
     padding: "28px 0"
 ---
 
-# Design System: 乳腺智护
+# Design System: 乳衡智枢
 
 ## Overview
 

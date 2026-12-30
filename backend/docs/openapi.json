@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "乳腺智护 · Local demo",
+    "title": "乳衡智枢 · Local demo",
     "description": "Local-only nonclinical prototype. Bearer JWT. Use Idempotency-Key on image and task submissions.",
-    "version": "0.1.0"
+    "version": "1.0.0"
   },
   "paths": {
     "/v1/patients/{pid}/portal-account": {

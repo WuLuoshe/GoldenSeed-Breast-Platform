@@ -265,7 +265,7 @@
 
 ## 12. Agent v2 自训练双模型、5 步推理与三组消融评测
 
-在零新增重依赖（仅使用环境已有 `numpy==2.5.3`）、零 pickle、Alembic 保持 `0010` 且不改动 `GoldenSeed-Breast-Platform-V1.2` 的约束下，完成 Agent v2 底层能力升级。消融可视化汇总图见 [乳腺智护-Agent-v2-三组消融评测图.jpg](../../乳腺智护-Agent-v2-三组消融评测图.jpg)。
+在零新增重依赖（仅使用环境已有 `numpy==2.5.3`）、零 pickle、Alembic 保持 `0010` 且不改动 `GoldenSeed-Breast-Platform-V1.2` 的约束下，完成 Agent v2 底层能力升级。消融可视化汇总图见 [乳衡智枢-Agent-v2-三组消融评测图.jpg](../../乳衡智枢-Agent-v2-三组消融评测图.jpg)。
 
 ### 12.1 纯 NumPy 自训练双分类器
 

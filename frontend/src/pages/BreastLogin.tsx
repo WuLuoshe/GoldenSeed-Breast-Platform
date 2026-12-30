@@ -113,7 +113,7 @@ export default function BreastLogin() {
         : audience === 'staff'
           ? '工作人员登录'
           : '选择登录入口'
-    document.title = title + ' · 乳腺智护'
+    document.title = title + ' · 乳衡智枢'
   }, [audience])
 
   return (
@@ -127,7 +127,7 @@ export default function BreastLogin() {
         <header className="login-split-head">
           <Brand />
           <span className="login-split-eyebrow">SECURE ACCESS · BREASTCARE</span>
-          <h1>选择身份，进入乳腺智护</h1>
+          <h1>选择身份，进入乳衡智枢</h1>
           <p>医护与影像人员进入临床工作台，患者进入个人随访空间。</p>
         </header>
 

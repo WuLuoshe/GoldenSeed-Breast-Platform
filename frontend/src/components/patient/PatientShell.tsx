@@ -52,7 +52,7 @@ export default function PatientShell() {
     ? '首次健康建档'
     : active?.label || '患者服务'
   useEffect(() => {
-    document.title = title + ' · 乳腺智护'
+    document.title = title + ' · 乳衡智枢'
     window.scrollTo(0, 0)
   }, [title, location.pathname])
   if (loading)
@@ -171,7 +171,7 @@ export default function PatientShell() {
           <Outlet />
         </main>
         <footer className="pt-footer">
-          <span>乳腺智护 · 全周期健康管理</span>
+          <span>乳衡智枢 · 全周期健康管理</span>
           <span>辅助筛查需结合专业检查</span>
         </footer>
       </div>
